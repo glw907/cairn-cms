@@ -38,7 +38,7 @@ import { log } from '../log/emit.js';
 import { parseMediaEntries, readMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
 import { requireEditor } from './guard.js';
 import { canReach } from '../auth/access.js';
-import type { ConceptDescriptor, NamedField } from '../content/types.js';
+import type { ConceptDescriptor } from '../content/types.js';
 import type { Editor } from '../auth/types.js';
 import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
@@ -54,7 +54,7 @@ import {
 interface PostedWork {
   /** The author's edited markdown. */
   body: string;
-  /** The submitted fields, decoded for display. What a save commits is decoded and checked apart. */
+  /** The submitted fields, decoded and not yet validated. */
   frontmatter: Record<string, unknown>;
 }
 
@@ -130,13 +130,10 @@ function saveRefusal(
 }
 
 /**
- * The submitted fields as a refusal echoes them. The tag field closes over an empty list when the
- *  site has a vocabulary, so every checked box is read before the entry's own tags are known. A
- *  file posted under a text field's name becomes an empty string, since an action's answer can't
- *  serialize a `File`.
+ * The decoded fields as a refusal echoes them. A file posted under a text field's name becomes an
+ *  empty string, since an action's answer can't serialize a `File`.
  */
-function echoFields(fields: NamedField[], hasVocabulary: boolean, form: FormData): Record<string, unknown> {
-  const decoded = frontmatterFromForm(hasVocabulary ? closeTaxonomyField(fields, []) : fields, form);
+function echoFields(decoded: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(decoded).map(([name, value]) => [name, value instanceof File ? '' : value]));
 }
 
@@ -169,7 +166,10 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     const form = await event.request.formData();
     const body = String(form.get('body') ?? '');
     const vocabValues = runtime.vocabulary.map((v) => v.value);
-    const posted: PostedWork = { body, frontmatter: echoFields(concept.fields, vocabValues.length > 0, form) };
+    // With a vocabulary, the tag field closes over an empty list: a closed field decodes every
+    // checked box, and the allowed values are checked once the entry's own tags are read.
+    const decoded = frontmatterFromForm(vocabValues.length > 0 ? closeTaxonomyField(concept.fields, []) : concept.fields, form);
+    const posted: PostedWork = { body, frontmatter: echoFields(decoded) };
 
     const backend = ctx.resolveBackend(event);
 
@@ -205,17 +205,11 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     //  concept marks a taxonomy field. Otherwise the bare path runs unchanged (the open creatable
     //  multiselect an unadopted site has today). When enforced, the allowed set is the vocabulary
     //  unioned with the entry's prior committed tags, so a re-saved pre-existing orphan passes
-    //  while a genuinely new value is rejected; the closed field drives the getAll decode.
+    //  while a genuinely new value is rejected.
     const taxField = resolveTaxonomyField(concept.fields);
 
-    let decoded: Record<string, unknown>;
-    let allowed: string[] | null = null;
-    if (vocabValues.length === 0 || taxField === null) {
-      decoded = frontmatterFromForm(concept.fields, form);
-    } else {
-      allowed = resolveAllowed(vocabValues, coerceStringList(priorData[taxField]));
-      decoded = frontmatterFromForm(closeTaxonomyField(concept.fields, allowed), form);
-    }
+    const allowed =
+      vocabValues.length === 0 || taxField === null ? null : resolveAllowed(vocabValues, coerceStringList(priorData[taxField]));
 
     const result = concept.validate(decoded, body);
     if (!result.ok) {

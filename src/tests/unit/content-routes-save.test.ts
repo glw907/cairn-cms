@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { stringify as devalueStringify } from 'devalue';
 import { makeGithubBackend } from '../../lib/github/backend.js';
-import { GithubDouble } from './_github-double.js';
+import { GithubDouble, failRequests } from './_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { CommitConflictError } from '../../lib/github/types.js';
 import { manifestEntryFromFile, formatManifest } from '../../lib/content/manifest.js';
@@ -407,16 +407,6 @@ describe('the submitted fields on a refused save', () => {
 
   function postsRuntime(concept: Parameters<typeof postsConcept>[0] = {}, over: Partial<CairnRuntime> = {}): CairnRuntime {
     return baseRuntime({ concepts: [postsConcept({ fields: [TITLE], validate: passes, ...concept })], ...over });
-  }
-
-  /** Answer the requests `match` picks with `status`, leaving the rest on the installed double. */
-  function failRequests(status: number, match: (method: string, url: string) => boolean): void {
-    const double = globalThis.fetch;
-    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
-      const url = String(input instanceof Request ? input.url : input);
-      if (match((init?.method ?? 'GET').toUpperCase(), url)) return new Response('{"message":"no"}', { status });
-      return double(input, init);
-    });
   }
 
   it('returns the submitted fields with every refusal', async () => {

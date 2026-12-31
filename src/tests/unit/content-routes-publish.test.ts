@@ -3,7 +3,7 @@
 // the manifest row upserted in one commit, and deletes the branch only when its head still
 // matches the commit the action made; discard deletes the branch and routes by main existence.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { GithubDouble } from './_github-double.js';
+import { GithubDouble, failRequests } from './_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { createContentIndex } from '../../lib/delivery/content-index.js';
 import { buildSiteResolver } from '../../lib/delivery/site-resolver.js';
@@ -114,15 +114,7 @@ function mainRefPatches(gh: GithubDouble) {
 /** Wrap the installed double so main's ref update fails the way GitHub signals a stale head,
  *  leaving every other route on the double, so commitFiles raises its CommitConflictError. */
 function failMainRefPatch(): void {
-  const double = globalThis.fetch;
-  vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
-    const url = String(input instanceof Request ? input.url : input);
-    const method = (init?.method ?? 'GET').toUpperCase();
-    if (method === 'PATCH' && url.includes('/git/refs/heads/main')) {
-      return new Response('{"message":"Update is not a fast forward"}', { status: 422 });
-    }
-    return double(input, init);
-  });
+  failRequests(422, (method, url) => method === 'PATCH' && url.includes('/git/refs/heads/main'));
 }
 
 /** Wrap the installed double so the first main ref PATCH (the publish commit landing) first

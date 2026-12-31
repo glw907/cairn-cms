@@ -293,3 +293,13 @@ export class GithubDouble {
     return new Response(`github-double: unhandled ${method} ${url}`, { status: 500 });
   }
 }
+
+/** Answer the requests `match` picks with `status`, leaving the rest on the installed double. */
+export function failRequests(status: number, match: (method: string, url: string) => boolean): void {
+  const double = globalThis.fetch;
+  vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (match((init?.method ?? 'GET').toUpperCase(), url)) return new Response('{"message":"no"}', { status });
+    return double(input, init);
+  });
+}

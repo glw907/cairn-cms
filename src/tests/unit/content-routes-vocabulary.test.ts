@@ -5,7 +5,7 @@
 // isConflict reload bounce. The save mirrors settingsSaveAction/navSaveAction exactly; the load's usage overlay
 // degrades best-effort like mediaLibraryLoad, so a transient read keeps the committed list visible.
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { GithubDouble } from './_github-double.js';
+import { GithubDouble, failRequests } from './_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { parseSiteConfig, readVocabulary } from '../../lib/nav/site-config.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
@@ -350,11 +350,7 @@ describe('a refused save on a site with a vocabulary', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     seeded();
     // The entry read fails, so the refusal comes before the entry's own tags are known.
-    const double = globalThis.fetch;
-    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
-      const url = String(input instanceof Request ? input.url : input);
-      return url.includes('/contents/') ? new Response('boom', { status: 500 }) : double(input, init);
-    });
+    failRequests(500, (_method, url) => url.includes('/contents/'));
     const routes = createContentRoutesInternal({
       runtime: runtime({ vocabulary: [{ value: 'svelte', label: 'Svelte' }, { value: 'rust', label: 'Rust' }] }),
     });

@@ -9,7 +9,7 @@ import type { CfCallOptions, CfRunner } from './cloudflare/run.js';
 import {
   canCreateTokens,
   findSession,
-  hasProfile,
+  isLeftSignedIn,
   listAccountDomains,
   readSession,
   requireAccounts,
@@ -20,6 +20,7 @@ import { createEventPrinter, type EventStreams, type RunEvent } from './events.j
 import { describePlanFailure } from './failures.js';
 import { makePrivateDir } from './key-file.js';
 import { deriveNames } from './names.js';
+import type { CheckedPlan } from './plan-file.js';
 import { makePlan } from './plan.js';
 import { readRunFile, type SetupAnswers } from './run-file.js';
 import { cleanText, dropUnseen, type Scrubber } from './scrub.js';
@@ -30,7 +31,7 @@ import { checkNewFolder, placeFile, WORK_DIR } from './write-files.js';
 /** The plan file, from the site's folder. */
 const PLAN_PATH = `${WORK_DIR}/plan.json`;
 
-/** How many codes one plan asks Cloudflare for. Each lasts as long as Cloudflare says. */
+/** How many codes one run asks Cloudflare for. Each lasts as long as Cloudflare says. */
 const CODES = 3;
 
 /** What one run of `--plan` reads. */
@@ -60,6 +61,13 @@ export interface PlanEnd {
   readonly usage?: string;
 }
 
+/** What a sign-in that prints events reads. */
+interface SignInRun extends Pick<PlanOptions, 'root' | 'signal'>, Pick<Services, 'opener'> {
+  readonly print: (event: RunEvent) => void;
+  /** The step that waits for the owner's approval. */
+  readonly step: string;
+}
+
 /** What every part of one plan shares. */
 interface PlanRun extends Omit<PlanOptions, 'endpoints' | 'streams'>, Services {
   readonly print: (event: RunEvent) => void;
@@ -82,7 +90,7 @@ export async function runPlan({ endpoints, streams, ...options }: PlanOptions): 
     // A supplied token opens no page, so it matters less which computer this is.
     if (runner.source === 'profile') refuseOverSsh(env);
     if ((await readRunFile(root)).answers !== undefined) {
-      const usage = 'Setup has already started in this folder. To continue that run, use `npx cairn new` in a terminal. To plan another site, use a new folder.';
+      const usage = 'Setup has already started in this folder. To continue that run, use `npx cairn new` in a terminal, or `npx cairn new --apply` with the plan it started from. To plan another site, use a new folder.';
       return { exitCode: 2, usage };
     }
     // The answers go into the plan file and to Cloudflare, so the supplied token pasted into one stops here.
@@ -92,7 +100,7 @@ export async function runPlan({ endpoints, streams, ...options }: PlanOptions): 
     await checkNewFolder(root);
 
     start('sign-in');
-    const { accounts } = requireAccounts((await findSession(runner, { cwd: root, signal })) ?? (await signIn(run, runner)));
+    const { accounts } = requireAccounts((await findSession(runner, { cwd: root, signal })) ?? (await signIn({ ...run, step }, runner)));
     print({ kind: 'step_done', step });
     const account = chooseAccount(accounts, options.accountId);
     if (account === undefined) return { exitCode: 2, usage: cleanText(scrubber, listAccounts(accounts, options.accountId)) };
@@ -108,7 +116,7 @@ export async function runPlan({ endpoints, streams, ...options }: PlanOptions): 
   } catch (err) {
     if (signal?.aborted) return { exitCode: STOPPED_CODE };
     // A sign-in can be there however the run failed, and the owner is told how to end it.
-    const signedIn = runner.source === 'profile' && (await hasProfile(runner, { cwd: root }).catch(() => false));
+    const signedIn = await isLeftSignedIn(runner, root);
     print({ kind: 'step_failed', step, failure: describePlanFailure(err, { signedIn, scrubber }) });
     return { exitCode: 1 };
   } finally {
@@ -121,7 +129,7 @@ export async function runPlan({ endpoints, streams, ...options }: PlanOptions): 
  * @throws CairnError `setup.approval-timed-out` when the last code ran out, and `setup.sign-in-failed` when its
  *   approval left the switch off
  */
-async function signIn({ root, signal, opener, print }: PlanRun, runner: CfRunner): Promise<CfSession> {
+export async function signIn({ root, signal, opener, print, step }: SignInRun, runner: CfRunner): Promise<CfSession> {
   const call: CfCallOptions = { cwd: root, signal };
   let isExpired = false;
   for (let asked = 0; asked < CODES; asked += 1) {
@@ -129,7 +137,7 @@ async function signIn({ root, signal, opener, print }: PlanRun, runner: CfRunner
     opener.open(link);
     print({
       kind: 'waiting',
-      step: 'sign-in',
+      step,
       waiting: 'approve-cloudflare',
       sentence: `Sign in to Cloudflare in the page that opened, check that the code is ${code}, turn on ${API_TOKENS_SWITCH}, and approve. If no page opened, go to ${link}.`,
       link,
@@ -146,7 +154,7 @@ async function signIn({ root, signal, opener, print }: PlanRun, runner: CfRunner
 }
 
 /** Tells whether an answer has part of a secret in it, even one split by characters no one can see. */
-function holdsSecret(scrubber: Scrubber, { themeOptions, ...answers }: SetupAnswers): boolean {
+export function holdsSecret(scrubber: Scrubber, { themeOptions, ...answers }: SetupAnswers): boolean {
   const texts = [...Object.values(answers), ...Object.values(themeOptions)].map(dropUnseen);
   return texts.some((text) => scrubber.scrub(text) !== text);
 }
@@ -164,22 +172,27 @@ function listAccounts(accounts: CfSession['accounts'], accountId?: string): stri
 }
 
 /** Runs the checks of the address and the names, and makes the plan they allow. */
-async function checkPlan(run: PlanRun, account: CfSession['accounts'][number]) {
+export async function checkPlan(
+  run: Omit<PlanOptions, 'endpoints' | 'streams' | 'env' | 'accountId'> & Pick<Services, 'scrubber' | 'createRunner'>,
+  account: CfSession['accounts'][number],
+): Promise<CheckedPlan> {
   const { root, signal, scrubber, answers, kinds, engine } = run;
   const call: CfCallOptions = { cwd: root, signal };
   const runner = run.createRunner(account.id);
   const domain = findDomain(await listAccountDomains(runner, account.id, call), answers.address);
   const address = await checkAddress(runner, domain, answers.address, call);
   await checkNames(runner, deriveNames(answers.siteName), call);
-  return makePlan({
+  // The name only helps a person know the account. Cloudflare sent it, and the plan is a file.
+  const cloudflare = { accountId: account.id, accountName: cleanText(scrubber, account.name), ...domain };
+  const plan = makePlan({
     answers: { ...answers, address },
     kinds,
     engine,
     folder: root,
     hasToken: runner.source === 'token',
-    // The name only helps a person know the account. Cloudflare sent it, and the plan is a file.
-    cloudflare: { accountId: account.id, accountName: cleanText(scrubber, account.name), ...domain },
+    cloudflare,
   });
+  return { ...plan, cloudflare };
 }
 
 /**

@@ -2,7 +2,7 @@
 // steps, and its settings from the code that a run and its screens use, so it says what a run does.
 import { API_TOKENS_SWITCH, listReviewRows, type ReviewRow } from '../term/index.js';
 import type { KindChoice } from './choices.js';
-import { deriveNames } from './names.js';
+import { deriveNames, describeApprovals, type Approval } from './names.js';
 import type { SetupAnswers } from './run-file.js';
 import { STEP_ROWS } from './step-rows.js';
 
@@ -27,7 +27,7 @@ export interface SetupPlan {
   readonly answers: SetupAnswers;
   readonly creates: Omit<ReturnType<typeof deriveNames>, 'slug'>;
   readonly steps: readonly { readonly id: string; readonly label: string }[];
-  readonly approvals: readonly { readonly waiting: string; readonly sentence: string }[];
+  readonly approvals: readonly Approval[];
   readonly review: readonly ReviewRow[];
 }
 
@@ -48,7 +48,6 @@ export interface PlanInput {
 /** Makes a plan. It reaches nothing and writes nothing. */
 export function makePlan({ answers, kinds, engine, folder, hasToken, cloudflare }: PlanInput): SetupPlan {
   const { slug: _, ...creates } = deriveNames(answers.siteName);
-  const { repository, app } = creates;
   const { siteName: name, address, email } = answers;
   const signIn = {
     waiting: 'approve-cloudflare',
@@ -66,9 +65,7 @@ export function makePlan({ answers, kinds, engine, folder, hasToken, cloudflare 
     steps: STEP_ROWS.map(({ id, label }) => ({ id, label })),
     approvals: [
       ...(hasToken ? [] : [signIn]),
-      { waiting: 'approve-create-repository', sentence: `On the page that opens, make the empty repository ${repository}.` },
-      { waiting: 'approve-create-app', sentence: `On the same page, create the GitHub app ${app}.` },
-      { waiting: 'approve-install-repo', sentence: `Install the app on ${repository} only.` },
+      ...Object.values(describeApprovals(creates)),
     ],
     review: listReviewRows({
       kinds,

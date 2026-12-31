@@ -1,11 +1,11 @@
 // cairn-cms: `cairn new`. It sets up a site in the current folder, from the first question to a live
 // address. The screens and the steps are `runLiveSetup`; this module refuses a run over SSH and hands
 // over the terminal. With `--dry-run` or `--plan` it takes the answers as flags and asks nothing. A dry run
-// reaches nothing, and a plan checks the answers with Cloudflare.
+// reaches nothing, and a plan checks the answers with Cloudflare. With `--apply` it runs such a plan.
 import { CairnError } from '../../diagnostics/error.js';
 import { STOP_SIGNALS, usageError, type CommandInput, type Outcome } from '../command.js';
 import type { AnswerFlags } from '../setup/answers.js';
-import type { PlanOptions } from '../setup/index.js';
+import type { PlanEnd, PlanOptions } from '../setup/index.js';
 import { refuseOverSsh } from '../setup/ssh.js';
 
 /** The flags that answer setup's questions. Each may repeat, so that a second value is refused and never dropped. */
@@ -36,6 +36,7 @@ export const maxPositionals = 0;
 export const help = `Usage: cairn new
        cairn new --dry-run <answers>
        cairn new --plan <answers>
+       cairn new --apply <plan>
 
 Set up a cairn site in the current folder and publish it at an address on your
 domain. Start in an empty folder. You need a domain on Cloudflare and the
@@ -64,10 +65,20 @@ event as a line of JSON, and the last line of a finished plan has the kind
 CAIRN_CF_SETUP_TOKEN is set. The sign-in stays on this computer. To sign out,
 run npx cf auth delete cairn-setup.
 
+With --apply, setup runs a plan that --plan wrote, in the folder the plan was
+made for. It creates everything the plan lists and asks nothing. You still
+approve Cloudflare and GitHub in your browser, and setup opens each page. It
+prints each event as a line of JSON, and the last line of a finished run has the
+kind "summary". Setup opens your first sign-in link in your browser and doesn't
+print it. If the run stops, run the same command again to continue. It needs no
+terminal, and it can't run over SSH.
+
 Options:
   --dry-run    Print the plan and stop.
   --plan       Check the answers with Cloudflare, write the plan, and stop.
-  --json       Print JSON. A dry run and a plan always do.
+  --apply <plan>
+               Run the plan in this file, such as .cairn/plan.json.
+  --json       Print JSON. The three options above always do.
   -h, --help   Print this help.
 
 Answers, for --dry-run and --plan:
@@ -100,10 +111,11 @@ Environment:
 
 Exit codes:
   0    The site is live, or the plan was printed or written.
-  1    There was no terminal, the run was over SSH, or setup or a plan
-       couldn't finish.
+  1    There was no terminal, the run was over SSH, nobody approved a page in
+       time, or setup or a plan couldn't finish.
   2    An extra argument, an unknown option, an answer that is missing or
-       can't be used, or a plan in a folder where setup has started.
+       can't be used, a plan in a folder where setup has started, or a plan
+       file that --apply can't use.
   130  You stopped setup with Ctrl+C.
 `;
 
@@ -112,7 +124,7 @@ export const failureCode = 1;
 
 /**
  * Runs setup in the current folder. The screens print everything, so the outcome is only the exit code. A dry
- * run prints a plan instead, needs no terminal, and may run over SSH. `--plan` prints events, and needs no terminal.
+ * run prints a plan instead, needs no terminal, and may run over SSH. `--plan` and `--apply` print events, and need no terminal.
  * @throws CairnError `setup.over-ssh` in an SSH session, and `setup.no-terminal` when the caller handed over no streams
  */
 export async function run({ streams, values }: CommandInput): Promise<Outcome> {
@@ -123,7 +135,7 @@ export async function run({ streams, values }: CommandInput): Promise<Outcome> {
   const [mode] = modes;
   if (mode === 'dry-run') return printPlan(values as AnswerFlags, streams?.env ?? process.env);
   if (mode === 'plan') return checkPlan(values as AnswerFlags, streams);
-  if (mode !== undefined) return usageError(`cairn new: --${mode} isn't available in this version. Use --dry-run to see a plan.`, help);
+  if (mode === 'apply') return applyPlan(values.apply as string, streams);
 
   if (streams === undefined) throw new CairnError('setup.no-terminal');
   const { env } = streams;
@@ -171,17 +183,34 @@ async function printPlan(flags: AnswerFlags, env: NodeJS.ProcessEnv): Promise<Ou
   return { exitCode: 0, json: makePlan({ answers, kinds, engine, folder: process.cwd(), hasToken }) };
 }
 
-/** Checks the answers with Cloudflare and writes the plan file. A signal stops it cleanly, and a second one ends it at once. */
+/** Checks the answers with Cloudflare and writes the plan file. */
 async function checkPlan(flags: AnswerFlags, streams: CommandInput['streams']): Promise<Outcome> {
   const inputs = await readPlanInputs(flags);
   if ('exitCode' in inputs) return inputs;
   const { runPlan } = await import('../setup/index.js');
+  return runWithEvents(streams, (shared) => runPlan({ ...inputs, ...shared }));
+}
+
+/** Runs the plan in a file. */
+async function applyPlan(planPath: string, streams: CommandInput['streams']): Promise<Outcome> {
+  const [{ readKindChoices, runApply }, { resolveInstalledVersion }] = await Promise.all([
+    import('../setup/index.js'),
+    import('../../guidance/install.js'),
+  ]);
+  const kinds = await readKindChoices();
+  return runWithEvents(streams, (shared) => runApply({ ...shared, planPath, kinds, engine: resolveInstalledVersion() }));
+}
+
+/** Does a run that prints events in the current folder. A signal stops it cleanly, and a second one ends it at once. */
+async function runWithEvents(
+  streams: CommandInput['streams'],
+  start: (shared: Pick<PlanOptions, 'root' | 'streams' | 'env' | 'signal'>) => Promise<PlanEnd>,
+): Promise<Outcome> {
   const stop = new AbortController();
   const onSignal = (): void => stop.abort();
   for (const signal of STOP_SIGNALS) process.once(signal, onSignal);
   try {
-    const { exitCode, usage } = await runPlan({
-      ...inputs,
+    const { exitCode, usage } = await start({
       root: process.cwd(),
       streams: { output: streams?.output ?? process.stdout, error: process.stderr },
       env: streams?.env ?? process.env,

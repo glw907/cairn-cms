@@ -5,17 +5,18 @@ import type { ReadStream } from 'node:tty';
 import { afterEach, expect, it, vi } from 'vitest';
 import { help } from '../../lib/cli/commands/new.js';
 import { runCli } from '../../lib/cli/frame.js';
-import { runLiveSetup } from '../../lib/cli/setup/index.js';
+import { runApply, runLiveSetup } from '../../lib/cli/setup/index.js';
 import { asStreams, DARK, fakeTerminal } from './_fake-terminal.js';
 
 vi.mock('../../lib/cli/setup/index.js', async (importOriginal) => {
   const setup = await importOriginal<typeof import('../../lib/cli/setup/index.js')>();
-  return { ...setup, runLiveSetup: vi.fn(setup.runLiveSetup) };
+  return { ...setup, runLiveSetup: vi.fn(setup.runLiveSetup), runApply: vi.fn(setup.runApply) };
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.mocked(runLiveSetup).mockReset();
+  vi.mocked(runApply).mockReset();
 });
 
 /** A terminal the frame can hand to a command, with what is written to it. */
@@ -66,4 +67,30 @@ it('takes no option and no positional', async () => {
   const option = await runCli(['new', '--yes'], { streams });
   expect(option).toEqual({ exitCode: 2, stderr: expect.stringMatching(/^cairn new: Unknown option '--yes'/) });
   expect(runLiveSetup).not.toHaveBeenCalled();
+});
+
+it('--apply hands the plan file to the run with no terminal, and exits as the run ended', async () => {
+  const { streams, writes } = openStreams();
+  const piped = { ...streams, input: new PassThrough() as unknown as ReadStream };
+  for (const exitCode of [0, 1, 130]) {
+    vi.mocked(runApply).mockResolvedValueOnce({ exitCode });
+    expect(await runCli(['new', '--apply', '.cairn/plan.json', '--json'], { streams: piped })).toEqual({ exitCode });
+  }
+  vi.mocked(runApply).mockResolvedValueOnce({ exitCode: 2, usage: 'This plan is for another folder.' });
+  const refused = await runCli(['new', '--apply', '.cairn/plan.json'], { streams: piped });
+  expect(refused).toEqual({ exitCode: 2, stderr: `cairn new: This plan is for another folder.\n\n${help}` });
+  expect(runApply).toHaveBeenLastCalledWith(expect.objectContaining({ root: process.cwd(), planPath: '.cairn/plan.json', env: streams.env }));
+  expect(runLiveSetup).not.toHaveBeenCalled();
+  expect(writes).toEqual([]);
+});
+
+it('--apply is stopped by a signal, with exit 130', async () => {
+  const { streams } = openStreams();
+  const before = process.listenerCount('SIGINT');
+  vi.mocked(runApply).mockImplementationOnce(async ({ signal }) => {
+    process.emit('SIGINT');
+    return { exitCode: signal?.aborted ? 130 : 0 };
+  });
+  expect(await runCli(['new', '--apply=plan.json'], { streams })).toEqual({ exitCode: 130 });
+  expect(process.listenerCount('SIGINT')).toBe(before);
 });

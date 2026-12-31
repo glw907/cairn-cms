@@ -5,6 +5,7 @@ import { childOutput, runChild, runNpm, type ChildOptions, type ChildResult } fr
 import type { Wait } from '../term/progress-state.js';
 import type { CfCallOptions, CfRunner } from './cloudflare/run.js';
 import type { GithubEndpoints } from './github/app.js';
+import type { Approval } from './names.js';
 import type { Scrubber } from './scrub.js';
 import type { SetupInputs } from './state.js';
 
@@ -18,8 +19,14 @@ export interface SetupContext {
   readonly step: string;
 }
 
+/**
+ * What a step waits for. Without approvals it waits for a service. With them it waits for the owner, on a page and
+ * until a time.
+ */
+export type StepWait = (Wait & { readonly approvals?: undefined }) | (Required<Wait> & { readonly approvals: readonly Approval[] });
+
 /** What a step tells the owner while it runs: that it waits for them, or a line to read. */
-export type StepReport = ({ readonly kind: 'waiting' } & Wait) | { readonly kind: 'notice'; readonly line: string };
+export type StepReport = ({ readonly kind: 'waiting' } & StepWait) | { readonly kind: 'notice'; readonly line: string };
 
 /**
  * What a step that works at Cloudflare or GitHub reads. The run file isn't here, because steps change it:

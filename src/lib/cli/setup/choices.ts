@@ -87,7 +87,7 @@ const toRgb = converter('rgb');
 const clampToSrgb = toGamut('rgb', 'oklch');
 
 /** Reads one of the installed package's JSON files. */
-async function readPackageJson<T>(path: string): Promise<T> {
+export async function readPackageJson<T>(path: string): Promise<T> {
   return JSON.parse(await readFile(resolveSourceRoot(path), 'utf8')) as T;
 }
 

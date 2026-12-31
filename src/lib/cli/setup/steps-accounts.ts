@@ -9,7 +9,7 @@ import { buildAuthor, createApp, readApp, requireApp, type GithubApp } from './g
 import { hasInstall, installApp, type InstallOptions } from './github/install.js';
 import { APPROVAL_MS, startLocalServer, type LocalServer } from './github/server.js';
 import { readAppKey } from './key-file.js';
-import { deriveNames, SITE_BRANCH } from './names.js';
+import { deriveNames, describeApprovals, SITE_BRANCH } from './names.js';
 import { readRunFile, requireLearned, updateRunFile, type RunFile, type SetupAnswers } from './run-file.js';
 import { saveInputs, type SetupInputs } from './state.js';
 import { buildCall, runSteps, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
@@ -64,12 +64,18 @@ function createAppStep({ siteName, address }: SetupAnswers, getServer: GetServer
     done: async ({ root }) => (await readApp(root)) !== undefined && (await readAppKey(root)) !== undefined,
     async run(context) {
       const { root, endpoints, scrubber, signal, report } = context;
+      const server = await getServer();
+      const names = deriveNames(siteName);
+      const { createRepository, createApp: createAppThere } = describeApprovals(names);
+      // The page is open by now, and its address without the key says how to get it opened again.
+      const sentence = `On the page that opened, make the empty repository ${names.repository}. If no page opened, go to ${server.origin}.`;
+      const approvals = [{ ...createRepository, sentence }, createAppThere];
       const open = (link: string) => {
         const sentence = `Waiting for you in the browser. If no page opened, go to ${link}.`;
-        report({ kind: 'waiting', sentence, link, until: new Date(Date.now() + APPROVAL_MS) });
+        report({ kind: 'waiting', sentence, link, until: new Date(Date.now() + APPROVAL_MS), approvals });
         context.open(link);
       };
-      await createApp({ root, siteName, siteOrigin: `https://${address}`, endpoints, server: await getServer(), scrubber, open, signal });
+      await createApp({ root, siteName, siteOrigin: `https://${address}`, endpoints, server, scrubber, open, signal });
     },
   };
 }
@@ -90,12 +96,14 @@ function createInstallStep({ siteName }: SetupAnswers, getServer: GetServer): Li
       const { report, open } = context;
       const options = await readOptions(context);
       const server = await getServer();
-      const sentence = `Waiting for you to install the app on ${deriveNames(siteName).repository} only.`;
+      const names = deriveNames(siteName);
+      const sentence = `Waiting for you to install the app on ${names.repository} only.`;
+      const approvals = [describeApprovals(names).installApp];
       await installApp({
         ...options,
         server,
         open,
-        onWait: (until) => report({ kind: 'waiting', sentence, link: server.address, until: new Date(until) }),
+        onWait: (until) => report({ kind: 'waiting', sentence, link: server.address, until: new Date(until), approvals }),
         onNotice: (line) => report({ kind: 'notice', line }),
       });
     },

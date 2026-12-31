@@ -34,7 +34,11 @@ export interface Services {
 export function createServices(root: string, env: NodeJS.ProcessEnv, endpoints = ENDPOINTS): Services {
   const source = credentialSource(env);
   const scrubber = createScrubber();
-  if (source.kind === 'token') scrubber.add(source.token);
+  if (source.kind === 'token') {
+    scrubber.add(source.token);
+    // An address is saved in small letters, and so is a token pasted into one.
+    scrubber.add(source.token.toLowerCase());
+  }
   return {
     endpoints,
     scrubber,

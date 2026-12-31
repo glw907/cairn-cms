@@ -18,8 +18,20 @@ export interface SetupContext {
   readonly step: string;
 }
 
+/** Something the owner does in the browser while a step waits, under the id the event schema gives it. */
+export interface Approval {
+  readonly waiting: 'approve-create-repository' | 'approve-create-app' | 'approve-install-repo';
+  readonly sentence: string;
+}
+
+/** What a step waits for, and what the owner has to approve before it ends. */
+export interface StepWait extends Wait {
+  /** Absent when the step waits for a service and not for the owner. */
+  readonly approvals?: readonly Approval[];
+}
+
 /** What a step tells the owner while it runs: that it waits for them, or a line to read. */
-export type StepReport = ({ readonly kind: 'waiting' } & Wait) | { readonly kind: 'notice'; readonly line: string };
+export type StepReport = ({ readonly kind: 'waiting' } & StepWait) | { readonly kind: 'notice'; readonly line: string };
 
 /**
  * What a step that works at Cloudflare or GitHub reads. The run file isn't here, because steps change it:

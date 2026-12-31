@@ -21,14 +21,15 @@ export interface Opener {
   /**
    * Removes what the opened pages left on this computer.
    * @param grace - milliseconds to wait for a browser that is still starting
+   * @returns whether the browser took the last address it was given
    */
-  close(grace?: number): Promise<void>;
+  close(grace?: number): Promise<boolean>;
 }
 
 /** A page on its way to the browser. */
 interface OpenedPage {
-  /** Settles when the browser has the address, or can't get it. */
-  readonly done: Promise<void>;
+  /** Settles with whether the browser has the address, once it does or can't get it. */
+  readonly done: Promise<boolean>;
   discard(): Promise<void>;
 }
 
@@ -44,8 +45,8 @@ function findProgram(): string {
 async function openPage(root: string, program: string, address: string): Promise<OpenedPage> {
   const path = `/${generateToken()}`;
   const file = join(root, WORK_DIR, `open-${randomBytes(8).toString('hex')}.html`);
-  let finish = (): void => {};
-  const done = new Promise<void>((resolve) => {
+  let finish: (isTaken: boolean) => void = () => {};
+  const done = new Promise<boolean>((resolve) => {
     finish = resolve;
   });
   let isUsed = false;
@@ -53,7 +54,7 @@ async function openPage(root: string, program: string, address: string): Promise
     const headers = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', connection: 'close' };
     if (isUsed || request.method !== 'GET' || request.url !== path) return void response.writeHead(404, headers).end();
     isUsed = true;
-    response.writeHead(302, { ...headers, location: address }).end(finish);
+    response.writeHead(302, { ...headers, location: address }).end(() => finish(true));
   });
   const discard = async (): Promise<void> => {
     server.close();
@@ -70,7 +71,7 @@ async function openPage(root: string, program: string, address: string): Promise
     await writeFile(file, html, { flag: 'wx', mode: 0o600 });
     // Windows Explorer exits with 1 even after it opened the file.
     const onFail = (code?: number | null): void => {
-      if (program !== EXPLORER || code !== 1) finish();
+      if (program !== EXPLORER || code !== 1) finish(false);
     };
     startProgram(program, [file], { cwd: root, onFail });
   } catch (err) {
@@ -92,10 +93,14 @@ export function createOpener(root: string, program: string = findProgram()): Ope
       pages.push(openPage(root, program, address).catch(() => undefined));
     },
     async close(grace = 0) {
-      const opened = (await Promise.all(pages)).filter((page) => page !== undefined);
-      const all = Promise.all(opened.map((page) => page.done));
+      const opened = await Promise.all(pages);
+      const last = opened.at(-1)?.done;
+      const all = Promise.all(opened.map((page) => page?.done));
       await Promise.race([all, sleep(grace, undefined, { ref: false })]);
-      await Promise.all(opened.map((page) => page.discard()));
+      // An earlier page that never opened can use up the wait, so the last one is asked by itself.
+      const isTaken = (await Promise.race([last, sleep(0, false)])) ?? false;
+      await Promise.all(opened.map((page) => page?.discard()));
+      return isTaken;
     },
   };
 }

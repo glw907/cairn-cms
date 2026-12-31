@@ -87,7 +87,7 @@ ${link(page.installUrl, 'Install the app')}`;
 ${link(page.repositoryUrl, 'Create the repository', true)}
 ${link(page.installUrl, 'Install the app')}`;
     case 'wrong-state':
-      return "<p>This page didn't come from the setup that's running. Close it and return to the terminal.</p>";
+      return "<p>This page didn't come from the setup that's running. Close it and return to the terminal.</p>\n<p>If setup didn't open a page for you, stop it and run the same command again. It keeps the finished steps and opens the page again.</p>";
     case 'failed':
       return '<p>Return to the terminal to see what happened.</p>';
   }

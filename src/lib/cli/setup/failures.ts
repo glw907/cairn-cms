@@ -57,8 +57,16 @@ export function describeFailure(error: unknown, { run, scrubber, ...local }: Fai
   };
 }
 
+/** A failure as an event carries it, with the id of the condition it met. */
+export type ReasonedFailure = StepFailure & { readonly reason: string };
+
+/** Words an error as {@link describeFailure} does, and names the condition it met. */
+export function describeReason(error: unknown, facts: FailureFacts): ReasonedFailure {
+  return { reason: readError(error).id, ...describeFailure(error, facts) };
+}
+
 /** Words an error that stopped a plan, which creates nothing, and names the condition it met. */
-export function describePlanFailure(error: unknown, facts: Omit<FailureFacts, 'run' | 'keyFileExists'>): StepFailure & { readonly reason: string } {
-  const failure = describeFailure(error, { ...facts, run: {}, keyFileExists: false });
-  return { reason: readError(error).id, ...failure, did: 'Setup stopped. The plan created nothing.' };
+export function describePlanFailure(error: unknown, facts: Omit<FailureFacts, 'run' | 'keyFileExists'>): ReasonedFailure {
+  const failure = describeReason(error, { ...facts, run: {}, keyFileExists: false });
+  return { ...failure, did: 'Setup stopped. The plan created nothing.' };
 }

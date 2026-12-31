@@ -23,7 +23,7 @@ import {
   type Terminal,
   type TerminalStreams,
 } from '../term/index.js';
-import type { SetupEvent, StepFailure } from '../term/progress-state.js';
+import type { StepFailure } from '../term/progress-state.js';
 import { readKindChoices } from './choices.js';
 import { checkAddress, checkNames, type Domain } from './cloudflare/resources.js';
 import {
@@ -38,18 +38,15 @@ import {
   type CfSession,
 } from './cloudflare/session.js';
 import { describeFailure } from './failures.js';
-import { APP_KEY_PATH } from './key-file.js';
 import { leftInPlace, listFinished, readNames } from './left.js';
 import { deriveNames } from './names.js';
 import { deleteOldRecords, findOldRecords } from './old-records.js';
 import { readRunFile, readRunFileNow, requireLearned, RUN_PATH, updateRunFile } from './run-file.js';
-import { runSetup } from './run.js';
+import { BROWSER_GRACE_MS, findLocalState, runRows } from './rows.js';
 import { dropUnseen } from './scrub.js';
 import { createServices, type LiveEndpoints, type Services } from './services.js';
-import type { StepReport, StepsOptions } from './step.js';
 import { STEP_ROWS } from './step-rows.js';
-import { runAccountSteps } from './steps-accounts.js';
-import { isPastGithub, runDeploySteps, type DeployOutcome } from './steps-deploy.js';
+import type { DeployOutcome } from './steps-deploy.js';
 import { checkNewFolder } from './write-files.js';
 
 /** What one run of setup reads. */
@@ -64,14 +61,9 @@ export interface LiveSetupOptions {
   readonly signal?: AbortSignal;
 }
 
-/** The rows of the account steps. Those steps need the app's key, which the last row deletes. */
-const ACCOUNT_ROWS = STEP_ROWS.slice(0, 3);
-
 const STOP_LINE = 'Run `npx cairn new` in this folder to continue.';
 /** The exit code when the run ends early and the screen says why. */
 const FAILED = 1;
-/** How long a finished run waits for a browser that is still starting, in milliseconds. */
-const BROWSER_GRACE_MS = 5000;
 
 /** What every part of one run shares. */
 interface LiveRun extends Omit<LiveSetupOptions, 'endpoints' | 'streams'>, Services {
@@ -105,7 +97,7 @@ export async function runLiveSetup(options: LiveSetupOptions): Promise<number> {
       await learnSignIn(live);
       const run = readRunFileNow(root);
       // Until Review is accepted there is nothing to continue.
-      const lines = [...(run.answers ? [STOP_LINE] : []), ...leftInPlace(run, findLocalState(live))];
+      const lines = [...(run.answers ? [STOP_LINE] : []), ...leftInPlace(run, findLocalState(live.root, live.isSignedIn))];
       if (lines.length > 0) streams.output.write(`\n${dropUnseen(lines.join('\n')).replace(/\*\*|`/g, '')}\n`);
       return ended;
     }
@@ -279,10 +271,12 @@ async function build(live: LiveRun): Promise<number> {
     siteName,
     steps: STEP_ROWS,
     stopLine: STOP_LINE,
-    listLeft: () => leftInPlace(readRunFileNow(root), findLocalState(live)),
+    listLeft: () => leftInPlace(readRunFileNow(root), findLocalState(live.root, live.isSignedIn)),
     async run(report, signal) {
-      running = runRows(live, report, live.signal ? AbortSignal.any([signal, live.signal]) : signal);
-      await running;
+      const fail = (step: string, error: unknown): void => report({ kind: 'step_failed', step, failure: describeRunFailure(live, error) });
+      running = runRows({ ...live, report, fail, signal: live.signal ? AbortSignal.any([signal, live.signal]) : signal });
+      // The last step signs out.
+      if ((await running) !== undefined) live.isSignedIn = false;
     },
   });
   // The screen doesn't wait for a run it stopped, and the run may still be saving what it learned.
@@ -301,55 +295,7 @@ async function build(live: LiveRun): Promise<number> {
   return shown.kind === 'stopped' ? shown.code : 0;
 }
 
-/**
- * Runs the three groups of steps in order and reports each row as it moves.
- * @returns the links for the finished screen, or nothing when a step failed
- * @throws the signal's reason when it stopped the run
- */
-async function runRows(live: LiveRun, report: (event: SetupEvent) => void, signal: AbortSignal): Promise<DeployOutcome | undefined> {
-  const { root, endpoints, scrubber, opener, createRunner } = live;
-  const { scrub } = scrubber;
-  let finished = 0;
-  // The rows run in order, so the first one that isn't finished is the one under way.
-  const getRow = (): string => STEP_ROWS[Math.min(finished, STEP_ROWS.length - 1)].id;
-  const onStep: StepsOptions['onStep'] = (id, state) => {
-    if (state === 'running') return report({ kind: 'step_started', step: getRow() });
-    if (STEP_ROWS[finished]?.lastStep !== id) return;
-    report({ kind: 'step_done', step: getRow() });
-    finished += 1;
-  };
-  const tell = (told: StepReport): void => {
-    const wait = told.kind === 'notice' ? { sentence: told.line } : told;
-    report({ ...wait, kind: 'waiting', sentence: scrub(wait.sentence), step: getRow() });
-  };
-  try {
-    const { cloudflare } = await readRunFile(root);
-    const cf = createRunner(requireLearned(cloudflare?.accountId, 'cloudflare.accountId'));
-    const context = { root, cf, endpoints, scrubber, report: tell, open: opener.open, signal };
-    if (await isPastGithub(root)) {
-      // Without its key, the account steps would take the working app for a lost one.
-      for (const { lastStep } of ACCOUNT_ROWS) onStep(lastStep, 'already done');
-    } else await runAccountSteps(context, onStep);
-    await runSetup(root, { signal, onStep });
-    const outcome = await runDeploySteps(context, onStep);
-    live.isSignedIn = false;
-    return outcome;
-  } catch (err) {
-    signal.throwIfAborted();
-    report({ kind: 'step_failed', step: getRow(), failure: describeRunFailure(live, err) });
-    return undefined;
-  } finally {
-    // Only the resumed screen reads the count, so losing it stops nothing.
-    await updateRunFile(root, (run) => ({ ...run, finishedRows: finished })).catch(() => undefined);
-  }
-}
-
-/** Reads what the run file doesn't say about this computer. */
-function findLocalState({ root, isSignedIn }: LiveRun): { keyFileExists: boolean; signedIn: boolean } {
-  return { keyFileExists: existsSync(join(root, APP_KEY_PATH)), signedIn: isSignedIn };
-}
-
 /** Words an error for the screen. */
 function describeRunFailure(live: LiveRun, error: unknown): StepFailure {
-  return describeFailure(error, { run: readRunFileNow(live.root), scrubber: live.scrubber, ...findLocalState(live) });
+  return describeFailure(error, { run: readRunFileNow(live.root), scrubber: live.scrubber, ...findLocalState(live.root, live.isSignedIn) });
 }

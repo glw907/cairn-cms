@@ -1,4 +1,5 @@
 Usage: cairn new
+       cairn new --dry-run <answers>
 
 Set up a cairn site in the current folder and publish it at an address on your
 domain. Start in an empty folder. You need a domain on Cloudflare and the
@@ -14,8 +15,37 @@ If a run stops partway, run the command again in the same folder to continue.
 Run it in a terminal on the computer you browse from. Setup can't run over SSH
 or through a pipe.
 
+With --dry-run, setup asks nothing. It takes the answers as options, checks
+their form, and prints the plan as JSON: what setup would create, its steps, and
+what you approve in the browser. It connects to nothing and creates nothing, so
+it can't tell whether the address is free. It needs no terminal.
+
 Options:
+  --dry-run    Print the plan and stop.
+  --json       Print JSON. A dry run always does.
   -h, --help   Print this help.
+
+Answers, for --dry-run:
+  --name <text>
+               The site's name.
+  --kind <id>  The kind of site.
+  --theme <id>
+               The site's theme.
+  --theme-option <key>=<value>
+               A choice the theme offers. Repeat it for each choice. One you
+               leave out takes the theme's first value.
+  --address <host>
+               The site's address, on a domain in your Cloudflare account.
+  --email <address>
+               The email address of the person who signs in first.
+  --ai <invite|decline>
+               Whether AI companies can use the site's content to train their
+               models.
+  --account <id>
+               The Cloudflare account to use. A dry run doesn't check it.
+
+Every answer but --theme-option and --account is required. Run
+cairn new --dry-run with no answers to list the kinds, themes, and choices.
 
 Environment:
   CAIRN_CF_SETUP_TOKEN
@@ -23,7 +53,8 @@ Environment:
                in, and never stores it.
 
 Exit codes:
-  0    The site is live.
+  0    The site is live, or the plan was printed.
   1    There was no terminal, the run was over SSH, or setup couldn't finish.
-  2    An extra argument or an unknown option.
+  2    An extra argument, an unknown option, or an answer that is missing or
+       can't be used.
   130  You stopped setup with Ctrl+C.

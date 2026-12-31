@@ -148,7 +148,10 @@ const FIXED_COLORS: readonly (readonly number[])[] = [
  * Reads the look from the environment the screens run in. It asks the terminal nothing: `answered` is the
  * ground a caller learned by asking, and only `CAIRN_THEME` comes ahead of it.
  */
-export function readLook({ output, env }: TerminalStreams, answered?: Ground): Look {
+export function readLook(
+  { output, env }: Pick<TerminalStreams, 'env'> & { readonly output: Pick<TerminalStreams['output'], 'getColorDepth'> },
+  answered?: Ground,
+): Look {
   const isPlain = env.CAIRN_PLAIN === '1';
   const ground = readNamedGround(env) ?? answered ?? readListedGround(env);
   // Node lets FORCE_COLOR win over NO_COLOR, so NO_COLOR is read here first.

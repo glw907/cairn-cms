@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cairn.pub/schema/cairn-setup-event.schema.json",
   "title": "cairn new event",
-  "description": "One line of the newline-delimited JSON stream `cairn new --plan`, `--apply`, and `--resume` write to stdout. A stream is finished only when its last line is a summary event. A line carries no token, code, key, or nonce.",
+  "description": "One line of the newline-delimited JSON stream `cairn new --plan` and `cairn new --apply` write to stdout. The site is finished only when the last line is a summary event. A planned event ends a `--plan` stream, and setup has created nothing then. A line carries no token, key, or nonce, no code that GitHub sends back to setup, and no device code from Cloudflare's sign-in. The `code` of a waiting event is the user code, which RFC 8628 has a client show to the person.",
   "type": "object",
   "required": ["schemaVersion", "kind", "timestamp"],
   "additionalProperties": false,
@@ -10,13 +10,27 @@
     "schemaVersion": { "type": "integer", "const": 1 },
     "kind": {
       "type": "string",
-      "enum": ["step_started", "step_done", "step_failed", "waiting", "resumed", "summary"]
+      "enum": ["step_started", "step_done", "step_failed", "waiting", "resumed", "planned", "summary"]
     },
     "timestamp": { "type": "string" },
     "step": { "type": "string" },
     "waiting": {
       "type": "string",
-      "enum": ["approve-cloudflare", "approve-create-app", "approve-install-all", "approve-install-repo", "reconsent-cloudflare"]
+      "enum": ["approve-cloudflare", "approve-create-repository", "approve-create-app", "approve-install-repo"]
+    },
+    "link": { "type": "string", "description": "The page the approval is on, for a person whose browser didn't open." },
+    "until": { "type": "string", "description": "When setup stops waiting, as an ISO 8601 time." },
+    "code": { "type": "string", "description": "The short code Cloudflare's sign-in page shows, for the person to compare. It is meant to be shown." },
+    "path": { "type": "string", "description": "The plan file a planned event wrote." },
+    "review": {
+      "type": "array",
+      "description": "The settings the plan holds, in the words of setup's Review screen.",
+      "items": {
+        "type": "object",
+        "required": ["label", "value"],
+        "additionalProperties": false,
+        "properties": { "label": { "type": "string" }, "value": { "type": "string" } }
+      }
     },
     "sentence": { "type": "string" },
     "credential": { "type": "string", "enum": ["token", "approval"] },
@@ -36,7 +50,7 @@
     },
     "summary": {
       "type": "object",
-      "required": ["siteName", "repository", "worker", "database", "bucket", "app", "folder", "zone", "addresses", "ownerEmail", "posture", "theme", "themeDescription", "zoneChosen", "credential"],
+      "required": ["siteName", "repository", "worker", "database", "bucket", "app", "folder", "zone", "addresses", "ownerEmail", "posture", "theme", "themeDescription", "admin", "opened", "credential"],
       "additionalProperties": false,
       "properties": {
         "siteName": { "type": "string" },
@@ -52,8 +66,8 @@
         "posture": { "type": "string", "enum": ["decline", "invite"] },
         "theme": { "type": "string" },
         "themeDescription": { "type": "string" },
-        "suffixReason": { "type": "string" },
-        "zoneChosen": { "type": "boolean" },
+        "admin": { "type": "string", "description": "The address of the site's admin." },
+        "opened": { "type": "boolean", "description": "Whether setup opened the admin in the owner's browser, signed in." },
         "credential": { "type": "string", "enum": ["token", "approval"] }
       }
     }
@@ -70,6 +84,10 @@
     {
       "if": { "required": ["kind"], "properties": { "kind": { "const": "step_failed" } } },
       "then": { "required": ["failure"] }
+    },
+    {
+      "if": { "required": ["kind"], "properties": { "kind": { "const": "planned" } } },
+      "then": { "required": ["path", "review"] }
     },
     {
       "if": { "required": ["kind"], "properties": { "kind": { "const": "summary" } } },

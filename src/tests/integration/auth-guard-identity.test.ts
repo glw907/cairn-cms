@@ -301,3 +301,39 @@ describe('guard identity branch: an existing session cookie is inert', () => {
     vi.restoreAllMocks();
   });
 });
+
+describe('guard identity branch: the live health request', () => {
+  it('names the identity editor on a live health request', async () => {
+    await seedEditor('owner@x.dev', 'Roster Name', 'owner');
+    const guard = guardWith(async () => resolved(' Owner@x.dev '));
+    const ev = event('/healthz?live=1');
+    const res = await guard({ event: ev, resolve: async () => OK });
+    expect(res).toBe(OK);
+    expect(ev.locals).toEqual({
+      cairnEditor: { email: 'owner@x.dev', displayName: 'Roster Name', role: 'owner', capability: 'owner' },
+    });
+  });
+
+  it.each<[string, IdentityResolver['resolve']]>([
+    ['a refusal', async () => refused('audience')],
+    ['an email outside the roster', async () => resolved('stranger@x.dev')],
+    [
+      'a resolver that throws',
+      async () => {
+        throw new Error('gate down');
+      },
+    ],
+  ])('names nobody and logs nothing for %s, a session cookie included', async (_name, resolve) => {
+    await seedEditor('owner@x.dev', 'Roster Name', 'owner');
+    await createSession(db, 'sid-ok', 'owner@x.dev', Date.now() + 10_000, Date.now());
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation(() => {}),
+    );
+    const ev = event('/healthz?live=1', makeCookies({ [buildSessionCookieName(true)]: 'sid-ok' }));
+    const res = await guardWith(resolve)({ event: ev, resolve: async () => OK });
+    expect(res).toBe(OK);
+    expect(ev.locals).toEqual({});
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+});

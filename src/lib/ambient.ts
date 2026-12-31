@@ -56,7 +56,7 @@ declare global {
      * exports nothing at runtime.
      */
     interface Locals {
-      /** The signed-in editor, set by `createAuthGuard` on a guarded `/admin/**` request; `null` when signed out, absent on a request the guard never touched. */
+      /** The signed-in editor, set by `createAuthGuard` on a guarded `/admin/**` request and on `/healthz?live=1`; `null` when signed out, absent on a request the guard never touched. */
       cairnEditor?: Editor | null;
       /** The per-request content store the dev-backend handle injects, resolved ahead of the real provider (`locals.cairnBackend ?? runtime.backend.connect(env)`); a production request leaves it unset. */
       // WATCH: this field is also the dev witness for `localNoRuleMessage`. Setting it in production

@@ -1,8 +1,9 @@
 // GET /healthz, a site-root route outside /admin. Signs a dummy JWT through the real App-signing
 // path so a broken PKCS#1-to-PKCS#8 conversion is caught early. The payload is
 // pass/fail, a coarse detail, and the public key's fingerprint only; it never carries the key or a
-// token. With `?live=1` it also mints one installation token to prove GitHub accepts the key,
-// bounded per isolate so an anonymous caller cannot turn the route into a token-minting loop.
+// token. With `?live=1` from a signed-in owner it also mints one installation token to prove GitHub
+// accepts the key, bounded per isolate. Everyone else gets the plain answer, so an anonymous caller
+// cannot spend the GitHub limits that publishing shares.
 import { InstallationTokenError, installationToken, signingSelfTest } from '../github/signing.js';
 import { isGithubApp } from '../github/backend.js';
 import type { AppCredentials } from '../github/types.js';
@@ -29,9 +30,10 @@ export interface HealthData {
      */
     githubAppSigning: { ok: boolean; detail?: string; fingerprint?: string };
     /**
-     * The live installation-token mint, present only on a `?live=1` request that had a GitHub App
-     * and a key to mint with. A failure's `detail` is `key_refused`, `installation_not_found`,
-     * `installation_suspended`, `token_request_refused` (GitHub refused the request, a 422), or `unreachable`.
+     * The live installation-token mint, present only on an owner's `?live=1` request that had a
+     * GitHub App and a key to mint with. A failure's `detail` is `key_refused`,
+     * `installation_not_found`, `installation_suspended`, `token_request_refused` (GitHub refused
+     * the request, a 422), or `unreachable`.
      */
     githubAppToken?: { ok: boolean; detail?: string };
   };
@@ -188,11 +190,16 @@ function memoizedSigningSelfTest(appId: string, key: string): ReturnType<typeof 
  * is GitHub-specific, so it narrows the provider on `kind === 'github-app'` for the App id; a
  * non-GitHub backend reports the check as `not-applicable` and passing.
  *
- * A request carrying `?live=1` also mints one installation token from the key and reports whether
- * GitHub issued it, so `ok` proves GitHub accepts the key rather than only that the key signs. The
- * mint runs only when there is a GitHub App, a key, and a passing signing check to mint with;
- * otherwise the payload leaves `githubAppToken` out, since a missing or unusable key is the signing
- * check's finding and not GitHub's. The plain call makes no network call.
+ * A `?live=1` request from a signed-in owner also mints one installation token from the key and
+ * reports whether GitHub issued it, so `ok` proves GitHub accepts the key rather than only that the
+ * key signs. The mint runs only when there is a GitHub App, a key, and a passing signing check to
+ * mint with; otherwise the payload leaves `githubAppToken` out, since a missing or unusable key is
+ * the signing check's finding and not GitHub's. The plain call makes no network call.
+ *
+ * An owner is a `locals.cairnEditor` with the `owner` capability. Anyone else who sends `?live=1`
+ * gets the plain call's answer, even while an owner's verdict is still held. `createAuthGuard` sets
+ * that field at `/healthz` alone, so a route mounted at another address outside `/admin` gives
+ * everyone the plain answer.
  *
  * A throw from the check itself logs `health.failed` with the error's message and rethrows, so the
  * anonymous route can answer its fixed 503 detail while the operator still sees what broke.
@@ -223,7 +230,9 @@ async function runHealthChecks(event: CairnEvent, runtime: CairnRuntime): Promis
   else if (!key) githubAppSigning = { ok: false, detail: 'GITHUB_APP_PRIVATE_KEY_B64 is not configured' };
   else githubAppSigning = { ...(await memoizedSigningSelfTest(provider.appId, key)) };
   const checks: HealthData['checks'] = { githubAppSigning };
-  if (event.url.searchParams.get('live') === '1' && isGithubApp(provider) && key && githubAppSigning.ok) {
+  const ownerAsked =
+    event.url.searchParams.get('live') === '1' && event.locals.cairnEditor?.capability === 'owner';
+  if (ownerAsked && isGithubApp(provider) && key && githubAppSigning.ok) {
     checks.githubAppToken = await liveTokenCheck({
       appId: provider.appId,
       installationId: provider.installationId,

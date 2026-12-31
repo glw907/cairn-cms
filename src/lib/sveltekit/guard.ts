@@ -40,6 +40,18 @@ function isAdminPath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/');
 }
 
+/** Whether this is the health check's live call, the one request outside `/admin` that names its editor. */
+function isLiveHealthRequest(url: URL): boolean {
+  return url.pathname === '/healthz' && url.searchParams.get('live') === '1';
+}
+
+/** Who the guard proved is asking, or why it could prove nobody. */
+type EditorResolution =
+  | { ok: true; editor: Editor }
+  | { ok: false; refusal: 'session' }
+  | { ok: false; refusal: 'identity'; detail: string; error?: string }
+  | { ok: false; refusal: 'unrostered'; email: string };
+
 /**
  * Configuration for `createAuthGuard`: the composed runtime, plus the guard's response and
  * identity options.
@@ -76,7 +88,11 @@ export interface AuthGuardConfig {
  * @beta
  */
 export interface IdentityResolver {
-  /** Prove who is making this request, or say why it could not be proven. */
+  /**
+   * Prove who is making this request, or say why it could not be proven. The guard calls it on every
+   * guarded admin path, and on `/healthz?live=1`, where a refusal or a throw names nobody and the
+   * request goes on.
+   */
   resolve(event: CairnEvent): Promise<ResolvedIdentity | IdentityFailure>;
   /**
    * Where the shell's logout sends the editor: a root-relative path or an `https:` URL,
@@ -170,8 +186,11 @@ export function isSafeLogoutUrl(logoutUrl: string): boolean {
  * The SvelteKit `Handle` that guards `/admin/**` and hardens admin responses.
  *
  * Wire it in `hooks.server.ts`. A site that has a hook sequences the guard last, so the site
- * hook sees every request and the guard owns admin gating. Past that first refusal, a path outside `/admin` passes through
- * untouched, so a public route's headers stay the site's.
+ * hook sees every request and the guard owns admin gating. Past that first refusal, a path outside
+ * `/admin` passes through untouched, so a public route's headers stay the site's. The one exception
+ * is `/healthz?live=1`, where the guard sets `locals.cairnEditor` to the signed-in editor, or
+ * deletes it when nobody is signed in or the lookup fails. It never refuses, logs, or sets a
+ * header there, and `loadHealth` runs its live check only for an owner.
  *
  * It refuses before any route's load or action runs, in this order:
  *
@@ -228,6 +247,73 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
   const identitySnapshot = identity
     ? Object.freeze({ label: identity.label ?? "your organization's sign-in", logoutUrl: identity.logoutUrl })
     : undefined;
+  /**
+   * Prove who is making this request, through the identity gate or the session cookie, with the
+   * capability resolved. It neither logs nor answers, so an admin path can refuse on the result
+   * and the live health request can ignore it. A throw from the database passes through.
+   */
+  async function resolveEditor(event: CairnEvent, db: D1Database): Promise<EditorResolution> {
+    if (!identity) {
+      const id = event.cookies.get(buildSessionCookieName(csrfSecure(event)));
+      const row = id ? await resolveSession(db, id, Date.now()) : null;
+      if (!row) return { ok: false, refusal: 'session' };
+      return { ok: true, editor: { ...row, capability: resolveCapability(vocabulary, row.role) } };
+    }
+    // Identity mode replaces the session cookie entirely: the site's gate proves who is asking. A
+    // throw from the gate is an operator fault, never a 500, so it refuses like any other failure.
+    let resolved: ResolvedIdentity | IdentityFailure;
+    try {
+      resolved = await identity.resolve(event);
+    } catch (err) {
+      const message = (err instanceof Error ? err.message : String(err)).slice(0, 300);
+      return { ok: false, refusal: 'identity', detail: 'error', error: message };
+    }
+    if (!resolved.ok) {
+      // Coerced rather than trusted verbatim: IdentityFailure declares reason a string, but a
+      // resolver outside the type system (plain JS, a mistyped ambient) can hand back null or
+      // undefined, which would otherwise reach the log record and the Set lookup untyped.
+      return { ok: false, refusal: 'identity', detail: String(resolved.reason ?? 'invalid') };
+    }
+    if (typeof resolved.email !== 'string' || resolved.email.trim() === '') {
+      return { ok: false, refusal: 'identity', detail: 'invalid' };
+    }
+    // Normalized again inside findEditor, the store's invariant; normalizing here too keeps the
+    // log record and the unrostered page showing what the lookup actually matched against.
+    const email = resolved.email.trim().toLowerCase();
+    const row = await findEditor(db, email);
+    if (!row) return { ok: false, refusal: 'unrostered', email };
+    // The roster row's displayName wins; the resolver's is advisory only, used solely when the
+    // roster row's is empty, since it reaches the commit author and is never trusted over the
+    // roster.
+    const advisoryDisplayName = resolved.displayName?.trim().slice(0, MAX_ADVISORY_DISPLAY_NAME);
+    return {
+      ok: true,
+      editor: {
+        email: row.email,
+        displayName: row.displayName || advisoryDisplayName || row.email,
+        role: row.role,
+        capability: resolveCapability(vocabulary, row.role),
+      },
+    };
+  }
+
+  /**
+   * Set `locals.cairnEditor` to whoever is signed in, and clear it when nobody is or the read
+   * fails. The live health request is public, so nothing here refuses or logs: a visitor's answer
+   * is the same with or without the guard.
+   */
+  async function nameEditor(event: CairnEvent): Promise<void> {
+    let editor: Editor | undefined;
+    try {
+      const resolved = await resolveEditor(event, env.AUTH_DB);
+      if (resolved.ok) editor = resolved.editor;
+    } catch {
+      // Nobody is named. A missing AUTH_DB binding lands here too.
+    }
+    if (editor) event.locals.cairnEditor = editor;
+    else delete event.locals.cairnEditor;
+  }
+
   return async function handle({ event, resolve }: HandleInput): Promise<Response> {
     const { pathname } = event.url;
 
@@ -247,9 +333,11 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
       return new Response(CAIRN_DEV_BACKEND_MESSAGE, { status: 503 });
     }
 
-    // Non-admin paths: nothing to guard. SvelteKit checks a form POST's Origin before any handle
-    // runs, on every route, so this guard adds no Origin check of its own.
+    // Non-admin paths: nothing to guard. The live health check still has to know whether an owner
+    // is asking, and only the guard knows how this site signs people in. SvelteKit checks a form
+    // POST's Origin before any handle runs, on every route, so this guard adds no Origin check.
     if (!isAdminPath(pathname)) {
+      if (isLiveHealthRequest(event.url)) await nameEditor(event);
       return resolve(event);
     }
 
@@ -281,8 +369,8 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
     // Published on every admin path under identity mode, the public login and auth paths
     // included, since the magic-link handlers live only on those public paths and detect
     // identity mode by this field alone. The value is the snapshot validated at construction;
-    // the guard is the only writer. identity.resolve itself is called only below, on guarded
-    // paths, never here.
+    // the guard is the only writer. identity.resolve itself is called only for a guarded
+    // path or the live health request, never here.
     //
     // With no identity configured the field is cleared instead: locals is request-scoped state
     // a handle sequenced before the guard can write, and the magic-link handlers read this field
@@ -326,83 +414,37 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
       }
     }
 
-    if (!isPublicAdminPath(pathname) && identity) {
-      // Every identity refusal serves the same branded page under the same log event; only the
-      // level, the detail word, and (on a thrown resolve) the error text differ.
-      function refuseIdentity(level: 'warn' | 'error', detail: string, errorMessage?: string): Response {
+    if (!isPublicAdminPath(pathname)) {
+      const resolved = await resolveEditor(event, env.AUTH_DB);
+      if (!resolved.ok) {
+        if (resolved.refusal === 'session') throw redirect(303, '/admin/login');
+        if (resolved.refusal === 'unrostered') {
+          // Capped at 320 characters, the same bound auth.link.requested applies, since this email
+          // reaches both the log record and the rendered page.
+          const rendered = resolved.email.slice(0, 320);
+          log.warn('auth.identity.unknown', { email: rendered, path: pathname });
+          return renderConditionResponse(IDENTITY_UNKNOWN_CONDITION, { email: rendered, label: identitySnapshot?.label });
+        }
+        // Every identity refusal serves the same branded page under the same log event; only the
+        // level, the detail word, and (on a thrown resolve) the error text differ.
+        const level = IDENTITY_OPERATOR_FAULT_REASONS.has(resolved.detail) ? 'error' : 'warn';
         log[level]('guard.refused', {
           reason: 'identity',
           path: pathname,
           conditionId: REASON_CONDITION.identity,
-          detail,
-          ...(errorMessage === undefined ? {} : { error: errorMessage }),
+          detail: resolved.detail,
+          ...(resolved.error === undefined ? {} : { error: resolved.error }),
         });
         return renderConditionResponse(REASON_CONDITION.identity, { label: identitySnapshot?.label });
       }
-
-      // identity mode replaces session-cookie resolution entirely: resolveSession is never
-      // called, and the site's gate proves who is asking. A throw from resolve() is an
-      // operator fault (a misbehaving gate), never a 500: log it and refuse the same as any
-      // other identity refusal.
-      let resolved: ResolvedIdentity | IdentityFailure;
-      try {
-        resolved = await identity.resolve(event);
-      } catch (err) {
-        const message = (err instanceof Error ? err.message : String(err)).slice(0, 300);
-        return refuseIdentity('error', 'error', message);
-      }
-      if (!resolved.ok) {
-        // Coerced rather than trusted verbatim: IdentityFailure declares reason a string, but a
-        // resolver outside the type system (plain JS, a mistyped ambient) can hand back null or
-        // undefined, which would otherwise reach the log record and the Set lookup untyped.
-        const reason = String(resolved.reason ?? 'invalid');
-        const level = IDENTITY_OPERATOR_FAULT_REASONS.has(reason) ? 'error' : 'warn';
-        return refuseIdentity(level, reason);
-      }
-      if (typeof resolved.email !== 'string' || resolved.email.trim() === '') {
-        return refuseIdentity('warn', 'invalid');
-      }
-      // Normalized again inside findEditor, the store's invariant; normalizing here too
-      // keeps the log record and the unrostered page showing what the lookup actually matched
-      // against.
-      const email = resolved.email.trim().toLowerCase();
-      const row = await findEditor(env.AUTH_DB, email);
-      if (!row) {
-        // Capped at 320 characters, the same bound auth.link.requested applies, since this email
-        // reaches both the log record and the rendered page.
-        const rendered = email.slice(0, 320);
-        log.warn('auth.identity.unknown', { email: rendered, path: pathname });
-        return renderConditionResponse(IDENTITY_UNKNOWN_CONDITION, { email: rendered, label: identitySnapshot?.label });
-      }
-      if (!Object.hasOwn(vocabulary, row.role)) {
-        log.warn('auth.role.unknown', { email: row.email, role: row.role });
-      }
-      // The roster row's displayName wins; the resolver's is advisory only, used solely when the
-      // roster row's is empty, since it reaches the commit author and is never trusted over the
-      // roster.
-      const advisoryDisplayName = resolved.displayName?.trim().slice(0, MAX_ADVISORY_DISPLAY_NAME);
-      event.locals.cairnEditor = {
-        email: row.email,
-        displayName: row.displayName || advisoryDisplayName || row.email,
-        role: row.role,
-        capability: resolveCapability(vocabulary, row.role),
-      };
-      event.locals.cairnAccess = access ?? {};
-    } else if (!isPublicAdminPath(pathname)) {
-      // Same csrfSecure derivation as the hasSession read above: unreachable to differ
-      // from the bare protocol check on a guarded admin path, since the https-help-page check
-      // above already refused every http, non-local request before this line runs.
-      const id = event.cookies.get(buildSessionCookieName(csrfSecure(event)));
-      const editor = id ? await resolveSession(env.AUTH_DB, id, Date.now()) : null;
-      if (!editor) throw redirect(303, '/admin/login');
-      // Resolve capability once per request, here, so every downstream load/action reads it off
-      // locals.cairnEditor with no re-derivation. A role absent from the vocabulary (a pruned
-      // config, a hand-edited row) still authenticates at none capability; only the log names it,
-      // so a stale config never locks the person out of sign-in.
+      const { editor } = resolved;
+      // A role absent from the vocabulary (a pruned config, a hand-edited row) still authenticates
+      // at none capability; only the log names it, so a stale config never locks the person out of
+      // sign-in.
       if (!Object.hasOwn(vocabulary, editor.role)) {
         log.warn('auth.role.unknown', { email: editor.email, role: editor.role });
       }
-      event.locals.cairnEditor = { ...editor, capability: resolveCapability(vocabulary, editor.role) };
+      event.locals.cairnEditor = editor;
       // access ?? {}, not access: canReach and hasAccessRule agree on undefined and {} in every
       // branch (both fail closed on an unmapped target the same way), so this is behavior-
       // identical for a zero-config site. It buys section-action.ts a real signal: an absent

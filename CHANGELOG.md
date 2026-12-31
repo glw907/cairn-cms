@@ -651,6 +651,12 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: drop any reliance on a `<base href>` in `src/app.html` for admin pages, where the browser now ignores it.
 
+- **The live health check runs only for an owner.** `/healthz?live=1` asked GitHub for a token for anyone who called it, and those requests count toward the limits that publishing shares. It now asks only when the browser is signed in as an owner, and everyone else gets the answer that `/healthz` gives. To tell, the guard sets `event.locals.cairnEditor` on that one request outside `/admin`, or clears it when nobody is signed in. On a site behind Cloudflare Access that covers only `/admin`, an owner gets the plain answer too. `/healthz` also sends `X-Content-Type-Options: nosniff` on every answer.
+
+  Consumers must: open `/healthz?live=1` in a browser signed in as an owner in place of any `curl` or monitor that read `githubAppToken`.
+
+  Consumers must: serve the health check at `/healthz` to use the live check, since a health route at another address no longer runs it.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

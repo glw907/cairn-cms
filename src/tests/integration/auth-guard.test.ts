@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:test';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { seedEditor, makeCookies, expectRedirect } from './_auth-harness.js';
 import { createAuthGuard } from '../../lib/sveltekit/guard.js';
 import { createSession } from '../../lib/auth/store.js';
@@ -138,6 +138,95 @@ describe('locals.cairnEditor on a public admin path', () => {
     });
     expect(seen).toBeUndefined();
   });
+});
+
+describe('the live health request, /healthz?live=1', () => {
+  /** Every console sink the log chokepoint writes to, so a test can prove the guard logged nothing. */
+  function logSpies() {
+    return (['log', 'info', 'warn', 'error'] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation(() => {}),
+    );
+  }
+
+  const planted = { email: 'forged@x.dev', displayName: 'F', role: 'owner', capability: 'owner' } as const;
+
+  /** Run the guard, and return what the route saw on locals with the response it got back. */
+  async function run(ev: CairnEvent) {
+    let seen: CairnEvent['locals'] | undefined;
+    const res = await handle({
+      event: ev,
+      resolve: async (e) => {
+        seen = { ...e.locals };
+        return new Response('ok');
+      },
+    });
+    return { res, seen };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('names the signed-in editor on a live health request', async () => {
+    const spies = logSpies();
+    const { res, seen } = await run(event('/healthz?live=1', await seedSession('own@x.dev')));
+    expect(seen).toEqual({
+      cairnEditor: { email: 'own@x.dev', displayName: 'Ed', role: 'owner', capability: 'owner' },
+    });
+    expect([...res.headers.keys()]).toEqual(['content-type']);
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('clears a planted editor and passes a live health request through', async () => {
+    const spies = logSpies();
+    const stale = makeCookies({ [buildSessionCookieName(true)]: 'no-such-session' });
+    for (const cookies of [makeCookies(), stale]) {
+      const ev = event('/healthz?live=1', cookies);
+      ev.locals.cairnEditor = { ...planted };
+      const { res, seen } = await run(ev);
+      expect(seen).toEqual({});
+      expect(res.status).toBe(200);
+      expect([...res.headers.keys()]).toEqual(['content-type']);
+    }
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('passes a live health request through when the database read throws', async () => {
+    const cookies = await seedSession('own@x.dev');
+    const spies = logSpies();
+    const broken = {
+      prepare() {
+        throw new Error('D1_ERROR: no such table: session');
+      },
+    };
+    for (const AUTH_DB of [broken, undefined]) {
+      const ev = event('/healthz?live=1', cookies);
+      ev.locals.cairnEditor = { ...planted };
+      const { res, seen } = await withTestEnv({ AUTH_DB }, () => run(ev));
+      expect(seen).toEqual({});
+      expect(res.status).toBe(200);
+      expect([...res.headers.keys()]).toEqual(['content-type']);
+    }
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('logs nothing for a role the vocabulary lacks, and gives it no capability', async () => {
+    await seedEditor('ghost@x.dev', 'Ghost', 'retired');
+    await createSession(db, 'sid-ghost', 'ghost@x.dev', Date.now() + 10_000, Date.now());
+    const cookies = makeCookies({ [buildSessionCookieName(true)]: 'sid-ghost' });
+    const spies = logSpies();
+    const { seen } = await run(event('/healthz?live=1', cookies));
+    expect(seen?.cairnEditor?.capability).toBe('none');
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it.each(['/healthz', '/healthz?live=0', '/healthz/deep?live=1', '/about?live=1'])(
+    'resolves no session on %s',
+    async (path) => {
+      const { seen } = await run(event(path, await seedSession('own@x.dev')));
+      expect(seen).toEqual({});
+    },
+  );
 });
 
 describe('capability resolution (a site-declared vocabulary)', () => {

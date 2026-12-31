@@ -45,6 +45,14 @@ describe('stock health endpoint', () => {
     expect((await GET(event)).headers.get('cache-control')).toBe('no-store');
   });
 
+  it('sends nosniff on both answers', async () => {
+    const { healthCheck: GET } = await import('../../lib/stock/health.js');
+    health.loadHealth.mockResolvedValue({ ok: true, checks: { githubAppSigning: { ok: true } } });
+    expect((await GET(event)).headers.get('x-content-type-options')).toBe('nosniff');
+    health.loadHealth.mockRejectedValue(new Error('boom'));
+    expect((await GET(event)).headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
   it('answers 503 with a fixed detail when the check throws, never the thrown message', async () => {
     health.loadHealth.mockRejectedValue(new Error('secret-bearing failure text'));
     const { healthCheck: GET } = await import('../../lib/stock/health.js');

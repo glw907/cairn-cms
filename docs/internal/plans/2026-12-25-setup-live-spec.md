@@ -1,7 +1,7 @@
 # Approve round `setup-live`: `cairn new` creates a real site
 
 Initiative: cairn-setup
-Status: approved 2026-12-25 (Geoff: "approved", to the spec with all three questions at their drafted yes)
+Status: done 2026-12-30, approved 2026-12-25 (Geoff: "approved", to the spec with all three questions at their drafted yes)
 Merge rule: deviation
 Next: docs/internal/plans/2026-12-28-setup-agent-spec.md
 

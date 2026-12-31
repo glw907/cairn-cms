@@ -7,12 +7,9 @@
 import { appendFile, chmod, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { classifyUrl, clearLoggedQuery, createRepository, failPage, handleUrl, readOpenedAddress, stepGithubPage, tailUrlLog } from './browser.mjs';
+import { classifyUrl, clearLoggedQuery, createRepository, failPage, handleUrl, isLoopback, readOpenedAddress, sleep as realSleep, stepGithubPage, tailUrlLog, visible } from './browser.mjs';
 import { authoritativeAddress } from './resolve.mjs';
 import { makeSession } from './gate.mjs';
-
-/** @param {number} ms @returns {Promise<void>} */
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Whether the server behind setup's page has gone: a connection to its origin is refused.
@@ -21,7 +18,8 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 async function loopbackGone(url) {
   try {
-    await fetch(new URL(url).origin, { signal: AbortSignal.timeout(2000) });
+    const response = await fetch(new URL(url).origin, { signal: AbortSignal.timeout(2000) });
+    await response.body?.cancel();
     return false;
   } catch (error) {
     // A slow server is still there.
@@ -45,9 +43,6 @@ async function loopbackGone(url) {
  * @property {number} [selectMs] how long GitHub's install page may take to show one repository selected
  * @property {(url: string) => Promise<boolean>} [tabGone] whether the server behind setup's page has gone
  */
-
-/** @param {import('playwright').Locator} locator */
-const visible = (locator) => locator.first().isVisible().catch(() => false);
 
 /** @param {import('playwright').Page} page */
 const repositoryLink = (page) => page.getByRole('link', { name: 'Create the repository', exact: true });
@@ -98,7 +93,7 @@ export async function followTab(page, options) {
     log,
     record,
     created = new Set(),
-    sleep = wait,
+    sleep = realSleep,
     now = Date.now,
     readPauseMs = 3000,
     pageMs = 120_000,
@@ -116,12 +111,13 @@ export async function followTab(page, options) {
   let clicked = false;
   for (;;) {
     const url = page.url();
-    const { hostname, host, pathname } = new URL(url);
+    const parsed = new URL(url);
+    const { hostname, host, pathname } = parsed;
     // Setup's server stops once it has accepted the install, so the way back can end on the browser's error page.
     if (url.startsWith('chrome-error:')) return;
-    const onSetupPage = hostname === '127.0.0.1';
+    const onSetupPage = isLoopback(parsed);
     const asks = onSetupPage ? await readSetupPage(page) : 'unknown';
-    const kind = hostname === 'github.com' ? 'github' : onSetupPage && asks !== 'unknown' ? 'setup' : 'unknown';
+    const kind = hostname === 'github.com' ? 'github' : asks !== 'unknown' ? 'setup' : 'unknown';
     const here = `${asks}@${host}${pathname}`;
     if (here !== key) {
       key = here;
@@ -190,7 +186,7 @@ export async function followTab(page, options) {
  *  a resolver that holds an old answer
  */
 export async function openSignInLink(link, options) {
-  const { open, lookup = authoritativeAddress, sleep = wait, now = Date.now, siteWaitMs = 20 * 60_000, unaskedMs = 2 * 60_000 } = options;
+  const { open, lookup = authoritativeAddress, sleep = realSleep, now = Date.now, siteWaitMs = 20 * 60_000, unaskedMs = 2 * 60_000 } = options;
   const { hostname } = new URL(link);
   const startedAt = now();
   /** @type {number | null} */
@@ -229,7 +225,8 @@ export async function openSignInLink(link, options) {
 
 /**
  * Tail the run's URL log and handle each line until the owner is signed in. Setup's page is followed,
- * the sign-in link is opened once, and any other address goes through `handleUrl`.
+ * the sign-in link is opened once, and any other address goes through `handleUrl`. Setup never opens a
+ * GitHub approval itself, so one in the log is refused: the room is not trusted to choose it.
  * @param {StandInOptions} options
  * @returns {Promise<void>} when the admin shows the owner signed in
  */
@@ -278,6 +275,7 @@ export async function runStandIn({ runDir, browser, creds, signal, log = console
         finish();
         return;
       }
+      if (kind === 'install' || kind === 'authorize') throw new Error(`the room asked for a GitHub ${kind} page that setup's page did not lead to, so it was not opened`);
       await open(url);
       await record(kind, 'handled');
     } catch (error) {

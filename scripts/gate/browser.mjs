@@ -18,8 +18,11 @@ export const PUBLISHED_ALERT = 'Published. The live site shows this change once 
  */
 export const INSTALL_BUTTON = /^(approve,\s*)?install/i;
 
-/** @param {number} ms */
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** @param {number} ms @returns {Promise<void>} */
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Whether an address is a page on this computer. @param {URL} url */
+export const isLoopback = (url) => url.protocol === 'http:' && url.hostname === '127.0.0.1';
 
 /**
  * @typedef {'manifest' | 'install' | 'authorize' | 'signin' | 'skip' | 'unknown'} UrlKind
@@ -39,16 +42,13 @@ export function classifyUrl(url) {
   }
   if (parsed.pathname.endsWith('/admin/auth/confirm') && parsed.searchParams.has('token')) return 'signin';
   if (parsed.hostname === 'dash.cloudflare.com') return 'skip';
-  if (parsed.protocol === 'http:' && parsed.hostname === '127.0.0.1') return 'manifest';
+  if (isLoopback(parsed)) return 'manifest';
   if (parsed.hostname === 'github.com') {
     if (/^\/apps\/[^/]+\/installations\/new/.test(parsed.pathname)) return 'install';
     if (parsed.pathname === '/login/oauth/authorize') return 'authorize';
   }
   return 'unknown';
 }
-
-/** @param {URL} url */
-const isLoopback = (url) => url.protocol === 'http:' && url.hostname === '127.0.0.1';
 
 /**
  * The address behind a line of the URL log. Setup hands the browser the path of a private file. The
@@ -106,7 +106,7 @@ async function settle(page, pauseMs) {
 }
 
 /** @param {import('playwright').Locator} locator */
-const visible = (locator) => locator.first().isVisible().catch(() => false);
+export const visible = (locator) => locator.first().isVisible().catch(() => false);
 
 /** The sentence every one of the setup tool's loopback success pages ends with. */
 const LOOPBACK_DONE = 'Return to the terminal.';
@@ -334,7 +334,7 @@ async function reachLoopback(page, { consent }, creds, pageOptions, evidence) {
     } catch {
       parsed = null;
     }
-    if (parsed && parsed.protocol === 'http:' && parsed.hostname === '127.0.0.1') {
+    if (parsed && isLoopback(parsed)) {
       if (parsed.pathname === '/callback' || parsed.pathname === '/manifest') {
         if ((await pageText(page)).endsWith(LOOPBACK_DONE)) return;
         await failPage(page, evidence, 'the setup tool answered the browser with an error page');
@@ -372,14 +372,31 @@ async function chooseInstallAccount(page, creds, pauseMs) {
   return false;
 }
 
+/**
+ * `answerAccountPrompts`, with a challenge stopping the script through `failPage`.
+ * @param {import('playwright').Page} page
+ * @param {Creds} creds
+ * @param {Evidence} evidence
+ * @param {number} pauseMs
+ * @returns {Promise<boolean>} true when the page was a prompt and was answered
+ */
+async function answerOrStop(page, creds, evidence, pauseMs) {
+  try {
+    return await answerAccountPrompts(page, creds, pauseMs);
+  } catch (error) {
+    if (!(error instanceof ChallengeError)) throw error;
+    return failPage(page, evidence, 'GitHub shows a challenge that only a person may answer');
+  }
+}
+
 /** Whether an address is GitHub's page for installing an app. */
 const isInstallPage = (/** @type {string} */ url) => /^\/apps\/[^/]+\/installations\//.test(new URL(url).pathname);
 
 /** @param {import('playwright').Page} page */
-const onlySelected = (page) => page.getByRole('radio', { name: /only select repositories/i });
+const onlySelected = (page) => page.getByRole('radio', { name: /only select repositories/i }).first();
 
-/** @param {string} text */
-const quoted = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** @param {import('playwright').Page} page */
+const isOnlySelected = (page) => onlySelected(page).isChecked({ timeout: 1000 }).catch(() => false);
 
 /**
  * The repository's name where the install page shows it, with or without its owner.
@@ -387,7 +404,7 @@ const quoted = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * @param {string} login the repository's owner
  * @param {string} repository
  */
-const nameOnPage = (page, login, repository) => page.getByText(new RegExp(`^\\s*(${quoted(login)}\\s*/\\s*)?${quoted(repository)}\\s*$`));
+const nameOnPage = (page, login, repository) => page.getByText(new RegExp(`^\\s*(${RegExp.escape(login)}\\s*/\\s*)?${RegExp.escape(repository)}\\s*$`));
 
 /**
  * Whether the install page is set to `repository` and to nothing else. A name inside the open picker
@@ -398,7 +415,7 @@ const nameOnPage = (page, login, repository) => page.getByText(new RegExp(`^\\s*
  * @returns {Promise<boolean>}
  */
 async function reachesOnly(page, login, repository) {
-  if (!(await onlySelected(page).first().isChecked({ timeout: 1000 }).catch(() => false))) return false;
+  if (!(await isOnlySelected(page))) return false;
   if (!(await visible(page.getByText(/^\s*selected 1 repository\b/i)))) return false;
   return nameOnPage(page, login, repository)
     .evaluateAll((names) =>
@@ -425,7 +442,8 @@ async function selectOnly(page, login, repository, selectMs) {
     return true;
   };
   const picker = page.getByRole('button', { name: /select repositories/i });
-  await onlySelected(page).first().check({ timeout: selectMs }).catch(() => {});
+  await onlySelected(page).check({ timeout: selectMs }).catch(() => {});
+  if (!(await isOnlySelected(page))) return false;
   await picker.or(page.getByText(/^\s*selected 1 repository\b/i)).first().waitFor({ timeout: selectMs }).catch(() => {});
   if (await reachesOnly(page, login, repository)) return true;
   const name = nameOnPage(page, login, repository);
@@ -461,15 +479,13 @@ async function selectOnly(page, login, repository, selectMs) {
  *  reach more than the one repository
  */
 export async function stepGithubPage(page, { creds, repository, evidence, pauseMs = 500, selectMs = 5000 }) {
-  if (await showsChallenge(page)) await failPage(page, evidence, 'GitHub shows a challenge that only a person may answer');
-  if (await answerAccountPrompts(page, creds, pauseMs)) return 'account-prompt';
+  if (await answerOrStop(page, creds, evidence, pauseMs)) return 'account-prompt';
   if (isInstallPage(page.url())) {
     if (await chooseInstallAccount(page, creds, pauseMs)) return 'choose-account';
     const install = page.getByRole('button', { name: INSTALL_BUTTON });
     if (!(await visible(install))) return null;
     if (!repository || !(await selectOnly(page, creds.login, repository, selectMs))) {
-      const every = !(await onlySelected(page).first().isChecked({ timeout: 1000 }).catch(() => false));
-      const why = every ? 'the install page is set to every repository' : `the install page doesn't show ${repository ?? 'a known repository'} as the only one selected`;
+      const why = !(await isOnlySelected(page)) ? 'the install page is set to every repository' : `the install page doesn't show ${repository ?? 'a known repository'} as the only one selected`;
       await failPage(page, evidence, `${why}, so nothing was installed`);
     }
     await writeControls(page, evidence, 'install');
@@ -509,8 +525,7 @@ export async function createRepository(page, link, options) {
     const { hostname, pathname } = new URL(tab.url());
     if (hostname === 'github.com') {
       if (pathname.toLowerCase() === made) break;
-      if (await showsChallenge(tab)) await failPage(tab, evidence, 'GitHub shows a challenge that only a person may answer');
-      if (await answerAccountPrompts(tab, creds, pauseMs)) continue;
+      if (await answerOrStop(tab, creds, evidence, pauseMs)) continue;
       const create = tab.getByRole('button', { name: /^create repository$/i }).first();
       if (await visible(create)) {
         await sleep(readPauseMs);

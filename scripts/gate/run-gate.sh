@@ -36,15 +36,14 @@ umask 077
 state="$HOME/.local/state/cairn-gate"
 cleanroom_root="${CLEANROOM_ROOT:-/var/tmp/cleanroom}"
 
-# The names the harness reads. Values are carried by name and never printed. GATE_SITE_NAME and
-# GATE_OWNER_EMAIL, which the stand-in reads, are among the GATE_ names.
-cairn_bin=""
-# `--headed` when a naive run's stand-in opens a browser window.
-headed=""
+# The names the harness reads. Values are carried by name and never printed.
 allowed=()
 while IFS= read -r name; do
   allowed+=("$name=${!name}")
 done < <(compgen -e | grep -E '^(CF_WS_CAIRN_CLEANROOM_TOKEN|STALWART_PASSWORD_CAIRN_GATE|GITHUB_TEST_[A-Z_]+|GATE_[A-Z_]+)$' || true)
+cairn_bin=""
+# `--headed` when a naive run's stand-in opens a browser window.
+headed=""
 
 # The display and session-bus names the headed browser needs. Each is passed only
 # when set, so a host without a display passes none.

@@ -42,7 +42,7 @@ describe('the stand-in in a browser', () => {
 
   const html = (body: string) => `<!doctype html><html><body>${body}</body></html>`;
   const moved = (to: string) => html(`<script>location.replace(${JSON.stringify(to)})</script>`);
-  const pageFor = (kind: 'install' | 'all-repositories' | 'several-repositories' | 'has-files' | 'no-repository'): LocalPage => ({
+  const pageFor = (kind: 'install' | 'all-repositories' | 'several-repositories' | 'no-repository'): LocalPage => ({
     kind,
     repository: REPOSITORY,
     repositoryUrl: `https://github.com/new?name=${REPOSITORY}&visibility=private`,
@@ -289,6 +289,12 @@ describe('the stand-in in a browser', () => {
     expect(JSON.parse(record.trim().split('\n').at(-1)!)).toMatchObject({ kind: 'admin', action: 'signed-in' });
     expect(record + logged.join('\n')).not.toMatch(/SECRET-TOKEN|SETUP-KEY/);
   }, 30_000);
+
+  it.each(['https://github.com/apps/other-app/installations/new', 'https://github.com/login/oauth/authorize?client_id=other'])('never opens %s for the room', async (address) => {
+    await writeFile(path.join(dir, 'urls.log'), `${address}\n`);
+    await expect(run()).rejects.toThrow('so it was not opened');
+    expect(seen).toEqual([]);
+  });
 
   it('never shoots a sign-in page, and the failure names no token', async () => {
     await launched.github.route(`${SITE}/**`, (route) => route.fulfill({ contentType: 'text/html', body: html('<h1>This link has expired</h1>') }));

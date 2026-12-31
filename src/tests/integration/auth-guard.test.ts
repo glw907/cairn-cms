@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { seedEditor, makeCookies, expectRedirect } from './_auth-harness.js';
+import { seedEditor, makeCookies, spyOnLogs, expectRedirect } from './_auth-harness.js';
 import { createAuthGuard } from '../../lib/sveltekit/guard.js';
 import { createSession } from '../../lib/auth/store.js';
 import { buildSessionCookieName, buildCsrfCookieName } from '../../lib/auth/crypto.js';
@@ -84,8 +84,8 @@ function formEvent(
   };
 }
 
-async function seedSession(email: string): Promise<ReturnType<typeof makeCookies>> {
-  await seedEditor(email, 'Ed', 'owner');
+async function seedSession(email: string, role = 'owner'): Promise<ReturnType<typeof makeCookies>> {
+  await seedEditor(email, 'Ed', role);
   await createSession(db, 'sid-ok', email, Date.now() + 10_000, Date.now());
   return makeCookies({ [buildSessionCookieName(true)]: 'sid-ok' });
 }
@@ -141,13 +141,6 @@ describe('locals.cairnEditor on a public admin path', () => {
 });
 
 describe('the live health request, /healthz?live=1', () => {
-  /** Every console sink the log chokepoint writes to, so a test can prove the guard logged nothing. */
-  function logSpies() {
-    return (['log', 'info', 'warn', 'error'] as const).map((level) =>
-      vi.spyOn(console, level).mockImplementation(() => {}),
-    );
-  }
-
   const planted = { email: 'forged@x.dev', displayName: 'F', role: 'owner', capability: 'owner' } as const;
 
   /** Run the guard, and return what the route saw on locals with the response it got back. */
@@ -168,7 +161,7 @@ describe('the live health request, /healthz?live=1', () => {
   });
 
   it('names the signed-in editor on a live health request', async () => {
-    const spies = logSpies();
+    const spies = spyOnLogs();
     const { res, seen } = await run(event('/healthz?live=1', await seedSession('own@x.dev')));
     expect(seen).toEqual({
       cairnEditor: { email: 'own@x.dev', displayName: 'Ed', role: 'owner', capability: 'owner' },
@@ -178,7 +171,7 @@ describe('the live health request, /healthz?live=1', () => {
   });
 
   it('clears a planted editor and passes a live health request through', async () => {
-    const spies = logSpies();
+    const spies = spyOnLogs();
     const stale = makeCookies({ [buildSessionCookieName(true)]: 'no-such-session' });
     for (const cookies of [makeCookies(), stale]) {
       const ev = event('/healthz?live=1', cookies);
@@ -193,7 +186,7 @@ describe('the live health request, /healthz?live=1', () => {
 
   it('passes a live health request through when the database read throws', async () => {
     const cookies = await seedSession('own@x.dev');
-    const spies = logSpies();
+    const spies = spyOnLogs();
     const broken = {
       prepare() {
         throw new Error('D1_ERROR: no such table: session');
@@ -211,10 +204,8 @@ describe('the live health request, /healthz?live=1', () => {
   });
 
   it('logs nothing for a role the vocabulary lacks, and gives it no capability', async () => {
-    await seedEditor('ghost@x.dev', 'Ghost', 'retired');
-    await createSession(db, 'sid-ghost', 'ghost@x.dev', Date.now() + 10_000, Date.now());
-    const cookies = makeCookies({ [buildSessionCookieName(true)]: 'sid-ghost' });
-    const spies = logSpies();
+    const cookies = await seedSession('ghost@x.dev', 'retired');
+    const spies = spyOnLogs();
     const { seen } = await run(event('/healthz?live=1', cookies));
     expect(seen?.cairnEditor?.capability).toBe('none');
     for (const spy of spies) expect(spy).not.toHaveBeenCalled();

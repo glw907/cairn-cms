@@ -3,7 +3,7 @@
 // resolver whose answer each test controls stands in for a site's own identity gate.
 import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { seedEditor, makeCookies } from './_auth-harness.js';
+import { seedEditor, makeCookies, spyOnLogs } from './_auth-harness.js';
 import { createAuthGuard } from '../../lib/sveltekit/guard.js';
 import { createSession, resolveSession } from '../../lib/auth/store.js';
 import { buildSessionCookieName } from '../../lib/auth/crypto.js';
@@ -326,9 +326,7 @@ describe('guard identity branch: the live health request', () => {
   ])('names nobody and logs nothing for %s, a session cookie included', async (_name, resolve) => {
     await seedEditor('owner@x.dev', 'Roster Name', 'owner');
     await createSession(db, 'sid-ok', 'owner@x.dev', Date.now() + 10_000, Date.now());
-    const spies = (['log', 'info', 'warn', 'error'] as const).map((level) =>
-      vi.spyOn(console, level).mockImplementation(() => {}),
-    );
+    const spies = spyOnLogs();
     const ev = event('/healthz?live=1', makeCookies({ [buildSessionCookieName(true)]: 'sid-ok' }));
     const res = await guardWith(resolve)({ event: ev, resolve: async () => OK });
     expect(res).toBe(OK);

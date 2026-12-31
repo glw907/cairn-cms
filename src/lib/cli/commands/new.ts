@@ -106,7 +106,7 @@ export async function run({ streams, values }: CommandInput): Promise<Outcome> {
   const refusal = refuseCombination(modes, answers, values.json !== undefined);
   if (refusal !== undefined) return usageError(`cairn new: ${refusal}`, help);
   const [mode] = modes;
-  if (mode === 'dry-run') return printPlan(values as AnswerFlags);
+  if (mode === 'dry-run') return printPlan(values as AnswerFlags, streams?.env ?? process.env);
   if (mode !== undefined) return usageError(`cairn new: --${mode} isn't available in this version. Use --dry-run to see a plan.`, help);
 
   if (streams === undefined) throw new CairnError('setup.no-terminal');
@@ -133,15 +133,18 @@ function refuseCombination(modes: readonly string[], answers: readonly string[],
 }
 
 /** Prints the plan the answers make, or every answer that is missing or wrong. */
-async function printPlan(flags: AnswerFlags): Promise<Outcome> {
-  const [{ describeProblems, readAnswers }, { readKindChoices }, { makePlan }, { resolveInstalledVersion }] = await Promise.all([
+async function printPlan(flags: AnswerFlags, env: NodeJS.ProcessEnv): Promise<Outcome> {
+  const [{ describeProblems, readAnswers }, { readKindChoices }, { makePlan }, { credentialSource }, { resolveInstalledVersion }] = await Promise.all([
     import('../setup/answers.js'),
     import('../setup/choices.js'),
     import('../setup/plan.js'),
+    import('../setup/cloudflare/run.js'),
     import('../../guidance/install.js'),
   ]);
   const kinds = await readKindChoices();
   const result = readAnswers(flags, kinds);
   if ('problems' in result) return usageError(`cairn new: ${describeProblems(result.problems)}`, help);
-  return { exitCode: 0, json: makePlan({ answers: result.answers, kinds, engine: resolveInstalledVersion(), folder: process.cwd() }) };
+  const hasToken = credentialSource(env).kind === 'token';
+  const engine = resolveInstalledVersion();
+  return { exitCode: 0, json: makePlan({ answers: result.answers, kinds, engine, folder: process.cwd(), hasToken }) };
 }

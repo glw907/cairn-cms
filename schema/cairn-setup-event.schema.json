@@ -66,7 +66,7 @@
         "posture": { "type": "string", "enum": ["decline", "invite"] },
         "theme": { "type": "string" },
         "themeDescription": { "type": "string" },
-        "admin": { "type": "string", "description": "The address of the site's admin." },
+        "admin": { "type": "string", "pattern": "^[^?#]*$", "description": "The plain address of the site's admin, never the sign-in link." },
         "opened": { "type": "boolean", "description": "Whether setup opened the admin in the owner's browser, signed in." },
         "credential": { "type": "string", "enum": ["token", "approval"] }
       }
@@ -80,6 +80,10 @@
     {
       "if": { "required": ["kind"], "properties": { "kind": { "const": "waiting" } } },
       "then": { "required": ["waiting", "sentence"] }
+    },
+    {
+      "if": { "required": ["code"] },
+      "then": { "required": ["waiting"], "properties": { "waiting": { "const": "approve-cloudflare" } } }
     },
     {
       "if": { "required": ["kind"], "properties": { "kind": { "const": "step_failed" } } },

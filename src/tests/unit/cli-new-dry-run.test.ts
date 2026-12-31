@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync }
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runCli } from '../../lib/cli/frame.js';
 import { resolveInstalledVersion } from '../../lib/guidance/install.js';
 import { deriveNames } from '../../lib/cli/setup/names.js';
@@ -19,9 +19,11 @@ const validate = new Ajv2020({ strict: false }).compile(JSON.parse(readFileSync(
 
 let folder: string;
 beforeEach(() => {
+  vi.stubEnv('CAIRN_CF_SETUP_TOKEN', '');
   folder = mkdtempSync(join(tmpdir(), 'cairn-dry-run-'));
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
   rmSync(folder, { recursive: true, force: true });
 });
 
@@ -53,7 +55,7 @@ it('a dry run prints a plan that matches its schema, marked unchecked', async ()
   // The schema ties the account to a checked plan, both ways.
   const cloudflare = { accountId: 'a1', accountName: 'Sam', zoneId: 'z1', zoneName: 'example.org' };
   const kinds = await readKindChoices();
-  const checked = makePlan({ answers: plan.answers, kinds, engine: plan.engine, folder: plan.folder, cloudflare });
+  const checked = makePlan({ answers: plan.answers, kinds, engine: plan.engine, folder: plan.folder, hasToken: false, cloudflare });
   expect(validate(checked), JSON.stringify(validate.errors)).toBe(true);
   expect(checked.review).toContainEqual({ label: 'Domain', value: 'example.org' });
   expect(validate({ ...plan, checked: true })).toBe(false);
@@ -112,4 +114,12 @@ it('a plan names what deriveNames gives and lists the twelve steps in order', as
     { label: 'Folder', value: process.cwd() },
     { label: 'Deploy token', value: 'All Workers and databases in this account' },
   ]);
+});
+
+it('a plan leaves out the Cloudflare sign-in when the environment holds a token, and never prints the token', async () => {
+  vi.stubEnv('CAIRN_CF_SETUP_TOKEN', 'planted-token');
+  const plan = await readDryRun();
+  expect(plan.approvals.map(({ waiting }) => waiting)).toEqual(['approve-create-repository', 'approve-create-app', 'approve-install-repo']);
+  expect(JSON.stringify(plan)).not.toContain('planted-token');
+  expect(validate(plan), JSON.stringify(validate.errors)).toBe(true);
 });

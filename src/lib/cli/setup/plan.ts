@@ -39,14 +39,20 @@ export interface PlanInput {
   readonly engine: string;
   /** The site's folder, as an absolute path. */
   readonly folder: string;
+  /** Whether the environment holds a Cloudflare token, so that nobody signs in to Cloudflare. */
+  readonly hasToken: boolean;
   /** The account and domain, once Cloudflare has confirmed them. The plan is unchecked without them. */
   readonly cloudflare?: PlanCloudflare;
 }
 
 /** Makes a plan. It reaches nothing and writes nothing. */
-export function makePlan({ answers, kinds, engine, folder, cloudflare }: PlanInput): SetupPlan {
+export function makePlan({ answers, kinds, engine, folder, hasToken, cloudflare }: PlanInput): SetupPlan {
   const { slug: _, ...creates } = deriveNames(answers.siteName);
   const { siteName: name, address, email } = answers;
+  const signIn = {
+    waiting: 'approve-cloudflare',
+    sentence: `Sign in to Cloudflare in the page that opens, check the code, turn on ${API_TOKENS_SWITCH}, and approve.`,
+  };
   return {
     schemaVersion: 1,
     engine,
@@ -58,10 +64,7 @@ export function makePlan({ answers, kinds, engine, folder, cloudflare }: PlanInp
     creates,
     steps: STEP_ROWS.map(({ id, label }) => ({ id, label })),
     approvals: [
-      {
-        waiting: 'approve-cloudflare',
-        sentence: `Sign in to Cloudflare in the page that opens, check the code, turn on ${API_TOKENS_SWITCH}, and approve.`,
-      },
+      ...(hasToken ? [] : [signIn]),
       { waiting: 'approve-create-repository', sentence: `On the page that opens, make the empty repository ${creates.repository}.` },
       { waiting: 'approve-create-app', sentence: `On the same page, create the GitHub app ${creates.app}.` },
       { waiting: 'approve-install-repo', sentence: `Install the app on ${creates.repository} only.` },

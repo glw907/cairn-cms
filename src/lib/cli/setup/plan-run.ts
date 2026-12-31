@@ -22,7 +22,7 @@ import { makePrivateDir } from './key-file.js';
 import { deriveNames } from './names.js';
 import { makePlan } from './plan.js';
 import { readRunFile, type SetupAnswers } from './run-file.js';
-import { cleanText } from './scrub.js';
+import { cleanText, dropUnseen, type Scrubber } from './scrub.js';
 import { createServices, type LiveEndpoints, type Services } from './services.js';
 import { refuseOverSsh } from './ssh.js';
 import { checkNewFolder, placeFile, WORK_DIR } from './write-files.js';
@@ -85,6 +85,10 @@ export async function runPlan({ endpoints, streams, ...options }: PlanOptions): 
       const usage = 'Setup has already started in this folder. To continue that run, use `npx cairn new` in a terminal. To plan another site, use a new folder.';
       return { exitCode: 2, usage };
     }
+    // The answers go into the plan file and to Cloudflare, so a token pasted into one stops here.
+    if (holdsSecret(scrubber, options.answers)) {
+      return { exitCode: 2, usage: 'An answer has part of the token from CAIRN_CF_SETUP_TOKEN in it. Setup saves the answers, so leave the token out of them.' };
+    }
     await checkNewFolder(root);
 
     start('sign-in');
@@ -139,6 +143,12 @@ async function signIn({ root, signal, opener, print }: PlanRun, runner: CfRunner
   if (isExpired) throw new CairnError('setup.approval-timed-out', { message: `Nobody approved the Cloudflare sign-in before ${CODES} codes ran out` });
   const message = `This sign-in can't create API tokens. Before you approve, turn on ${API_TOKENS_SWITCH}`;
   throw new CairnError('setup.sign-in-failed', { message });
+}
+
+/** Tells whether an answer has part of a secret in it, even one split by characters no one can see. */
+function holdsSecret(scrubber: Scrubber, { themeOptions, ...answers }: SetupAnswers): boolean {
+  const texts = [...Object.values(answers), ...Object.values(themeOptions)].map(dropUnseen);
+  return texts.some((text) => scrubber.scrub(text) !== text);
 }
 
 /** Finds the account that was named, or the only one when none was. */

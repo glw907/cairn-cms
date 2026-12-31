@@ -50,6 +50,10 @@ export interface Account {
   accounts?: { id: string; name: string }[];
   /** What the sign-in may do, in place of all setup needs. */
   scopes?: string[];
+  /** The DNS records at the site's address, in place of none. */
+  records?: { type: string; name: string }[];
+  /** Whether a supplied token may create tokens, in place of `allow`. */
+  tokenEffect?: 'allow' | 'deny';
   zones: unknown[];
   databases: string[];
   buckets: string[];

@@ -61,7 +61,8 @@ you in to Cloudflare in your browser, checks that the address and the names it
 would use are free, and writes the plan to .cairn/plan.json. It prints each
 event as a line of JSON, and the last line of a finished plan has the kind
 "planned". It needs no terminal, but it can't run over SSH unless
-CAIRN_CF_SETUP_TOKEN is set.
+CAIRN_CF_SETUP_TOKEN is set. The sign-in stays on this computer. To sign out,
+run npx cf auth delete cairn-setup.
 
 Options:
   --dry-run    Print the plan and stop.

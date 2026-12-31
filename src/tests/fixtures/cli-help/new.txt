@@ -1,5 +1,6 @@
 Usage: cairn new
        cairn new --dry-run <answers>
+       cairn new --plan <answers>
 
 Set up a cairn site in the current folder and publish it at an address on your
 domain. Start in an empty folder. You need a domain on Cloudflare and the
@@ -20,12 +21,21 @@ their form, and prints the plan as JSON: what setup would create, its steps, and
 what you approve in the browser. It connects to nothing and creates nothing, so
 it can't tell whether the address is free. It needs no terminal.
 
+With --plan, setup takes the same answers and creates nothing either. It signs
+you in to Cloudflare in your browser, checks that the address and the names it
+would use are free, and writes the plan to .cairn/plan.json. It prints each
+event as a line of JSON, and the last line of a finished plan has the kind
+"planned". It needs no terminal, but it can't run over SSH unless
+CAIRN_CF_SETUP_TOKEN is set. The sign-in stays on this computer. To sign out,
+run npx cf auth delete cairn-setup.
+
 Options:
   --dry-run    Print the plan and stop.
-  --json       Print JSON. A dry run always does.
+  --plan       Check the answers with Cloudflare, write the plan, and stop.
+  --json       Print JSON. A dry run and a plan always do.
   -h, --help   Print this help.
 
-Answers, for --dry-run:
+Answers, for --dry-run and --plan:
   --name <text>
                The site's name.
   --kind <id>  The kind of site.
@@ -42,7 +52,8 @@ Answers, for --dry-run:
                Whether AI companies can use the site's content to train their
                models.
   --account <id>
-               The Cloudflare account to use. A dry run doesn't check it.
+               The Cloudflare account to use. A plan needs it when your
+               sign-in has more than one. A dry run doesn't check it.
 
 Every answer but --theme-option and --account is required. Run
 cairn new --dry-run with no answers to list the kinds, themes, and choices.
@@ -53,8 +64,9 @@ Environment:
                in, and never stores it.
 
 Exit codes:
-  0    The site is live, or the plan was printed.
-  1    There was no terminal, the run was over SSH, or setup couldn't finish.
-  2    An extra argument, an unknown option, or an answer that is missing or
-       can't be used.
+  0    The site is live, or the plan was printed or written.
+  1    There was no terminal, the run was over SSH, or setup or a plan
+       couldn't finish.
+  2    An extra argument, an unknown option, an answer that is missing or
+       can't be used, or a plan in a folder where setup has started.
   130  You stopped setup with Ctrl+C.

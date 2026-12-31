@@ -12,7 +12,7 @@ import { cleanText, type Scrubber } from './scrub.js';
 const KEPT = 'Setup stopped at this step. Finished steps are saved.';
 const CREATED_NOTHING = 'Setup stopped. Nothing was created.';
 
-/** What setup did, for each condition whose answer isn't the one `failureFor` reads off what is left. */
+/** What setup did, for each condition whose answer isn't the one `describeFailure` reads off what is left. */
 const DID: Readonly<Partial<Record<string, string>>> = {
   'setup.provider-unreachable': KEPT,
   'setup.provider-refused': KEPT,

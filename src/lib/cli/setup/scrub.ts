@@ -10,8 +10,8 @@ const RUN = 8;
 /** What stands in the text where a secret was. */
 const REMOVED = '[removed]';
 
-/** What a screen drops or shows at no width, other than line breaks and tabs. */
-const UNSEEN = /(?![\n\t])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+/** What a screen drops or shows at no width, other than newlines and tabs. */
+const UNSEEN = /(?![\n\t])[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/gu;
 
 /**
  * Drops control sequences and every character the owner can't see. One inside a secret would hide it from the

@@ -236,6 +236,7 @@ console.log('0'.repeat(40));`);
 it.each([
   ['control', '\x07'],
   ['zero-width', '\u200b'],
+  ['line separator', '\u2028'],
   ['tag', '\u{e0001}'],
 ])('finds the token in git output that has %s characters inside it', async (_name, character) => {
   const split = TOKEN.replace(/.{7}/g, `$&${character}`);

@@ -222,6 +222,30 @@ it('a taken name or a domain the account lacks stops the plan and writes no file
   expect(existsSync(planPath())).toBe(false);
 });
 
+it('an address with a record in DNS stops the plan and writes no file', async () => {
+  world.setAccount({ records: [{ type: 'A', name: HOST }] });
+  const { ended, lines } = await plan();
+  expect(ended).toEqual({ exitCode: 1 });
+  expect(lines.at(-1)).toMatchObject({ kind: 'step_failed', step: 'check', failure: { reason: 'setup.address-in-use' } });
+  expect(existsSync(planPath())).toBe(false);
+});
+
+it('a supplied token that cannot create the deploy token stops the plan and writes no file', async () => {
+  world.setAccount({ tokenEffect: 'deny' });
+  const { ended, lines } = await plan({ env: WITH_TOKEN });
+  expect(ended).toEqual({ exitCode: 1 });
+  expect(lines.at(-1)).toMatchObject({ kind: 'step_failed', step: 'check', failure: { reason: 'setup.token-rejected' } });
+  expect(existsSync(planPath())).toBe(false);
+});
+
+it('a token pasted into an answer is refused before anything is sent or saved', async () => {
+  const { ended, stdout, stderr } = await plan({ env: WITH_TOKEN, answers: { ...ANSWERS, siteName: `Tide ${SECRETS.suppliedToken}` } });
+  expect(ended).toEqual({ exitCode: 2, usage: expect.stringContaining('CAIRN_CF_SETUP_TOKEN') });
+  expect([ended.usage, stdout, stderr].join()).not.toContain(SECRETS.suppliedToken);
+  expect(world.listCalls()).toEqual([]);
+  expect(readdirSync(world.root)).toEqual([]);
+});
+
 it('an address goes on the closest of two domains that hold it', async () => {
   world.setAccount({ zones: [ZONE, { ...ZONE, id: 'a'.repeat(32), name: HOST }] });
   expect((await plan({}, `www.${HOST}`)).ended).toEqual({ exitCode: 0 });

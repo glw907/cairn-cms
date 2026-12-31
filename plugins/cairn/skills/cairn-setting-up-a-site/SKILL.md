@@ -1,71 +1,74 @@
 ---
 name: cairn-setting-up-a-site
-description: Sets up a new cairn site with `cairn new`. Use when a person asks to create, set up, or start a cairn site, to resume a setup that stopped, or to run setup without a terminal. Not for changing a site that already exists; that is `cairn-extending-a-site`.
+description: Sets up a new cairn site with `npm create cairn-site`. Use when a person asks to create, set up, or start a cairn site, to continue a setup that stopped, or to run setup without a terminal. Not for changing a site that already exists; that is `cairn-extending-a-site`.
 ---
 
 # Set up a cairn site
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands in this skill don't run until it ships.
+`npm create cairn-site` creates the site's GitHub repository, its Cloudflare Worker, database, and media bucket, and opens the site's admin in the person's browser. You make two calls: `--plan` checks the answers and creates nothing, and `--apply` creates the site. Setup is tested on Linux only.
 
-`cairn new` creates the site's GitHub repository, its Cloudflare Worker, database, and media bucket, and signs the person in as the owner. The person approves each step in their browser. This skill covers how to run it for them. `cairn new --help` lists the flags, `cairn help agents` lists the events and exit codes, and the [set up with an agent](https://github.com/glw907/cairn-cms/blob/main/docs/admin/set-up-with-an-agent.md) page is the human-readable version. Read those instead of guessing.
+After the first call has installed cairn in the folder, `npx cairn help agents` prints the full guide there. Read it before `--plan`. `npm create cairn-site -- --help` lists the options.
 
-## Before you run it
+## Before the first call
 
-1. Ask the person for the site's name, the owner's email address, and whether the site should decline or invite AI crawlers. Ask for the address too if they have one in mind. It must be a domain on their Cloudflare account or a subdomain of one. Do not choose for them.
-2. Check the person has a GitHub account, a Cloudflare account with a domain on it, and Cloudflare's Workers Paid plan. The [before you start](https://github.com/glw907/cairn-cms/blob/main/docs/admin/before-you-start.md) page says what each costs.
-3. Find out how to run it. If `cairn` is installed, run `cairn new --help`. If it isn't, install nothing: `npx create-cairn-site` takes the same flags as `cairn new`, and `npx create-cairn-site --help` lists them.
+1. Check that the person has a GitHub account, and a Cloudflare account with a domain and the Workers Paid plan. [Before you start](https://github.com/glw907/cairn-cms/blob/main/docs/admin/before-you-start.md) has the costs and what the computer needs.
+2. Work on the computer whose browser the person uses. Setup opens pages there and refuses to run over SSH.
+3. Make a new, empty folder and change to it in a separate call. Don't work inside a clone of cairn-cms, where npm finds the local package instead.
+4. Run `npm create cairn-site -- --dry-run`. It exits 2 and lists every kind, theme, and theme choice on stderr.
+5. Ask the person in one message for the name, kind, theme, theme choices, address, sign-in email, and whether AI companies can train on the content. The address must be on a domain in their Cloudflare account. Choose nothing for them. Say that setup needs about ten minutes of their attention.
 
-## How to run `cairn`
+Run setup outside the Bash sandbox. It serves a page on a local port, and a sandboxed command's localhost is private, so the person's browser can't reach it. Use the Bash tool's `dangerouslyDisableSandbox` parameter. If the person switched it off, ask them to add `npm create cairn-site *` to `sandbox.excludedCommands` ([Claude Code sandboxing](https://code.claude.com/docs/en/sandboxing)).
 
-Run it as one bare call. It has to end up outside the sandbox: setup serves its approval page on a local port, and a sandboxed command's localhost is private to the sandbox, so the person's browser can't reach the page.
+## Plan
 
-Make the call before you ask the person anything about the sandbox. With the sandbox off, it runs as it is. With `cairn *` and `npx create-cairn-site *` in the person's `sandbox.excludedCommands`, a bare call runs outside the sandbox with no prompt. With neither, `cairn` stops at once with a message that says it ran inside the sandbox. When it stops that way, take these steps in order:
+```bash
+npm create cairn-site -- --plan --name "Juniper Creek Trails" --kind organization --theme pennant --theme-option colors=navy --address www.example.com --email owner@example.com --ai decline
+```
 
-1. Run the same call again, bare, as the list below describes. A `cd`, a redirect, or `$(...)` keeps even an excluded call inside the sandbox, and in a chain every command has to match an exclusion.
-2. If a bare call stops the same way, run it again with the Bash tool's `dangerouslyDisableSandbox` parameter. Don't ask first: Claude Code's prompt for it, or an allow rule the person already set, is their approval ([Claude Code sandboxing](https://code.claude.com/docs/en/sandboxing)).
-3. If the step 2 retry stops the same way too, the person has most likely switched the parameter off (`allowUnsandboxedCommands: false`). Only an exclusion works then, so ask the person to add the two above, and make the same call again.
+- `--ai` takes `invite` or `decline`.
+- When the sign-in reaches several Cloudflare accounts, the call exits 2 and lists them. Ask the person which one, then add `--account <id>`.
+- The last event is `planned`. Show the person every `label` and `value` in its `review` list word for word, and wait for a yes.
+- To change an answer, run `--plan` again. Never edit `.cairn/plan.json`: setup refuses a changed plan.
 
-Keep the call bare, so that an exclusion the person already set for `cairn` still matches the text of the call:
+## Apply
 
-- Put no `cd`, redirect, pipe, `;`, `&&`, or `$(...)` in it, and don't pipe the output through `tail` or `head` to shorten it. Claude Code keeps a call sandboxed when it has a `cd`, a redirect, or `$(...)`, and in a chain every command has to match an exclusion. Change to an empty folder in a separate call first.
-- Never run it from inside a clone of the cairn-cms repository. npx matches the package name against the local project first, and a clone holds an uninstalled package of the same name, so the call fails with `command not found`.
-- Put no npx option in front of the package name, not even the one that answers npx's install prompt, and add no version or tag to it.
-- Write no `new` after the package name. The launcher already runs `cairn new`.
+```bash
+npm create cairn-site -- --apply .cairn/plan.json
+```
 
-Start the call with the Bash tool's `run_in_background`, so you can relay each `waiting` sentence to the person while the run blocks.
+Run both calls with `run_in_background` and the longest limit you can set, because a foreground call ends at ten minutes and a run can take longer. Read the output as it arrives, and don't pipe it through `tail` or `head`.
 
-## Plan, then apply
+Each event is one JSON object per line on stdout. Skip any line that isn't JSON.
 
-1. `cairn new --plan plan.json --name "<name>" --email <email> --posture <decline|invite>` runs the questions and the browser approvals, writes the plan, and creates nothing. Add every choice you already know in this same call: `--host`, `--account`, `--zone`, `--site-theme`. A `--host` that is a domain on the account, or a subdomain of one, names its zone, so give `--zone` only when it doesn't. `--account` takes the account's id, never its name.
-2. Show the person the plan. For a choice it leaves open, ask the person which account or domain to use, and never pick one. They edit the plan's open fields (`account`, `zone`, `address`), or you run `cairn new --resume <id> --account <a> --zone <z>`. Never run `--plan` again or add `--new` to change an answer: that starts a second setup with new approvals and a new GitHub App.
-3. `cairn new --apply plan.json` creates the site.
+| `kind` | What to do |
+| --- | --- |
+| `step_started`, `step_done`, `resumed` | Nothing. |
+| `waiting` | Show the person the `sentence` at once, word for word. |
+| `step_failed` | Show the person the `failure` field. The run is over. |
+| `planned`, `summary` | The call finished. |
 
-Each `waiting` event carries a `sentence`. Show that sentence to the person as written. The event stays open until the person finishes the browser step, however long that takes, so keep waiting. Never click for them. With no Cloudflare token, the first approval is Cloudflare's and the next three are GitHub's.
+The waits are `approve-cloudflare` (about 5 minutes for each code, up to three codes), `approve-create-repository` and `approve-create-app` (15 minutes together), and `approve-install-repo` (15 more). A new Cloudflare code is a new event, so show the newest one.
 
-## With a Cloudflare token
+A quiet run isn't stuck. Setup can wait 15 minutes for the address to answer, sometimes 30 more, and then 10 for GitHub's first deploy, all with no event. Don't open, `curl`, or `dig` the address before `summary`: the computer can remember that it had no answer, and the person's first visit then fails.
 
-The person can put a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environment variable. Never take it as a flag, and never print it. Setup checks the token first, skips the Cloudflare approval, and uses the token for every Cloudflare call. It never stores the token, and it still creates the site's narrower deploy token. To keep using the token on a resume, the variable must be set again. Otherwise setup asks for the Cloudflare approval. The person still approves three GitHub steps in their browser. The [set up with an agent](https://github.com/glw907/cairn-cms/blob/main/docs/admin/set-up-with-an-agent.md) page lists the token's permissions.
+## When it stops
 
-If the variable is already set when you start, the person set it for this run. Tell the person that setup is using their token, and go on. There is nothing to confirm.
-
-## While it runs
-
-- A run usually takes a few minutes. The last step waits for the new address to answer over HTTPS and can take up to 15 more. It prints no `waiting` event, so a quiet stream there is not a stuck run.
-- Leave the new address alone until the `summary` event: no `curl`, `dig`, or browser visit. A lookup before setup has created the record makes the computer remember that the name doesn't exist, for up to 30 minutes, and the person's first visit fails. When the `summary` event arrives, visit the address to check the site answers.
-
-## Read the result
-
-- Events are one JSON object per line on stdout. A stream that ends without a `summary` event is unfinished.
-- Exit codes: 0 finished, 1 stopped at a step, 2 interrupted or timed out, 3 usage error (stdout is empty). A `step_failed` event carries four parts: what happened, why, what setup kept, and what to do. Whenever a provider returned an error, it also carries a `detail` with the provider's status, its error code, and the failed request, such as `cloudflare: forbidden (status 403, code 10000) on GET /zones/<id>/dns_records`. Pass the four parts on in order, then the detail.
-- To resume, run `cairn new --resume <id>` (`cairn new status` lists the ids), or `--new` to start a different site.
+1. Read the exit code: 0 finished, 1 stopped or timed out, 2 refused an option, an answer, or the plan, and 130 stopped by Ctrl+C. For 2, the reason is on stderr.
+2. On a `step_failed` event, have the person settle what `failure` names. Don't change an answer to get past it.
+3. Check that the earlier run has ended. Two runs in one folder can clash.
+4. Run the same `--apply` command in the same folder. It continues from the first unfinished step. Do this after a time limit cuts the call off, too.
 
 ## Hard rules
 
-- Never print, log, or paste a sign-in link, a token, a code, or a key. Setup shows none in its events; do not go looking for one. One exception: when no browser opens, setup prints the setup tab's one-time link to stderr. Give that link to the person to open on this computer, and keep it out of any log or record.
-- Never create the Cloudflare grant, the GitHub App, or its installation for the person.
-- Never edit the plan's names after the person approved it, or run `--apply` on a plan they have not read.
-- On a failure, do not retry with different flags to get past it. Report the failure and the fix the event names. When that fix is a wait or a permission the person gives, tell the person, and when they have done it, run the same command again with the same flags.
+- Never type a password, a code, or a token for the person, and never open or click a page that's waiting for them.
+- Never look for the sign-in link. Setup opens it in the person's browser and gives you none.
+- Never run `--apply` before the person says yes to the `review`.
+- If `CAIRN_CF_SETUP_TOKEN` is set, setup uses that Cloudflare token instead of the sign-in. Tell the person, keep it set, and never print it.
 
-## When setup finishes
+## When it finishes
 
-Install the plugins the site's `.claude/settings.json` offers, one `claude plugin marketplace add` and `claude plugin install` per plugin, and tell the person each one. The [suggested plugins](https://github.com/glw907/cairn-cms/blob/main/docs/admin/suggested-plugins.md) page lists them. Then hand off: to change the site, use `cairn-extending-a-site`, which the site carries.
+1. Pass on the stderr lines just before `summary`. They list what needs attention and what stays in place.
+2. Show the person the `sentence` in `summary`.
+3. Run `npx cairn doctor` and report what it says.
+4. Offer the [suggested plugins](https://github.com/glw907/cairn-cms/blob/main/docs/admin/suggested-plugins.md) that the site's `.claude/settings.json` names.
+5. To change the site, use the skills in `node_modules/@glw907/cairn-cms/skills`, starting with `cairn-extending-a-site`.

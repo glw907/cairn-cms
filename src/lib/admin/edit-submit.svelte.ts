@@ -59,7 +59,7 @@ export function createEditSubmit(params: EditSubmitParams) {
   // submit function reads the submitter to flip the right one, so Save never reads "Saving…" while
   // a publish is in flight.
   let publishing = $state(false);
-  // True once a save or publish has failed without leaving the page. The document did not reload, so
+  // True once a save or publish has failed, or stopped unsent, without leaving the page. The document did not reload, so
   // the page-load facts it carries (the saved flash, the draft and reference warnings, an echoed body
   // a refusal returned) describe an earlier request and no longer describe the editor. Cleared only
   // by the reload a successful save ends in, or by hopping to another entry.
@@ -350,7 +350,7 @@ export function createEditSubmit(params: EditSubmitParams) {
     get discarding() {
       return discarding;
     },
-    /** True once a save or publish failed without leaving the page. */
+    /** True once a save or publish failed, or stopped unsent, without leaving the page. */
     get failedInPlace() {
       return failedInPlace;
     },
@@ -366,9 +366,9 @@ export function createEditSubmit(params: EditSubmitParams) {
     get spokenReason() {
       return spokenReason;
     },
-    /** The last action's failure, or null once a later attempt stopped before it was sent. */
-    get currentForm() {
-      return form === supersededForm ? null : form;
+    /** Whether a later attempt stopped before it was sent, which makes the last action's failure old. */
+    get formSuperseded() {
+      return !!form && form === supersededForm;
     },
     /** The sign-in page an expired session's redirect named, or empty. */
     get signInHref() {

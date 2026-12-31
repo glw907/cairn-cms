@@ -211,6 +211,25 @@ describe('EditPage required image and reference', () => {
     expect(enhanceRuns).toEqual([]);
   });
 
+  it('speaks a reason that repeats the refusal the page loaded with', async () => {
+    const screen = await render(EditPage, {
+      ...props({ fields: [title, hero] }),
+      form: { error: 'Hero is required' },
+    });
+    const spoken = () => screen.container.querySelector('[aria-live="assertive"]')?.textContent ?? '';
+    await makeDirty(screen);
+    const before = spoken();
+    expect(before.replace(/\u200b/g, '')).toBe('Hero is required');
+    // Open Details so the button can hold focus before the save.
+    aside(screen).removeAttribute('hidden');
+    imageButton(screen).focus();
+    expect(document.activeElement).toBe(imageButton(screen));
+    bandSave(screen).form!.requestSubmit();
+    await expect.poll(() => banner(screen)?.textContent).toBe('Hero is required');
+    await expect.poll(spoken).not.toBe(before);
+    expect(spoken().replace(/\u200b/g, '')).toBe('Hero is required');
+  });
+
   it('retires an earlier refusal when a later save stops', async () => {
     const linkTargets = [{ concept: 'people', id: 'jane', permalink: '/people/jane', title: 'Jane Doe', draft: false }];
     const screen = await render(EditPage, {

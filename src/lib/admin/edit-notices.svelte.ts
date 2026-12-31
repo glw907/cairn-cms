@@ -15,13 +15,15 @@ export type RenderNotice = { kind: string; message: string; detail?: string; row
 export interface EditNoticesParams {
   /** The edit load's data. */
   getData: () => EditData;
-  /** The last content action's failure, or null when none arrived or a later attempt replaced it. */
+  /** The last content action's failure, or null when none arrived. */
   getForm: () => ContentFormFailure | null | undefined;
+  /** Whether a later attempt replaced that failure, so its messages stand down. */
+  getFormSuperseded: () => boolean;
   /** The editor's live body. */
   getBody: () => string;
   /** Replace the editor's body, which the bound editor reconciles. */
   setBody: (next: string) => void;
-  /** Whether a save or publish failed without leaving the page, which voids the page-load flash. */
+  /** Whether a save or publish failed or stopped without leaving the page, which voids the page-load flash. */
   getFailedInPlace: () => boolean;
   /** The editor's wording for a failure the server did not word, or empty. */
   getFailureNotice: () => string;
@@ -47,7 +49,7 @@ export interface EditNoticesParams {
  * because the assertive region's re-announce counter registers an effect.
  */
 export function createEditNotices(params: EditNoticesParams) {
-  const form = $derived(params.getForm());
+  const form = $derived(params.getFormSuperseded() ? null : params.getForm());
   const data = $derived(params.getData());
 
   // The publish blast-radius line. Only a fragment carries a count: publishing any other concept
@@ -199,8 +201,9 @@ export function createEditNotices(params: EditNoticesParams) {
     return '';
   });
   // Each submit hands a fresh `form` object, so the counter keys the re-announce to the submit
-  // rather than to a string change the live region would swallow.
-  const assertive = createReannounce({ getSource: () => form ?? data, getMessage: () => assertiveMessage });
+  // rather than to a string change the live region would swallow. A superseded `form` still counts
+  // as the source: dropping it is no arrival, and a second bump would cancel `reannounce`.
+  const assertive = createReannounce({ getSource: () => params.getForm() ?? data, getMessage: () => assertiveMessage });
 
   return {
     /** The save guard's broken links the author has not removed yet. */

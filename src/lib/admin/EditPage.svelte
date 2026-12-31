@@ -562,7 +562,8 @@ island.
   // the details panel before focusing an alt input, which a hidden panel cannot take.
   const notices = createEditNotices({
     getData: () => data,
-    getForm: () => submit.currentForm,
+    getForm: () => form,
+    getFormSuperseded: () => submit.formSuperseded,
     getBody: () => body,
     setBody: (next) => (body = next),
     getFailedInPlace: () => submit.failedInPlace,

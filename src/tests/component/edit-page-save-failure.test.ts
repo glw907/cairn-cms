@@ -588,8 +588,14 @@ describe('EditPage: a refused title', () => {
       const marked = () => screen.container.querySelector<HTMLButtonElement>('button[data-cairn-refused]');
       await expect.poll(() => document.activeElement === marked()).toBe(true);
       const button = marked()!;
+      const outline = () => {
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(button);
+        return [outlineStyle, outlineWidth, outlineOffset];
+      };
+      expect(outline()).toEqual(['solid', '2px', '2px']);
+      // The mark stays without focus, in a shape that tells the two states apart.
       button.blur();
-      expect(getComputedStyle(button).outlineStyle).toBe('solid');
+      expect(outline()).toEqual(['solid', '1px', '0px']);
 
       // The probe resolves the theme's error color the way the outline does.
       const probe = document.createElement('span');

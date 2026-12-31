@@ -15,9 +15,12 @@ const KIND = /`(step_[a-z]+|waiting|resumed|planned|summary)`/g;
 const VARIABLE = /\b(CAIRN_[A-Z_]+)\b/g;
 
 const flags = unique(help, FLAG);
-const variables = unique(help, VARIABLE);
-const kinds = [...schema.properties.kind.enum].sort();
-const waits = [...schema.properties.waiting.enum].sort();
+const names = {
+  variables: unique(help, VARIABLE),
+  kinds: [...schema.properties.kind.enum].sort(),
+  waits: [...schema.properties.waiting.enum].sort(),
+};
+const readNames = (text: string): typeof names => ({ variables: unique(text, VARIABLE), kinds: unique(text, KIND), waits: unique(text, WAIT) });
 const exitCodes = unique(help.slice(help.indexOf('Exit codes:')), /^ {2}(\d+) /gm);
 
 describe('the agent setup page', () => {
@@ -27,9 +30,7 @@ describe('the agent setup page', () => {
     expect(flags).toContain('--apply');
     expect(exitCodes).toContain('130');
     expect(unique(page, FLAG)).toEqual(flags);
-    expect(unique(page, VARIABLE)).toEqual(variables);
-    expect(unique(page, KIND)).toEqual(kinds);
-    expect(unique(page, WAIT)).toEqual(waits);
+    expect(readNames(page)).toEqual(names);
     expect(unique(page, /^\| (\d+) \|/gm)).toEqual(exitCodes);
   });
 });
@@ -37,10 +38,8 @@ describe('the agent setup page', () => {
 describe("the plugin's setup skill", () => {
   const skill = read('plugins/cairn/skills/cairn-setting-up-a-site/SKILL.md');
 
-  it('names each event and wait, and no option that the command lacks', () => {
+  it('names the variable, each event, and each wait, and no option that the command lacks', () => {
     expect(unique(skill, FLAG).filter((flag) => !flags.includes(flag))).toEqual([]);
-    expect(unique(skill, VARIABLE)).toEqual(variables);
-    expect(unique(skill, KIND)).toEqual(kinds);
-    expect(unique(skill, WAIT)).toEqual(waits);
+    expect(readNames(skill)).toEqual(names);
   });
 });

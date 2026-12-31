@@ -11,7 +11,7 @@ The owner needs each of these before you start, and [Before you start](./before-
 - A GitHub account, and a Cloudflare account that has a domain and the Workers Paid plan
 - A computer with a desktop, a browser, Git, a keychain, and Node.js 24 or later
 
-Run every command on that computer. Setup opens pages in its browser and doesn't run over SSH. It also serves one page from a local port, so run it outside any sandbox that blocks the network or hides local ports from the browser.
+Run every command on that computer. Setup opens pages in its browser, so it can't create a site over SSH. It also serves one page from a local port, so run it outside any sandbox that blocks the network or hides local ports from the browser.
 
 ## Know which steps are the owner's
 

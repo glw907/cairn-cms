@@ -11,6 +11,7 @@ need no account are built, its screens included, and the account steps aren't.
 from it: the setup rebuild (`cairn new`) forms the next release, and nothing ships until then.
 
 - Round `setup-format` is done (2026-12-28): the setup screens have their final look, and Esc goes back.
+- The chain of `docs/internal/plans/2026-12-25-setup-live-spec.md` is done: all 29 tasks merged by 2026-12-30.
 
 ## Immediate next action
 

@@ -36,11 +36,11 @@ The example site is a complete cairn site with sample posts. It needs no GitHub,
    CAIRN_DEV_BACKEND=1 npm run dev
    ```
 
-   The first part of this command turns on a practice version of the admin that needs no accounts. The site is ready when the terminal shows a line that starts with **Local**. You can ignore the warnings above it, including one about a missing `GITHUB_APP_PRIVATE_KEY_B64`.
+   The first part of this command turns on a practice version of the admin that needs no accounts. The site is ready when the terminal shows a line that starts with **Local**. You can ignore the messages above it. They include a warning about a missing `GITHUB_APP_PRIVATE_KEY_B64` and, on the first start, a block that says **Build failed with 1 error**.
 
 5. In your browser, go to the address on that line, usually `http://localhost:5173/`. The example site is named Waymark.
 
-Leave the terminal open while you use the site.
+Leave the terminal open while you use the site. The first load of each page can be slow. If one shows an error, reload it.
 
 ### Edit and preview a post
 
@@ -48,7 +48,7 @@ Leave the terminal open while you use the site.
 2. Open **On trail mix and small comforts**.
 3. Type a sentence at the end of the text.
 4. Select **Save**. The admin confirms with a message that starts with **Saved**.
-5. Select **Preview**. The post appears in the site's design, with your sentence in it.
+5. Select **Preview**. The post appears in the site's layout and colors, with your sentence in it.
 
 The admin holds your edits in memory and discards them when you stop the site. If you select **Publish**, the admin accepts it, but the example site's public pages don't change.
 

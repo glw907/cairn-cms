@@ -1,6 +1,6 @@
 # Research for round `site-features`
 
-This file holds the design detail and the evidence behind `2026-12-30-site-features-spec.md`. It was measured on 2026-12-30 at `2eafb4f33`, the tip of `origin/main`. The probes ran in a copy of the repo and in a site made from its packed engine, with SvelteKit 3.7.0, Vite 8.4.6, adapter-cloudflare 10.1.0, `cf` 1.4.0, and Pagefind 1.6.0. A line number is a pointer to look near, not a fact to rely on.
+This file holds the design detail and the evidence behind `2026-12-30-site-features-spec.md`. It was measured on 2026-12-30 at `2eafb4f33`, the tip of `origin/main`, and the facts marked `0e94de708` at that later tip. The probes ran in a copy of the repo and in a site made from its packed engine, with SvelteKit 3.7.0, Vite 8.4.6, adapter-cloudflare 10.1.0, `cf` 1.4.0, and Pagefind 1.6.0. A line number is a pointer to look near, not a fact to rely on.
 
 Each mechanism carries one label. **Documented** means the tool's docs describe it. **Community** means outside practice describes it. **Assembled** means documented parts are combined in a way nobody documents. **Invented** means it is ours. **Proven** adds that a probe here ran it.
 
@@ -20,7 +20,7 @@ The Cloudflare adapter turns on Vite's pre-bundling of server dependencies. That
 | Exclude the engine from `optimizeDeps` | Its CommonJS dependencies fail: "module is not defined" |
 | Accept an importer under `/.vite/deps_ssr/` | `/` 200, a new route 200, `/admin` 307 to sign-in |
 
-The fix is the third row (proven). The refusal stays for every other importer.
+The fix is the third row (proven). The refusal stays for every other importer. The new `test:site-dev` installs the packed tarball, because a `file:` link hides the fault. The `design` workflow has room for it: 6 of its 20 minutes at `0e94de708`.
 
 ## 2. The list
 
@@ -39,13 +39,24 @@ Searches, run with `git grep -l` or `grep -rl` over the tree:
 | --- | --- | --- |
 | `defaultFeatures\|features.json\|featureId` | 12 | `definitions/kinds.json`, the two schemas, and the tests under `scripts/build` and `scripts/catalog` change. `emit-definitions.mjs` and `scripts/catalog/index.mjs` already handle a filled list. `BACKLOG.md` and `CHANGELOG.md` are records. `theme-directory.md` gains the new views |
 | `SHELL_VIEWS\|shellPaths\|shellFor(` | 10 | `shell.ts`, `site-files.ts`, `cli/site/pages.ts`, `cli/site/take-over.ts`, and the five tests change. `scripts/checks/errors.json` only quotes a message |
-| `tag-filter\|TAG_FILTER\|Filter by tag` | 12 | All change or go, in `tag-filter-gone`: `ArchiveIndex.svelte`, `waymark/Home.svelte`, `cairn-public.css`, `gate-table.json`, `tag-filter.spec.ts`, three fixtures, the two lab files, and two unit tests |
+| `tag-filter\|TAG_FILTER\|Filter by tag` | 14 | All change or go, in `tag-filter-gone`: `ArchiveIndex.svelte`, `waymark/Home.svelte`, `cairn-public.css`, `gate-table.json`, `tag-filter.spec.ts`, three fixtures, the two lab files, two unit tests, `examples/showcase/scaffold-exceptions.json`, and the skill's `public-design-system.md` |
 | `no contact form\|contact form` in `sets`, `docs`, `skills`, `src` | 2 | `sets/blog/src/content/pages/contact.md` changes. `docs/STATUS.md` changes at the closeout |
 | `public tag pages` | 1 | The comment in `src/lib/scaffold/owner.ts` changes |
 
 **Turning a feature on or off (proven by reading `cairn update`).** The owner edits `features` in `cairn-site.json`, commits, and runs `npx cairn update <the version they have>`. That command writes missing shells and deletes the shells of routes the version no longer writes. It needs a clean Git tree, and with no version it installs `latest`. It never rewrites an owner's file. So turning the contact form on also means adding lines to `cloudflare.config.ts` by hand.
 
-A file the owner edited or took over is kept when its feature goes off. The list the command prints is headed "Deleted, because the new version no longer writes them:", which is wrong for this case. It becomes "Deleted, because the site no longer uses them:".
+The list the command prints is headed "Deleted, because the new version no longer writes them:", which is wrong for a feature turned off. Those files get a heading of their own, "Deleted, because the site no longer uses them:". The old heading stays for files a new version drops. `give-back.ts` prints a heading too.
+
+**A copy the owner took over (read in the code).** Two things go wrong if only the shells are gated. `stock-index.ts` throws `site.index-unreadable` for a taken-over view that the theme's list doesn't hold, so every later site command would fail. `dropped-files.ts` keeps a dropped route that imports a taken-over copy, so the feature would stay reachable. The rules are:
+
+- The index accepts any view the theme has, whichever features are on.
+- `cairn pages` and `cairn take-over` offer only the views of features that are on.
+- Turning a feature off deletes its route files, even one that imports the copy. The copy stays, and the command names it.
+- A route file the owner edited stays, and the command names it. The contact action refuses a post with the feature off, so such a route can't send mail.
+
+**An address the owner already uses.** `OCCUPIED` works file by file today, which could leave half a route. When any file of a feature's route is the owner's, `cairn update` writes none of that route's files and names the address. A feature that is on with no route at its address fails the build, with an error that names `cairn update`. An owner's route at the address counts as one.
+
+**`vocabulary` as filter data.** 12 lines in four files hold it: `src/lib/stock/home.ts`, and Survey's `ArchiveIndex` and `Home`, and Waymark's `Home`. They go with the filter. No released version (`0.99.0-rc.2` to `rc.4`) has take-over, so no released site has a copy of `Home`. The word in Pennant, in Waymark's `ArticleView`, and in `stock/directives` means something else and stays.
 
 ## 3. Tags
 
@@ -75,6 +86,8 @@ Pages with Japanese and Hindi addresses were prerendered (`tags/日本語.html`,
 - **A tag only drafts use** has no page, no link, and no count.
 - **A site page at `/tags`.** Entry ids are flat, so `/tags` is the one address that can clash. The page's title and text show above the tag list. The same holds for `/contact`.
 
+Until `tag-views`, the two route files hold plain markup themselves. A view named before its files exist would break the take-over checks.
+
 **The build (proven).** With a separate route at `/contact`, the catch-all fails the build with `prerender_entry_generator_mismatch`. `entryPageEntries` therefore leaves out `/tags` and `/contact` when those features are on. With that filter the build passed. A site with no tags builds no tag page, so `handleUnseenRoutes` in the generated `vite.config.ts` must excuse `/(site)/tags/[tag]`, as it does the archive route. `sitemap.ts` takes the tag pages through its `extra` list.
 
 ## 4. The search index
@@ -93,7 +106,7 @@ The probe printed `{"html":11,"marked":10,"errors":[],…"page_count":11}` and w
 
 **The dependency.** `pagefind` goes in cairn's `dependencies`, beside `cf`. A made site owns its `package.json`, so `cairn update` can't add a package there. The platform binary is an optional dependency of about 13 MB, and it worked after `npm install --ignore-scripts`. The plugin imports it only in a build with search on.
 
-**What is indexed (documented, proven).** Pagefind's docs say that once `data-pagefind-body` is on any page, a page without it isn't indexed. `ArticleView` puts it on the `<article>`, except in a preview and on the home page. The line of dates, the tags, and the related posts carry `data-pagefind-ignore`. Lists, the admin, and drafts have no mark or no prerendered page. If no page carries the mark, as when a site took over `ArticleView` earlier, the build writes no index and warns with the name of the view.
+**What is indexed (documented, proven).** Pagefind's docs say that once `data-pagefind-body` is on any page, a page without it isn't indexed. `ArticleView` puts it on the `<article>`, except in a preview and on the home page. The line of dates, the tags, and the related posts carry `data-pagefind-ignore`. Lists, the admin, and drafts have no mark or no prerendered page. In the tests, a draft's word is searched for in the unpacked fragments, because Pagefind compresses them. If no page carries the mark, as when a site took over `ArticleView` earlier, the build writes no index and warns with the name of the view.
 
 The Contact page is served at request time, so its text isn't in the index.
 
@@ -119,6 +132,7 @@ The modal meets the two tests the design named. It fails the approved mock-up in
 - Ctrl+K and Cmd+K open it, except while a dialog is already open.
 - Pagefind escapes `excerpt` except for its own `<mark>`. It doesn't escape `meta.title`, so a title is drawn as text and never as HTML.
 - The browser clears a filled search field on the first Escape and closes the dialog on the second.
+- With no index, a dev build says the published site has search, and a live site says search isn't available right now. The browser tests run on a preview with no dev server, so the test blocks `/pagefind/`.
 
 **Security policy.** cairn sends no Content-Security-Policy on public pages, so nothing has to change. For an owner who adds one, Pagefind documents `script-src 'wasm-unsafe-eval'`, and Cloudflare documents allowing `https://challenges.cloudflare.com`. The docs page carries both.
 
@@ -126,9 +140,11 @@ The modal meets the two tests the design named. It fails the approved mock-up in
 
 Nobody who posts the form is trusted. The owner's configuration and the sign-in database are.
 
-**The recipient.** The owner's address lives in one place that is neither public nor committed: the `editor` table in `AUTH_DB`, which setup seeds (decision 0038). The form mails the owner added first (`role = 'owner'`, lowest `created_at`). It costs no new setting. The November design's `CONTACT_TO` was a line in a committed file, so it is out. A site that signs in through Cloudflare Access alone may have no owner row, and then it has no form until one is added.
+**The recipient.** The owner's address lives in one place that is neither public nor committed: the `editor` table in `AUTH_DB`, which setup seeds (decision 0038). The form mails the owner added first: the lowest `created_at`, then the lowest address, among the roles that `resolveOwnerLevelRoles` in `src/lib/auth/roles.ts` returns. A site may name its own owner roles, so a fixed `role = 'owner'` would miss them. The store has no such query yet. It costs no new setting. The November design's `CONTACT_TO` was a line in a committed file, so it is out. A site that signs in through Cloudflare Access alone may have no owner row, and then it has no form until one is added.
 
-The sender is the record's `deploy.emailFrom`, as for sign-in links.
+The sender is the record's `deploy.emailFrom`, as for sign-in links. The visitor's address is only ever the reply-to.
+
+**No page of its own.** Only `blog` and `organization` have a starter `contact.md`. On another kind of site the page is titled "Contact" and shows the form alone. With no form to show either, the address answers 404, as today.
 
 **The free plan (documented).** "On the Workers Free plan, Email Sending sends only to verified destination addresses in your account" (<https://developers.cloudflare.com/email-service/platform/limits/>). The sign-in link goes through the same binding to the same address. An owner who can sign in by email can get the form's mail. No other step is needed.
 
@@ -138,14 +154,14 @@ The sender is the record's `deploy.emailFrom`, as for sign-in links.
 
 1. The hidden field is filled: `contact.rejected` with `trap`. The visitor sees the sent message, so a bot learns nothing.
 2. A field is empty, too long, or not an address: the page says which, and nothing is logged.
-3. More than 3 posts from one address in 60 seconds: `rate`.
+3. More than 3 posts from one address in 60 seconds: `rate`. A request with no `CF-Connecting-IP` skips this step, as sign-in does. Step 5 still applies.
 4. Turnstile says no: `check`.
 5. More than 20 checked messages for the whole form in 60 seconds: `rate`. It comes after the check so that a bot can't use up the form's allowance for real visitors.
 6. The mail is sent: `contact.sent`, or `contact.send_failed` with Cloudflare's error code alone.
 
 **How the helpers fail (read in the source).** `verifyTurnstile` returns `false` for everything from a wrong token to an outage or a 5 second timeout, and it logs `turnstile.verify_failed` with the cause. So the form fails closed: it keeps the text and says "The check didn't finish. Try again." `resolveRateLimit` answers `allowed`, `limited`, `no-binding`, or `failed`, and never throws. On `failed` the form goes on, as sign-in does (ruling `sign-in-rate-limit`), because Turnstile still guards it. `contact.rate_limit_failed` logs the gap, on the model of `auth.rate_limit_failed`.
 
-**Turnstile (documented).** The server passes the token, the site's host, and the action `contact`. A token works once, so the page resets the widget after any refused post. Only the Contact page loads the script from Cloudflare. The form needs JavaScript and says so without it.
+**Turnstile (documented).** The server passes the token, the site's host, and the action `contact`. `verifyTurnstile` skips either check without a word when it isn't given the value, so the form always gives both. A token works once, so the page resets the widget after any refused post. Only the Contact page loads the script from Cloudflare. The form needs JavaScript and says so without it.
 
 **Header injection.** A subject holding `\r\nBcc:` was accepted by the local `EMAIL` binding. cairn can't lean on the binding, so it replaces every control character in the name with a space before the name reaches the subject. The reply-to address is refused if it holds a control character, a space, a comma, or an angle bracket.
 
@@ -153,40 +169,45 @@ The sender is the record's `deploy.emailFrom`, as for sign-in links.
 
 **Rate limit bindings (documented, proven).** Under `vite dev`, a binding of 3 in 60 seconds answered yes three times and then no twice. A namespace number is shared across the account's Workers, so each key carries the site's host: `contact:<host>:<address>` and `contact:<host>:all`. The two numbers can then be the same on every site. The count is kept per Cloudflare location, so the limits are approximate.
 
-**The local dev server (documented, proven).** It shows the form with Cloudflare's test keys, `1x00000000000000000000AA` and `1x0000000000000000000000000000000AA`. The test answer always has the host `example.com` and no action, so those two checks are off with the test keys. The keys are reached only in cairn's dev build, which a deployed site never is. Local mail isn't delivered, and under `vite dev` it isn't printed either.
+**The local dev server (documented, proven).** It shows the form with Cloudflare's test keys, `1x00000000000000000000AA` and `1x0000000000000000000000000000000AA`. The test answer always has the host `example.com` and no action, so those two checks are off with the test keys. The keys are used only when the build is a dev build and the request's host is local. `__CAIRN_DEV_BUILD__` alone isn't enough, because `VITE_CAIRN_E2E=1` sets it in a build that could be deployed.
+
+`packages/cairn-cms-dev/src/handle.ts` returns early unless the request is for the admin, media, or a preview, so `/contact` has no owner row there and the form would never show. `contact-view` adds `/contact`, and gives the fake `editor` rows a `created_at`. A made site has that package as a dev dependency, so one change serves both `vite dev` and the browser tests. Local mail isn't delivered, and under `vite dev` it isn't printed either.
 
 **The doctor.** `src/lib/cli/doctor/check.ts` has the states `pass`, `fail`, `skip`, `info`, and `unknown`. A `fail` makes `cairn update` fail and undo itself, so an unfinished form is `info`. The doctor reads the repo only. It can see a missing line in `cloudflare.config.ts` but not an unset secret, which the log reports.
 
 **Copy (November design and mock-up).** "Your name". "Your email", with "Enter an email address we can reply to, like name@example.com." "Message". "Send message". "We use your name and email only to answer you." Then "Your message was sent. We answer at the address you gave.", "The check didn't finish. Try again.", "Too many messages just now. Try again in a minute.", "Your message wasn't sent. Try again later.", and "This form needs JavaScript."
 
-Both starter sets' `contact.md` print an email address as the way to write, and the blog's says "This site has no contact form". The text has to read well with the form on and off.
+Both starter sets' `contact.md` print an email address as the way to write, and the blog's says "This site has no contact form". The organization's page also holds four placeholder addresses. The text has to read true with the form on and off.
 
 ## 7. Setup
 
 `src/lib/cli/setup/steps-accounts.ts` writes `features: []` today. `SCOPES` in `cloudflare/session.ts` has no Turnstile entry.
 
-- **Permission.** cf 1.4.0 lists the scope `challenge-widgets.write`. Cloudflare's API page asks for "Turnstile Sites Write" to create a widget. No one has seen a real sign-in grant it. `cf auth whoami` lists the scopes granted, and `readSession` already returns them, so setup can tell.
+- **Permission.** cf 1.4.0 lists the scope `challenge-widgets.write`. Cloudflare's API page asks for "Turnstile Sites Write" to create a widget. No one has seen a real sign-in grant it. A supplied token carries no list of scopes, so setup doesn't read one. It tries to create the widget, and a refusal for lack of permission turns the form off, whichever way setup signed in. The scope is asked for only when the form is chosen.
+- **When.** The widget step runs before the site's files are written, because `steps-accounts.ts` refuses changed inputs after that. Its result goes in the run file and is final for the run. It is the thirteenth step, and `create-your-site.md`, `setup-recovery.md`, the plugin, and the step tests say twelve today.
+- **Menu.** `siteConfigYaml` in `owner.ts` adds a Contact line when the form is on.
+- **Harness.** `scripts/gate/scripted.mjs` fails on a screen it doesn't know, so the new question needs its answer there.
 - **Widget.** `cf turnstile widgets create --name <name> --domains <host> --widget-mode managed`. Names aren't unique, so setup reuses one by the sitekey in its run file, or by name and host together. `cf turnstile widgets get <sitekey>` calls an endpoint whose documented reply holds `secret`. Whether cf prints that field is unproven. If it doesn't, `rotate-secret` returns a new one.
-- **Secret.** A first deploy with a declared secret unset is refused (decision 0036 and the setup-live research). The deploy already passes `--secrets-file .cairn/app-key.json`, a private file with one key. `key-file.ts` gains the second key, and the cleanup step deletes the file as today. The secret is never in the run file, an argument, or a log.
+- **Secret.** A first deploy with a declared secret unset is refused (decision 0036 and the setup-live research). The deploy already passes `--secrets-file .cairn/app-key.json`, a private file with one key. `key-file.ts` gains the second key, and the cleanup step deletes the file as today. The file is opened with `wx` and refuses an existing one, so the second key goes in by writing a new private file and renaming it over the first. The scrubber learns the secret before any later command can print it. The secret is never in the run file, an argument, or a log.
 - **Not granted.** Setup goes on without the form, writes the record without `contact`, and prints where the by-hand steps are.
 - **By hand.** Create the widget on Cloudflare's dashboard. Set the secret with the `cf workers secrets bulk-edit --file` steps that `tidy-and-ai-posture.md` already gives for another secret. Add the lines to `cloudflare.config.ts`, add `contact` to the record, and run `cairn update`. The secret goes first, because a deploy refuses a declared secret that isn't set.
 
-**Overlap with the other rounds.** `setup-live` has one open pull request, #543, its closing task. `beta-fixes` changes `src/lib/vite/internal.ts` in `fix-dev-secrets`. In `setup-agent`:
+**Overlap with the other rounds.** `setup-live` closed on 2026-12-30. `beta-fixes` changes `src/lib/vite/internal.ts` in `fix-dev-secrets`, the file `site-dev-server` fixes. `setup-agent` shares these paths with this round, so nothing here runs beside it. Only `site-dev-server` can go ahead of it, alone.
 
-| Claim | Its tasks | Tasks here that meet it |
+| Path | Tasks in `setup-agent` | Tasks here |
 | --- | --- | --- |
-| `src/lib/cli/**` | `cli-dry-run`, `cli-plan`, `cli-apply`, `cli-links` | `contact-view` (one doctor check), `setup-features`, `setup-widget` |
-| `schema/**` | `cli-dry-run`, which adds the plan and event schemas | `feature-list` (two other files), `setup-features` |
+| `src/lib/cli/**`, `src/lib/diagnostics/**` | the command tasks | `feature-list`, `contact-view`, `setup-features`, `setup-widget` |
+| `schema/**` | `cli-dry-run`, which adds `cairn-setup-plan.schema.json` and its test | `feature-list`, `setup-features` |
 | `package-lock.json`, `knip.jsonc` | `launcher` | `search-index` |
-| `docs/**`, `skills/**` | the docs tasks | every task, in its docs step |
-| `scripts/gate/**` | the gate tasks | `features-live` |
-| `src/lib/stock/**`, `themes/**`, `scaffold/**`, `definitions/**` | only `fix-1` and `fix-2`, through `src/**` | the rest |
+| `docs/**`, `skills/**`, `plugins/cairn/**` | the docs tasks | every task, in its docs step |
+| `scripts/gate/**` | the gate tasks | `setup-features`, `features-live`, `features-fix` |
+| `src/**` | `fix-1` and `fix-2` | the rest |
 
 ## 8. Minutes
 
 `task-report` over 30 days: the planned path has a median of 75 minutes and a ninetieth percentile of 90. The actual path has a median of 60 and a ninetieth percentile of 125. Planning misses were met in 122 of 269 pull requests, and most were a file list, a stale fact, or a mechanism.
 
-Like tasks: the `setup-live` Cloudflare tasks were 70 to 75 minutes, its step and screen tasks 80 to 85, its docs tasks 80 to 85, and its close 30. The `setup-agent` command tasks are 80 to 90. The `survey` view pull requests, #463 to #469, took 21 to 52 minutes from open to merged.
+Like tasks: the `setup-live` Cloudflare tasks were 70 to 75 minutes, its step and screen tasks 80 to 85, its docs tasks 80 to 85, and its close 30. The live, fix, and close tasks here follow `setup-agent`'s `prove-1` and `fix-1`. The `setup-agent` command tasks are 80 to 90. The `survey` view pull requests, #463 to #469, took 21 to 52 minutes from open to merged.
 
 Denials log, last 30 days: 30 entries name cairn-cms. None refused `cf`, `npx cairn`, `npm install`, or `cairn-run-gate`. One Playwright run failed because the check was down.
 
@@ -214,6 +235,7 @@ Each goes to `docs/decisions/` with the next free number, status Accepted.
 4. **A tag's address comes from its text, and tags that share one share a page.** Options: exact strings; the vocabulary only; the text. We pick the text. Consequence: changing the rule later breaks links.
 5. **The contact form mails the first owner in the sign-in database.** Options: a committed setting; a secret; the database. We pick the database, because it is already private and already right. Consequence: a change of owner there changes who gets the mail.
 6. **The contact form shows only when all its parts are set, and fails closed on Turnstile.** Options: show it and fail on send; hide it. We hide it. Consequence: an outage at Turnstile stops the form, and the text is kept.
+7. **One private file holds setup's two keys until the site is live.** It replaces 0032, whose choice of place and mode stands. Options: a second file; the keychain; one file written whole again and renamed. We pick the last, because `cf deploy --secrets-file` reads one file. Consequence: the secret of the spam check is on disk for the same few minutes as the app's key.
 
 Screened out, because each is cheap to undo: the names of the settings, the shared rate limit numbers, the order of the checks, the doctor's `info`, the test keys in development, and which spelling names a merged tag.
 
@@ -223,7 +245,28 @@ In the probe copy, `check:layers`, `check:errors`, `check:surface`, `check:docs`
 
 ## 12. What was not verified
 
-- That a sign-in grants `challenge-widgets.write`, and that cf prints the widget's secret. `sign-in-probe` proves both.
-- That a deployed form's mail arrives with its reply-to address. `features-live` proves it.
+- That a sign-in grants `challenge-widgets.write`, that cf prints the widget's secret, and what a refusal looks like. `sign-in-probe` records all three.
+- That a deployed form's mail arrives with its reply-to address. `features-live` tries it, or `features-close` when the spam check holds the test browser.
+- That the clean-room token can make widgets. It can't until the permission is added in `sign-in-probe`.
 - The search pop-up with a screen reader. axe and the keyboard were checked.
 - Searching text in Chinese or Japanese. No probe ran it, and no check in the spec claims it.
+
+## 13. What a site with everything off may differ by
+
+`features-close` compares a blog with no features, built at the round's first base and at its end. Only these differences are allowed:
+
+- The tag filter and its data are gone from the post list and the home page (Survey and Waymark).
+- Waymark's header at 320 and its row's date change (#525, #591).
+- The sitemap leaves out a home page marked noindex (#589).
+- The starter posts carry topics (#388), and the starter `contact.md` reads differently.
+- Page data holds an empty `features` list.
+- `pagefind` is in the installed packages, and nothing loads it.
+
+A Search button, a tag link, a `/tags` or `/contact` route of cairn's, a request to Cloudflare's spam check, or a new line in `cloudflare.config.ts` is a failure.
+
+## 14. The live test
+
+- **The snapshot.** `cairn new` installs cairn from npm, so the code has to be published first. `publish.yml` takes a snapshot only from `main`, which holds the merged tasks by then. It goes on the `gate` tag, and an ordinary install never picks it up.
+- **A person's check.** Cloudflare's live spam check may hold an automated browser. The rule in `cairn-releasing` applies: rerun once with a window, and if it still holds, ask Geoff once. No test key goes on a deployed site to get around it.
+- **The sweep.** `groupReads` in `scripts/gate/sweep.mjs` has no Turnstile group, and `checkScopes` doesn't probe one. Both need it before the first site is made, or its widget would be left behind.
+- **The harness run.** One `scripted` run. The naive and owner runs belong to the release round.

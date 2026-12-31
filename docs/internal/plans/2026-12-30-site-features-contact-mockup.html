@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact form mock-up</title>
+<style>
+  :root {
+    --paper: #fbfaf7; --panel: #f1efe9; --ink: #1d2327; --soft: #566068; --line: #d9d5cb;
+    --accent: #1f5f8b; --accent-ink: #ffffff; --bad: #a3271f; --ok: #1e6b45; --mark: #fff1b8;
+    --measure: 42rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #15191c; --panel: #1d2226; --ink: #e9e6df; --soft: #a3acb3; --line: #333a40;
+      --accent: #7fbbe3; --accent-ink: #10181e; --bad: #f08a80; --ok: #7fd0a4; --mark: #5a4a12;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.6 "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: var(--measure); margin: 0 auto; padding: 0 16px; }
+  .note { background: var(--panel); border-bottom: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+  .note .wrap { padding-top: 10px; padding-bottom: 10px; }
+  .view { border-bottom: 6px solid var(--panel); padding-bottom: 8px; }
+  .view-name { font-size: 13px; color: var(--soft); padding: 18px 16px 0; }
+  header.site { border-bottom: 1px solid var(--line); }
+  header.site .wrap { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; padding-top: 14px; padding-bottom: 14px; }
+  .brand { font-weight: 700; font-size: 19px; color: var(--ink); text-decoration: none; margin-right: auto; }
+  nav a { color: var(--ink); text-decoration: none; font-size: 15px; margin-left: 0; margin-right: 16px; }
+  nav a:last-child { margin-right: 0; }
+  nav a[aria-current] { color: var(--accent); text-decoration: underline; text-underline-offset: 5px; }
+  main { padding: 34px 0 44px; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.01em; }
+  p { margin: 0 0 16px; }
+  form { margin-top: 26px; display: grid; gap: 18px; }
+  label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+  label .hint { font-weight: 400; color: var(--soft); font-size: 14px; }
+  input, select, textarea { font: inherit; color: var(--ink); background: var(--paper);
+    border: 1px solid var(--soft); border-radius: 6px; padding: 10px 12px; width: 100%; }
+  textarea { min-height: 9.5rem; resize: vertical; }
+  input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px; }
+  .bad input { border-color: var(--bad); }
+  .err { color: var(--bad); font-weight: 400; font-size: 14px; }
+  .check { border: 1px dashed var(--line); border-radius: 6px; padding: 14px; color: var(--soft); font-size: 14px; width: 300px; max-width: 100%; }
+  button { font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-ink);
+    border: 0; border-radius: 6px; padding: 11px 20px; cursor: pointer; justify-self: start; }
+  .fine { font-size: 14px; color: var(--soft); margin: 0; }
+  .sent { border-left: 4px solid var(--ok); background: var(--panel); padding: 14px 16px; margin-top: 24px; }
+  .results { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 22px; }
+  .results a { font-weight: 600; font-size: 19px; }
+  .results p { margin: 4px 0 0; color: var(--soft); font-size: 15px; }
+  mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 2px; }
+  .count { color: var(--soft); font-size: 15px; margin-top: 14px; }
+  .search { display: flex; gap: 10px; margin-top: 20px; }
+  .search button { flex: none; }
+  .more { background: transparent; color: var(--accent); border: 1px solid var(--accent); margin-top: 26px; }
+  footer.site { background: var(--panel); border-top: 1px solid var(--line); font-size: 15px; }
+  footer.site .wrap { padding-top: 26px; padding-bottom: 26px; display: grid; gap: 14px; }
+  footer nav a { color: var(--ink); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .copy { color: var(--soft); margin: 0; }
+</style>
+</head>
+<body>
+
+<div class="note"><div class="wrap">Mock-up for the contact form. It shows where things sit and what they say. Colors and type come from each theme, and every word here is placeholder for a made-up ski club.</div></div>
+
+<!-- View 1: contact page, form on, one field in error -->
+<section class="view">
+  <div class="wrap view-name">1. The contact page with the form on. One field is in error.</div>
+  <header class="site"><div class="wrap">
+    <a class="brand" href="#">Ridgeline Nordic</a>
+    <nav aria-label="Main"><a href="#">News</a><a href="#">Events</a><a href="#">About</a><a href="#" aria-current="page">Contact</a></nav>
+  </div></header>
+  <main><div class="wrap">
+    <h1>Contact</h1>
+    <p>Write to us about lessons, membership, or the trail report. A volunteer reads every message and answers within a few days.</p>
+    <form onsubmit="return false">
+      <label>Your name <input type="text" value="Sam Okafor" autocomplete="name"></label>
+      <label class="bad">Your email
+        <input type="email" value="sam@" autocomplete="email" aria-invalid="true" aria-describedby="e1">
+        <span class="err" id="e1">Enter an email address we can reply to, like name@example.com.</span>
+      </label>
+      <label>Message <textarea>Do the Tuesday lessons run through March?</textarea></label>
+      <div class="check">Cloudflare's check appears here. Most visitors see a tick and nothing to solve.</div>
+      <button type="submit">Send message</button>
+      <p class="fine">We use your name and email only to answer you.</p>
+    </form>
+  </div></main>
+</section>
+
+<!-- View 2: after sending -->
+<section class="view">
+  <div class="wrap view-name">2. After a message is sent. The form is gone and this line stands in its place.</div>
+  <main><div class="wrap">
+    <h1>Contact</h1>
+    <p>Write to us about lessons, membership, or the trail report. A volunteer reads every message and answers within a few days.</p>
+    <p class="sent" role="status">Your message was sent. We answer at the address you gave.</p>
+  </div></main>
+</section>
+
+<!-- View 3: form on but setup missing -->
+<section class="view">
+  <div class="wrap view-name">3. The form is switched on but its setup is missing. The page shows the editor's text and no form, and never prints an address. The site's log says which part is missing.</div>
+  <main><div class="wrap">
+    <h1>Contact</h1>
+    <p>Write to us about lessons, membership, or the trail report. A volunteer reads every message and answers within a few days.</p>
+  </div></main>
+</section>
+
+</body>
+</html>

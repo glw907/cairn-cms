@@ -42,10 +42,10 @@ Run these commands first, from a terminal in the site's folder. If the folder is
 2. If someone has changed the site's code, check it against cairn's design rules:
 
    ```
-   npx cairn audit
+   npm run check:cairn
    ```
 
-   Each finding names a file and a line. Hand the report to the developer who made the change.
+   This builds the admin's style sheet and then runs `cairn audit`. Each finding names a file and a line. Hand the report to the developer who made the change.
 
 If both pass and the live site still does something wrong, [Troubleshoot a live site](./troubleshooting.md) goes by what you see.
 

@@ -2,13 +2,14 @@
 // live reproduction, so the README carries a screenshot. Take it again when the admin's look changes:
 //
 //   CAIRN_DEV_BACKEND=1 npm run dev --prefix examples/showcase     in one terminal
-//   node docs/assets/admin-editor.mjs http://localhost:5173        in another, from the repository root
-import { createRequire } from 'node:module';
+//   node docs/assets/admin-editor.mjs                             in another, from the repository root
+//
+// Pass the server's origin as an argument when it isn't http://localhost:5173.
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
 
 const POST = '/admin/posts/2025-05-31-new-boots-review';
 const origin = process.argv[2] ?? 'http://localhost:5173';
-const { chromium } = createRequire(new URL('../../examples/showcase/package.json', import.meta.url))('@playwright/test');
 
 const browser = await chromium.launch();
 try {

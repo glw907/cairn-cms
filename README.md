@@ -17,6 +17,7 @@ Setup needs a GitHub account, and a Cloudflare account with a domain and the $5-
   works with Claude Code.
 - **Writing in a cairn site?** [The editor help](./docs/editors/README.md) begins at [Welcome to the editor](./docs/editors/welcome.md).
 - **Setting up and running a site?** [The admin guide](./docs/admin/README.md) begins with [Before you start](./docs/admin/before-you-start.md).
+  If a site looks wrong, [run `cairn doctor` and `cairn audit` first](./docs/admin/README.md#when-something-looks-wrong).
 - **Building on cairn?** Each export's doc comment, shipped in the package's type declarations,
   carries its contract, and [the packaged skills](./skills/) teach each job. A site that uses Claude
   Code imports [`claude/CLAUDE.md`](./claude/CLAUDE.md).
@@ -40,13 +41,13 @@ components, and sits behind the same sign-in.
 cairn ships the editor, the admin frame, and the points where a developer's code plugs in. The
 developer writes the rest, such as member signups, registration, or reservations. cairn models no
 content database and ships two roles, owner and editor. Each site brings its own `render`, the
-function that turns an entry's markdown into a public page, so cairn dictates no design. Every
-content type is a set of markdown files with declared fields, not an open-ended collection model.
+function that turns an entry's markdown into a public page, so cairn dictates no design.
 
 ## Content and storage
 
-Content is markdown, committed to the site's GitHub repository, in content types you declare
-(Posts and Pages are available when a site starts, and you can add more). A save holds on a
+Content is markdown, committed to the site's GitHub repository, in content types you declare.
+Posts and Pages are available when a site starts, and you can add more, each a set of markdown files
+with declared fields rather than an open-ended collection model. A save holds on a
 per-entry branch. Publishing copies it to the default branch with the editor as commit author,
 through a GitHub App, a bot identity that setup creates for the site. The site then
 deploys the way any push already does.
@@ -85,18 +86,6 @@ other agent.
 To add cairn to an existing SvelteKit app, follow
 [the adopt-cairn reference](./skills/cairn-extending-a-site/references/adopt-cairn.md) in the
 `cairn-extending-a-site` skill, from `npm install @glw907/cairn-cms` to a production deploy.
-
-## When something looks wrong
-
-Run these two commands first, in the site's folder:
-
-- `npx cairn doctor` checks the site's configuration. Each failure links to its fix in
-  [Check that your site works](./docs/admin/is-it-working.md).
-- `npx cairn audit` checks the site's admin screens and theme against cairn's design rules. It matters
-  once a developer has changed the site's code.
-
-If both pass and the live site still misbehaves, read
-[Troubleshoot a live site](./docs/admin/troubleshooting.md).
 
 ## Where cairn stands
 

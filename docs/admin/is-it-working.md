@@ -64,7 +64,7 @@ The report names a check by its title and never by its condition id. This page f
 
 A site that `cairn new` built starts with Workers Logs switched on and the `EMAIL`, `AUTH_DB`, and `MEDIA_BUCKET` bindings declared in its template, so the logging and bindings checks fail only after someone changes the site's configuration. The dependency check can still fail later as packages drift, with nothing customized.
 
-Apart from fetching the public `robots.txt`, `cairn doctor` never runs the checks that need a deployed site or a credential, and neither does any other `cairn` command. The table in the next section marks each of them "No command" or "No `cairn` command".
+Apart from fetching the public `robots.txt`, `cairn doctor` never runs the checks that need a deployed site or a credential, and neither does any other `cairn` command. The table in the next section says "No command" or "No `cairn` command" beside each of them.
 
 Two other tools look at the live site. The first needs a Cloudflare sign-in, which `npx cf auth login` gives you.
 

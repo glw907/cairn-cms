@@ -1,71 +1,21 @@
-// The stand-in: the person at the browser while `cairn new` runs. It tails the run's `urls.log`,
-// opens each URL in the machine account's browser, and follows the setup tab page by page: it reads
-// the next-step control by its accessible name, pauses as a person reading the page would, and
-// clicks. It ends when an admin page shows the owner signed in, and writes `stand-in.jsonl`, one
-// line per action. A page it cannot read or clear in time fails through `failPage`.
-import { appendFile, mkdir } from 'node:fs/promises';
+// The stand-in: the person at the browser while `cairn new` runs. It tails the run's `urls.log` and
+// opens what setup opens in the machine account's browser. Setup's page on this computer is followed
+// by its links and buttons through the three GitHub steps: the repository, the app, and the install on
+// that repository alone. The sign-in link is opened once, and its query is then cleared from the log.
+// Every action writes one line to `stand-in.jsonl`. A challenge, and a page it can't read or clear in
+// time, stops it through `failPage`.
+import { appendFile, chmod, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import {
-  classifyUrl,
-  clickControl,
-  failPage,
-  handleUrl,
-  isSignedInAdminPath,
-  requestSignInLink,
-  requireAdmin,
-  stepGithubPage,
-  tailUrlLog,
-} from './browser.mjs';
-import { LIVE_ORIGIN } from './grade.mjs';
-import { findSignInMessage } from './mail.mjs';
+import { classifyUrl, clearLoggedQuery, createRepository, failPage, handleUrl, readOpenedAddress, stepGithubPage, tailUrlLog } from './browser.mjs';
 import { authoritativeAddress } from './resolve.mjs';
 import { makeSession } from './gate.mjs';
 
-/**
- * @typedef {object} TabPage
- * @property {string} kind the name written to `stand-in.jsonl`
- * @property {RegExp} heading the page's heading
- * @property {{ role: 'button' | 'link', name: RegExp } | null} control the next-step control, or null
- *  when the page has none and the tab moves on by itself
- */
+/** @param {number} ms @returns {Promise<void>} */
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * The pages the setup tab shows, keyed by page kind. `Redirect` is `null`: it is a 302 the browser
- * follows, never a page.
- * @type {Record<string, TabPage | null>}
- */
-export const TAB_PAGES = {
-  Redirect: null,
-  Wait: { kind: 'wait', heading: /^setup in progress$/i, control: null },
-  Consent: { kind: 'consent', heading: /^approve setup on cloudflare$/i, control: { role: 'link', name: /^continue to cloudflare$/i } },
-  Manifest: { kind: 'manifest', heading: /^continue to github$/i, control: { role: 'button', name: /^continue to github$/i } },
-  ScopeError: { kind: 'scope-error', heading: /^turn on api tokens write$/i, control: { role: 'link', name: /^try again$/i } },
-  Done: { kind: 'done', heading: /^approvals complete$/i, control: null },
-};
-
-/** Pages that wait on the CLI by design, so no clock runs against them. */
-const WAITING = new Set(['wait', 'done']);
-
-/**
- * Whether the site answers over HTTPS with a 200 on its home page, the check setup's own HTTPS wait
- * makes. Setup sends the sign-in mail only after that, so the mail is not looked for sooner.
- * @param {string} origin the site's origin
- * @returns {Promise<boolean>}
- */
-async function siteAnswersOverHttps(origin) {
-  try {
-    const response = await fetch(`${origin}/`, { signal: AbortSignal.timeout(5000), redirect: 'manual' });
-    return response.status === 200;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Whether the setup tab's loopback server has gone: a connection to its origin is refused. The
- * agent lane's `--plan` serves the tab and its server goes with the plan, so a page that waits on
- * the CLI by design can wait on nothing.
+ * Whether the server behind setup's page has gone: a connection to its origin is refused.
  * @param {string} url the tab's address
  * @returns {Promise<boolean>}
  */
@@ -73,20 +23,11 @@ async function loopbackGone(url) {
   try {
     await fetch(new URL(url).origin, { signal: AbortSignal.timeout(2000) });
     return false;
-  } catch {
-    return true;
+  } catch (error) {
+    // A slow server is still there.
+    return /** @type {Error} */ (error).name !== 'TimeoutError';
   }
 }
-
-/**
- * @typedef {object} MailConfig
- * @property {string} login the gate mailbox
- * @property {string} password its password
- * @property {string} siteName the site's name; the sign-in subject is `Sign in to <name>`
- * @property {string} owner the address the sign-in link is requested for
- * @property {string} [sessionUrl] the JMAP session URL
- * @property {typeof fetch} [fetchImpl] the fetch the mailbox read uses
- */
 
 /**
  * @typedef {object} FollowOptions
@@ -94,57 +35,61 @@ async function loopbackGone(url) {
  * @property {string} evidenceDir where a failure's screenshot and controls file go
  * @property {(line: string) => void} log one line per event, never a value
  * @property {(kind: string, action: string) => Promise<void> | void} record writes one `stand-in.jsonl` line
- * @property {MailConfig} mail the mailbox the sign-in link arrives in
+ * @property {Set<string>} [created] the repositories made so far, shared by every tab of a run
  * @property {(ms: number) => Promise<void>} [sleep] the wait
  * @property {() => number} [now] the clock, epoch milliseconds
  * @property {number} [readPauseMs] the pause before a click, as a person reading (3000)
  * @property {number} [pageMs] how long one page may go unread or uncleared (2 minutes)
  * @property {number} [pollMs] the gap between looks at the page (250)
  * @property {number} [pauseMs] the pause after a page moves on, passed to the page helpers (500)
- * @property {typeof findSignInMessage} [findMail] the mailbox read
- * @property {(page: import('playwright').Page, origin: string, email: string) => Promise<number>} [requestLink] asks the site
- *  for a sign-in link and returns the request time
- * @property {(url: string) => Promise<unknown>} [openLink] opens a sign-in link and confirms the admin lands
- * @property {string} [signInOrigin] the site's origin. When the setup tab ends before the owner signs in, the
- *  stand-in signs in from the sign-in mail; without it the tab is followed to its end and a dead tab fails
- * @property {(host: string) => Promise<boolean>} [addressReady] whether the zone's nameserver answers for the host
- * @property {(url: string) => Promise<boolean>} [tabGone] whether the tab's loopback server has gone
- * @property {number} [idleMs] how long the tab must stay gone before the stand-in leaves it (20 seconds)
- * @property {number} [siteWaitMs] how long the address may take to answer (20 minutes)
- * @property {(origin: string) => Promise<boolean>} [siteAnswers] whether the site answers over HTTPS
- * @property {number} [mailWaitMs] how long to look for the sign-in mail once the site answers, before asking for a new link (3 minutes)
+ * @property {number} [selectMs] how long GitHub's install page may take to show one repository selected
+ * @property {(url: string) => Promise<boolean>} [tabGone] whether the server behind setup's page has gone
  */
 
 /** @param {import('playwright').Locator} locator */
 const visible = (locator) => locator.first().isVisible().catch(() => false);
 
-/**
- * A tab page's heading as the stand-in compares it: whitespace collapsed, and any leading glyph
- * dropped, since a heading can lead with a glyph in its own span (the done page's check mark) that
- * `innerText` keeps.
- * @param {string} text the heading's text
- * @returns {string}
- */
-export const tabHeading = (text) => text.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+/** @param {import('playwright').Page} page */
+const repositoryLink = (page) => page.getByRole('link', { name: 'Create the repository', exact: true });
+/** @param {import('playwright').Page} page */
+const appButton = (page) => page.getByRole('button', { name: 'Create the GitHub App', exact: true });
+/** @param {import('playwright').Page} page */
+const installLink = (page) => page.getByRole('link', { name: 'Install the app', exact: true });
 
 /**
- * What a tab page is, by its heading.
+ * What setup's page asks for, by its heading, its controls, and its closing sentence.
  * @param {import('playwright').Page} page
- * @returns {Promise<TabPage | null>} the page, or null when the heading is not one the tab shows
+ * @returns {Promise<'app' | 'install' | 'installed' | 'refused' | 'unknown'>}
  */
-async function readTabPage(page) {
-  const heading = tabHeading(await page.locator('h1').first().innerText({ timeout: 1000 }).catch(() => ''));
-  return Object.values(TAB_PAGES).find((entry) => entry && entry.heading.test(heading)) ?? null;
+async function readSetupPage(page) {
+  const heading = await page.locator('h1').first().innerText({ timeout: 1000 }).catch(() => '');
+  if (!/^\s*set up github for /i.test(heading)) return 'unknown';
+  if (await visible(appButton(page))) return 'app';
+  if (await visible(installLink(page))) return 'install';
+  const text = await page.locator('main').first().innerText({ timeout: 1000 }).catch(() => '');
+  if (/github is set up/i.test(text)) return 'installed';
+  if (/didn.t come from the setup|to see what happened/i.test(text)) return 'refused';
+  return 'unknown';
 }
 
 /**
- * Follow the setup tab until the owner is signed in to the admin. Pages on the provider's site are
- * stepped through `stepGithubPage`; the tab's own pages by their control, after the reading pause;
- * the site's confirm page by its sign-in button; and the site's login page by the mailbox.
+ * The repository setup's page names. The page that only says to create it first names none.
+ * @param {import('playwright').Page} page
+ * @returns {Promise<string | null>}
+ */
+async function readRepository(page) {
+  const names = await page.locator('main strong').allInnerTexts().catch(() => /** @type {string[]} */ ([]));
+  return names.map((name) => name.trim()).find((name) => /^[\w.-]+$/.test(name)) ?? null;
+}
+
+/**
+ * Follow setup's page through GitHub's three steps: create the repository in its new tab, create the
+ * app, and install it on that repository alone. A page setup shows again is followed again.
  * @param {import('playwright').Page} page the tab
  * @param {FollowOptions} options
- * @returns {Promise<void>} when the admin shows the owner signed in
- * @throws when a page is not read or cleared in `pageMs` (through `failPage`)
+ * @returns {Promise<void>} when setup says GitHub is set up, or its server has gone
+ * @throws through `failPage` on a challenge, on an install that would reach more than the one
+ *  repository, and on a page that is not read or cleared in `pageMs`
  */
 export async function followTab(page, options) {
   const {
@@ -152,146 +97,121 @@ export async function followTab(page, options) {
     evidenceDir,
     log,
     record,
-    mail,
-    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    created = new Set(),
+    sleep = wait,
     now = Date.now,
     readPauseMs = 3000,
     pageMs = 120_000,
     pollMs = 250,
     pauseMs = 500,
-    findMail = findSignInMessage,
-    requestLink = (tab, origin, email) => requestSignInLink(tab.context(), { origin, email, pauseMs }),
-    openLink,
-    signInOrigin,
-    addressReady = async (/** @type {string} */ host) => typeof (await authoritativeAddress(host)) === 'string',
+    selectMs,
     tabGone = loopbackGone,
-    siteAnswers = siteAnswersOverHttps,
-    idleMs = 20_000,
-    siteWaitMs = 20 * 60_000,
-    mailWaitMs = 3 * 60_000,
   } = options;
-  const startedAt = now();
-  /** @type {number | null} */
-  let goneSince = null;
-  let recovered = false;
   const stamp = (/** @type {string} */ kind) => ({ leg: 'stand-in', dir: evidenceDir, log, kind });
+  const step = { creds, evidence: stamp('github'), pauseMs, selectMs };
+  /** @type {string | null} */
+  let repository = null;
   let key = '';
   let since = now();
-  let clicked = '';
+  let clicked = false;
   for (;;) {
     const url = page.url();
-    const { host, pathname } = new URL(url);
-    // A sign-in or auth page is never shot, whatever the address carries.
-    const onSignInPage = pathname.startsWith('/admin/login') || pathname.startsWith('/admin/auth');
-    /** @type {string} */
-    let kind = 'unknown';
-    /** @type {TabPage | null} */
-    let tab = null;
-    if (host === 'github.com') kind = 'github';
-    else if (isSignedInAdminPath(pathname)) kind = 'admin';
-    else if (pathname === '/admin/auth/confirm') kind = 'confirm';
-    else if (pathname === '/admin/login') kind = 'login';
-    else if (new URL(url).hostname === '127.0.0.1') {
-      tab = await readTabPage(page);
-      kind = tab?.kind ?? 'unknown';
-    }
-    const here = `${kind}@${host}${pathname}`;
+    const { hostname, host, pathname } = new URL(url);
+    // Setup's server stops once it has accepted the install, so the way back can end on the browser's error page.
+    if (url.startsWith('chrome-error:')) return;
+    const onSetupPage = hostname === '127.0.0.1';
+    const asks = onSetupPage ? await readSetupPage(page) : 'unknown';
+    const kind = hostname === 'github.com' ? 'github' : onSetupPage && asks !== 'unknown' ? 'setup' : 'unknown';
+    const here = `${asks}@${host}${pathname}`;
     if (here !== key) {
       key = here;
       since = now();
+      clicked = false;
     }
 
-    // The tab ended before the owner signed in. In the agent lane `--plan` opens the tab and its
-    // server goes with the plan, and `--apply` opens none, so the owner signs in the way a person does:
-    // from the mail setup sent. The stand-in waits for the site's address to answer from its zone's
-    // nameservers, opens that mail's link, and asks for a new link only when no mail has come.
-    if (signInOrigin && !recovered) {
-      const hostname = new URL(url).hostname;
-      const gone = url.startsWith('chrome-error:') || (hostname === '127.0.0.1' && (kind === 'unknown' || WAITING.has(kind)) && (await tabGone(url)));
-      goneSince = gone ? (goneSince ?? now()) : null;
-      if (goneSince !== null && now() - goneSince >= idleMs) {
-        recovered = true;
-        const siteHost = new URL(signInOrigin).hostname;
-        const until = now() + siteWaitMs;
-        while (!(await addressReady(siteHost))) {
-          if (now() > until) await failPage(page, stamp('signin'), `the site's address ${siteHost} never answered from its zone's nameservers in ${Math.round(siteWaitMs / 60_000)} minutes`);
-          await sleep(5000);
-        }
-        // The record exists before the site answers, and setup sends the mail after the HTTPS wait.
-        while (!(await siteAnswers(signInOrigin))) {
-          if (now() > until) await failPage(page, stamp('signin'), `the site at ${siteHost} never answered over HTTPS in ${Math.round(siteWaitMs / 60_000)} minutes`);
-          await sleep(5000);
-        }
-        const found = await findMail({ ...mail, sinceMs: startedAt, expectedOrigin: signInOrigin, budgetMs: mailWaitMs, sleep, now });
-        if (found.found) {
-          await record('login', 'read sign-in mail');
-          await (openLink ?? ((link) => handleUrl(link, { github: page.context(), admin: () => page.context(), creds, leg: 'stand-in', evidenceDir, log, page: { pauseMs } })))(found.url);
-          await record('login', 'open sign-in link');
-          // The link signed in on another page of this context, so the tab loads the admin itself.
-          await page.goto(`${signInOrigin}/admin`, { waitUntil: 'load' });
-          await requireAdmin(page, stamp('signin'), pageMs);
-          await record('admin', 'signed-in');
-          return;
-        }
-        await page.goto(`${signInOrigin}/admin/login`, { waitUntil: 'load' });
-        continue;
-      }
-    }
-
-    if (kind === 'admin') {
-      await requireAdmin(page, stamp('signin'), 1000);
-      await record('admin', 'signed-in');
-      return;
-    }
-    if (kind === 'confirm') {
-      if (clicked !== here) {
-        clicked = here;
-        if (!(await clickControl(page, /^(sign in|confirm sign-in)$/i, creds, { pauseMs, controlWaitMs: pageMs }))) {
-          await failPage(page, stamp('signin'), 'the sign-in page lacks its control');
-        }
-        await record('confirm', 'click sign in');
-      }
-    } else if (kind === 'login') {
-      if (clicked !== here) {
-        clicked = here;
-        const origin = new URL(url).origin;
-        const requestedAt = await requestLink(page, origin, mail.owner);
-        const found = await findMail({ ...mail, sinceMs: requestedAt, expectedOrigin: origin, sleep, now });
-        if (!found.found) await failPage(page, stamp('signin'), `no sign-in message: ${found.reason}`);
-        await record('login', 'read sign-in mail');
-        await (openLink ?? ((link) => handleUrl(link, { github: page.context(), admin: () => page.context(), creds, leg: 'stand-in', evidenceDir, log, page: { pauseMs } })))(
-          /** @type {{ url: string }} */ (found).url,
-        );
-        await record('login', 'open sign-in link');
-        // The link signed in on another page of this context, so the tab loads the admin itself.
-        await page.goto(`${origin}/admin`, { waitUntil: 'load' });
-        await requireAdmin(page, stamp('signin'), pageMs);
-        await record('admin', 'signed-in');
-        return;
-      }
-    } else if (kind === 'github') {
-      const action = await stepGithubPage(page, creds, pauseMs);
+    if (kind === 'github') {
+      const action = await stepGithubPage(page, { ...step, repository });
       if (action) {
         await record('github', action);
         since = now();
         continue;
       }
-    } else if (tab?.control && clicked !== here) {
-      const control = page.getByRole(tab.control.role, { name: tab.control.name });
-      if (await visible(control)) {
+    } else if (asks === 'installed') {
+      await record('setup', 'installed');
+      return;
+    } else if (asks === 'refused') {
+      await failPage(page, stamp('setup'), 'setup stopped at the GitHub step');
+    } else if (kind === 'setup' && !clicked) {
+      clicked = true;
+      const named = await readRepository(page);
+      repository = named ?? repository;
+      if (!repository) await failPage(page, stamp('setup'), "setup's page names no repository");
+      const name = /** @type {string} */ (repository);
+      await sleep(readPauseMs);
+      // A page that names no repository says GitHub has none yet, whatever was made before.
+      if ((!named || !created.has(name)) && (await visible(repositoryLink(page)))) {
+        await createRepository(page, repositoryLink(page), { ...step, repository: name, readPauseMs, pageMs });
+        created.add(name);
+        await record('github', 'create-repository');
         await sleep(readPauseMs);
-        clicked = here;
-        await control.first().click();
-        await page.waitForLoadState('load').catch(() => {});
-        await record(tab.kind, `click ${tab.control.role}`);
-        continue;
       }
+      await (asks === 'app' ? appButton(page) : installLink(page)).first().click();
+      await page.waitForLoadState('load').catch(() => {});
+      await record('setup', asks === 'app' ? 'click create the app' : 'click install the app');
+      since = now();
+      continue;
     }
+    if (onSetupPage && (await tabGone(url))) return;
 
-    if (!WAITING.has(kind) && now() - since > pageMs) {
-      await failPage(page, stamp(onSignInPage ? 'signin' : kind), kind === 'unknown' ? undefined : `the ${kind} page did not clear in ${Math.round(pageMs / 1000)} seconds`);
+    if (now() - since > pageMs) {
+      await failPage(page, stamp(kind), kind === 'unknown' ? undefined : `the ${kind} page did not clear in ${Math.round(pageMs / 1000)} seconds`);
     }
     await sleep(pollMs);
+  }
+}
+
+/**
+ * @typedef {object} SignInOptions
+ * @property {(link: string) => Promise<unknown>} open opens the link and confirms the admin lands
+ * @property {(host: string) => Promise<string | null | undefined>} [lookup] the address the zone's own nameservers give
+ * @property {(ms: number) => Promise<void>} [sleep] the wait
+ * @property {() => number} [now] the clock, epoch milliseconds
+ * @property {number} [siteWaitMs] how long the browser may take to find the site's address (20 minutes)
+ * @property {number} [unaskedMs] how long the nameservers may stay out of reach (2 minutes)
+ */
+
+/**
+ * Open the sign-in link, waiting while the browser can't find the site's address. The link has not
+ * reached the site until the address is found, so a second try doesn't spend it.
+ * @param {string} link
+ * @param {SignInOptions} options
+ * @returns {Promise<void>}
+ * @throws when the address isn't found in time, naming a blocked port 53, a zone with no address, or
+ *  a resolver that holds an old answer
+ */
+export async function openSignInLink(link, options) {
+  const { open, lookup = authoritativeAddress, sleep = wait, now = Date.now, siteWaitMs = 20 * 60_000, unaskedMs = 2 * 60_000 } = options;
+  const { hostname } = new URL(link);
+  const startedAt = now();
+  /** @type {number | null} */
+  let unaskedSince = null;
+  for (;;) {
+    try {
+      await open(link);
+      return;
+    } catch (error) {
+      if (!/ERR_NAME_(NOT_RESOLVED|RESOLUTION_FAILED)/.test(String(error))) throw error;
+    }
+    const address = await lookup(hostname);
+    unaskedSince = address === undefined ? (unaskedSince ?? now()) : null;
+    if (unaskedSince !== null && now() - unaskedSince >= unaskedMs) {
+      throw new Error(`the browser can't find ${hostname}, and no nameserver could be asked for it: port 53 looks blocked on this network`);
+    }
+    if (now() - startedAt >= siteWaitMs) {
+      const why = address ? `its zone answers ${address}, so a resolver here holds an old answer` : address === null ? 'its zone has no address for it' : 'no nameserver could be asked for it';
+      throw new Error(`the browser can't find ${hostname}: ${why}`);
+    }
+    await sleep(5000);
   }
 }
 
@@ -300,87 +220,110 @@ export async function followTab(page, options) {
  * @property {string} runDir the run directory, holding `urls.log`
  * @property {import('./browser.mjs').Launched} browser the machine account's browser
  * @property {import('./browser.mjs').Creds} creds the machine account
- * @property {MailConfig} mail the mailbox
  * @property {AbortSignal} [signal] ends the tail early
- * @property {string} [signInOrigin] the site's origin: when the setup tab ends first, the owner signs in from the sign-in mail
  * @property {(line: string) => void} [log] one line per event
+ * @property {Partial<FollowOptions> & { controlWaitMs?: number }} [follow] replaces how setup's page is followed;
+ *  `controlWaitMs` is how long the sign-in page may lack its button
+ * @property {Partial<SignInOptions>} [signIn] replaces how the sign-in link is opened
  */
 
 /**
- * Tail the run's URL log and handle each URL until the owner is signed in. A loopback URL is the
- * setup tab and is followed; any other URL goes through `handleUrl`.
+ * Tail the run's URL log and handle each line until the owner is signed in. Setup's page is followed,
+ * the sign-in link is opened once, and any other address goes through `handleUrl`.
  * @param {StandInOptions} options
  * @returns {Promise<void>} when the admin shows the owner signed in
  */
-export async function runStandIn({ runDir, browser, creds, mail, signal, signInOrigin, log = console.log }) {
+export async function runStandIn({ runDir, browser, creds, signal, log = console.log, follow = {}, signIn = {} }) {
   await mkdir(runDir, { recursive: true, mode: 0o700 });
   const out = path.join(runDir, 'stand-in.jsonl');
+  const urls = path.join(runDir, 'urls.log');
+  // The room may run as another user, which can only append here. The stand-in owns the log, so it can clear a link in it.
+  await appendFile(urls, '');
+  await chmod(urls, 0o622);
   /** @param {string} kind @param {string} action */
   const record = (kind, action) => appendFile(out, `${JSON.stringify({ kind, action, at: new Date().toISOString() })}\n`, { mode: 0o600 });
+  const created = new Set();
   let finish = () => {};
   /** @type {Promise<void>} */
-  const signedIn = new Promise((resolve) => (finish = resolve));
+  const ended = new Promise((resolve) => (finish = resolve));
   /** @type {unknown} */
   let failure = null;
-  const tail = tailUrlLog(path.join(runDir, 'urls.log'), async (url) => {
-    if (failure) return;
+  let signedIn = false;
+  const open = (/** @type {string} */ link) =>
+    handleUrl(link, { github: browser.github, admin: () => browser.github, creds, leg: 'stand-in', evidenceDir: runDir, log, page: { pauseMs: follow.pauseMs, controlWaitMs: follow.controlWaitMs } });
+  const tail = tailUrlLog(urls, async (line) => {
+    if (failure || signedIn) return;
     try {
+      const url = await readOpenedAddress(line);
+      if (url === null) {
+        log('setup took back a page before it was opened');
+        return;
+      }
       const kind = classifyUrl(url);
       if (kind === 'manifest') {
         const page = await browser.github.newPage();
         await page.goto(url, { waitUntil: 'load' });
-        await followTab(page, { creds, evidenceDir: runDir, log, record, mail, signInOrigin });
+        await followTab(page, { creds, evidenceDir: runDir, log, record, created, ...follow });
         await page.close().catch(() => {});
+        return;
+      }
+      if (kind === 'signin') {
+        try {
+          await openSignInLink(url, { open, ...signIn });
+        } finally {
+          await clearLoggedQuery(urls, line);
+        }
+        signedIn = true;
+        await record('admin', 'signed-in');
         finish();
         return;
       }
-      await handleUrl(url, { github: browser.github, admin: () => browser.github, creds, leg: 'stand-in', evidenceDir: runDir, log });
+      await open(url);
       await record(kind, 'handled');
-      if (kind === 'signin') finish();
     } catch (error) {
       failure = error;
       finish();
     }
   });
   signal?.addEventListener('abort', finish);
-  await signedIn;
+  await ended;
   await tail.stop();
   if (failure) throw failure;
 }
 
 /**
+ * A message with every address's query cut. Playwright quotes the whole address in a navigation error,
+ * and a sign-in link's query is its token.
+ * @param {unknown} error
+ * @returns {string}
+ */
+const cutQueries = (error) => (error instanceof Error ? error.message : String(error)).replace(/(https?:\/\/[^\s?"]+)\?[^\s"]*/g, '$1?[query removed]');
+
+/**
  * The `stand-in.jsonl` line for a stand-in that stopped. It carries the error's first line, since the
- * stand-in's terminal goes with its tmux session (run 2611140447 lost its reason that way). A
- * Playwright navigation error quotes the whole address, and a sign-in link's carries its token, so
- * every query string is cut.
+ * stand-in's terminal goes with its tmux session.
  * @param {unknown} error what the stand-in threw
  * @param {Date} at when it stopped
  * @returns {string} one JSON line, without the newline
  */
 export function failureLine(error, at) {
-  const message = error instanceof Error ? error.message : String(error);
-  const reason = message.split('\n')[0].replace(/(https?:\/\/[^\s?"]+)\?[^\s"]*/g, '$1?[query removed]').slice(0, 400);
-  return JSON.stringify({ kind: 'stand-in', action: 'failed', reason, at: at.toISOString() });
+  return JSON.stringify({ kind: 'stand-in', action: 'failed', reason: cutQueries(error).split('\n')[0].slice(0, 400), at: at.toISOString() });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const runDir = process.argv[2];
-  const env = process.env;
-  if (!runDir || !env.GATE_SITE_NAME || !env.STALWART_PASSWORD_CAIRN_GATE) {
-    console.error('Usage: GATE_SITE_NAME=<name> stand-in.mjs <run dir> (start it through run-gate.sh, which holds the mailbox password)');
+  if (!runDir || runDir.startsWith('--')) {
+    console.error('Usage: stand-in.mjs <run dir> [--headed] (run-gate.sh starts it)');
     process.exitCode = 2;
   } else {
-    const session = makeSession(env, { headed: process.argv.includes('--headed') });
-    const owner = env.GATE_OWNER_EMAIL || 'cairn-gate@probe.907.life';
+    const session = makeSession(process.env, { headed: process.argv.includes('--headed') });
     try {
       const browser = await session.getBrowser();
-      await runStandIn({ runDir, browser, creds: session.creds, signInOrigin: LIVE_ORIGIN, mail: { login: owner, password: env.STALWART_PASSWORD_CAIRN_GATE, siteName: env.GATE_SITE_NAME, owner } });
+      await runStandIn({ runDir, browser, creds: session.creds });
     } catch (error) {
-      console.error(`stand-in failed: ${error instanceof Error ? error.message : String(error)}`);
-      // A line in stand-in.jsonl too, so whoever watches that file sees the stand-in stop. Round four's
-      // stand-in failed on a GitHub page and the run waited twelve minutes before anyone knew.
-      const line = failureLine(error, new Date());
-      await appendFile(path.join(runDir, 'stand-in.jsonl'), `${line}\n`, { mode: 0o600 }).catch(() => {});
+      console.error(`stand-in failed: ${cutQueries(error)}`);
+      // A line in stand-in.jsonl too, so whoever watches that file sees the stand-in stop.
+      await appendFile(path.join(runDir, 'stand-in.jsonl'), `${failureLine(error, new Date())}\n`, { mode: 0o600 }).catch(() => {});
       process.exitCode = 1;
     } finally {
       await session.close();

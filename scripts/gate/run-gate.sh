@@ -3,7 +3,7 @@
 #   bash scripts/gate/run-gate.sh --smoke
 #   bash scripts/gate/run-gate.sh sweep [--apply | --check-scopes] [--headed]
 #   bash scripts/gate/run-gate.sh probe | scripted
-#   bash scripts/gate/run-gate.sh naive
+#   bash scripts/gate/run-gate.sh naive [--headed] [--conductor-transcript <path>]
 #   bash scripts/gate/run-gate.sh grade <run dir> [--end stall|budget [--reason "<text>"]]
 #   bash scripts/gate/run-gate.sh shell <name> [cleanroom shell options]
 #
@@ -39,6 +39,8 @@ cleanroom_root="${CLEANROOM_ROOT:-/var/tmp/cleanroom}"
 # The names the harness reads. Values are carried by name and never printed. GATE_SITE_NAME and
 # GATE_OWNER_EMAIL, which the stand-in reads, are among the GATE_ names.
 cairn_bin=""
+# `--headed` when a naive run's stand-in opens a browser window.
+headed=""
 allowed=()
 while IFS= read -r name; do
   allowed+=("$name=${!name}")
@@ -286,7 +288,7 @@ start_run() {
     "$leg" "$run_id" "$site_name" "$commit" "$engine" "$tool" "${cairn_bin:+1}" >"$run_path/harness.json"
   # The scripted driver starts its own stand-in, so only a naive run gets one here.
   if [ "$leg" = naive ]; then
-    start_session "cleanroom-$run_id-stand-in" "$handoff_dir/$run_id-stand-in.env" node "$here/stand-in.mjs" "$run_path"
+    start_session "cleanroom-$run_id-stand-in" "$handoff_dir/$run_id-stand-in.env" node "$here/stand-in.mjs" "$run_path" ${headed:+"$headed"}
   fi
 }
 
@@ -311,8 +313,9 @@ case "${1:-}" in
     transcript=""
     while [ $# -gt 0 ]; do
       case "$1" in
+        --headed) headed=--headed; shift ;;
         --conductor-transcript) transcript="${2:-}"; shift 2 ;;
-        *) echo "Usage: run-gate.sh naive [--conductor-transcript <path>]" >&2; exit 2 ;;
+        *) echo "Usage: run-gate.sh naive [--headed] [--conductor-transcript <path>]" >&2; exit 2 ;;
       esac
     done
     refuse_unless_clear naive "$transcript"

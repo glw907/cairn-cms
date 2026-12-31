@@ -42,7 +42,7 @@ const PANES = {
   welcome: ['', '  SET UP A NEW SITE', STAGES, '', '  Setup has four stages:', '', '  1. Site          Name the site and choose its look.', '', '  Enter continue   Ctrl+C stop'].join('\n'),
   name: draw('DESCRIBE THE SITE', '  Site name', '', '  >', '', '  Next: kind of site, theme, AI crawlers', '', '  Enter continue   Esc back   Ctrl+C stop'),
   kind: draw('DESCRIBE THE SITE', '  Site name        Cairn gate', '', '  Kind of site', '', '  This sets your starter pages and theme choices.', '', '  > Blog           Dated posts, newest first.', '', KEYS),
-  theme: draw('DESCRIBE THE SITE', '  Site name        Cairn gate', '  Kind of site     Blog', '', '  Theme', '', '  See every theme at https://cairn.pub/themes', '', '  > Waymark                           Cairn gate', '    Survey', '', KEYS),
+  theme: draw('DESCRIBE THE SITE', '  Site name        Cairn gate', '  Kind of site     Blog', '', '  Theme', '', '  > Waymark                           Cairn gate', '    Survey', '', KEYS),
   crawlers: draw('DESCRIBE THE SITE', '  Site name        Cairn gate', '  Kind of site     Blog', '  Theme            Waymark', '', '  AI crawlers', '', '  Choose whether AI companies can use your content to train their models.', '', '  > Block AI training', '    Allow AI training', '', KEYS),
   described: draw('DESCRIBE THE SITE', '  Site name        Cairn gate', '  Kind of site     Blog', '  Theme            Waymark', '  AI crawlers      Block AI training'),
   domain: draw('CHOOSE A DOMAIN', '  Domain', '', '  These domains are active in Marlow.', '', '  > alpha.example.org', `    ${ZONE}`, '    zeta.example.net', '', '  Next: address', '', KEYS),

@@ -53,7 +53,7 @@ FAIL  Workers Logs has no sink: observability.enabled is not true in cloudflare.
 Workers Logs has no sink failed.
   Why: observability.enabled is not true in cloudflare.config.ts, so the structured log records go nowhere and a runtime failure leaves nothing to read.
   Fix: Set worker.observability.enabled to true in cloudflare.config.ts, then re-deploy.
-  Docs: https://cairn.pub/docs/admin/is-it-working#turn-on-observability
+  Docs: https://github.com/glw907/cairn-cms/blob/main/docs/admin/is-it-working.md#turn-on-observability
 
 5 passed, 1 failed, 0 skipped, 0 info, 0 unchecked
 ```
@@ -73,9 +73,9 @@ A site that `cairn new` built starts with Workers Logs switched on and the `EMAI
 | Site record does not match the Cloudflare config | Site record matches cloudflare.config.ts | [Validate the site record](#validate-the-site-record) |
 | Site config does not validate | Site config validates | [Validate the site config](#validate-the-site-config) |
 | Workers Logs has no sink | Workers Logs keeps the logs | [Turn on observability](#turn-on-observability) |
-| A framework dependency sits below the engine floor | Framework dependencies meet the engine floors | [Meet the dependency floors](#meet-the-dependency-floors) |
+| A framework dependency isn't in the supported range | Framework dependencies meet the engine floors | [Meet the dependency floors](#meet-the-dependency-floors) |
 | Trusted origins bypass SvelteKit's origin check | SvelteKit's origin check is on | [Keep SvelteKit's origin check on](#keep-sveltekits-origin-check-on) |
-| Site-wide Referrer-Policy: no-referrer | No site-wide no-referrer policy | [Scope a site-wide no-referrer policy](#scope-a-site-wide-no-referrer-policy) |
+| Site-wide no-referrer policy | No site-wide no-referrer policy | [Scope a site-wide no-referrer policy](#scope-a-site-wide-no-referrer-policy) |
 
 The site record check also covers three problems that have sections here: [a missing `EMAIL` or `AUTH_DB` binding](#deploy-the-worker-with-its-bindings), [a missing media bucket binding](#declare-the-media-bucket-binding), and [a missing or wrong `PUBLIC_ORIGIN`](#set-the-public-origin). The report prints each one under the site record title.
 

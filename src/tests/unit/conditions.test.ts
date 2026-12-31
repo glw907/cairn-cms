@@ -77,8 +77,8 @@ describe('condition registry', () => {
   it('resolves the dependency-floors condition (the lockfile floor gains teeth)', () => {
     const c = condition('config.dependency-floors-unmet');
     expect(c.severity).toBe('blocker');
-    expect(c.why).toMatch(/5\.56\.1/);
-    expect(c.remediation).toMatch(/reinstall/i);
+    expect(c.why).toMatch(/isn't installed, is older than .*, or is a different major version/);
+    expect(c.remediation).toMatch(/npm install --save-dev <package>@<range>/);
     expect(c.docsAnchor).toBe('is-it-working.md#meet-the-dependency-floors');
     expect(c.logEvent).toBeUndefined();
   });

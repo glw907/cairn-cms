@@ -5,7 +5,7 @@ import { fitInput, pickFitting, type Frame, type InputRoom, type Size } from './
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import { animateUntil, drawWork } from './motion.js';
-import { drawHeading, drawKeys, drawSetting, drawStage, LABEL_WIDTH, paintHelp, type StageName } from './rows.js';
+import { drawHeading, drawKeys, drawSetting, drawStage, LABEL_WIDTH, type StageName } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, MARGIN, type Row } from './text.js';
 
@@ -238,7 +238,7 @@ function drawAsked<Draft>(
   size: Size,
   look: Look,
 ): readonly Row[] {
-  const help = (question.help ?? []).map((line) => ({ lead: MARGIN, text: paintHelp(line, look) }));
+  const help = (question.help ?? []).map((line) => ({ lead: MARGIN, text: look.paint('help', line) }));
   const words = [...drawHeading(question.label, look), ...(help.length > 0 ? [...help, BLANK] : [])];
   const answered = steps.slice(0, place).map((step) => drawStep(step, look));
   const later = steps.slice(place + 1);

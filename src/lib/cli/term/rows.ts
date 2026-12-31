@@ -155,18 +155,11 @@ export function paintCommands(sentence: string, { paint }: Look): string {
   return sentence.replaceAll(/`([^`]+)`/g, (_, command: string) => paint('code', command.replaceAll(' ', NO_BREAK)));
 }
 
-/** Splits a sentence at its addresses. A period or a comma after an address isn't part of it. */
-function splitAddresses(sentence: string): { readonly text: string; readonly isAddress: boolean }[] {
-  return sentence
-    .split(/(https?:\/\/\S+?)(?=[.,]?(?:\s|$))/)
-    .map((text, index) => ({ text, isAddress: index % 2 === 1 }))
-    .filter(({ text }) => text !== '');
-}
-
 /** Splits a sentence so that each address gets a line of its own. The punctuation and the spaces beside it go with the break. */
 export function splitLines(sentence: string): { readonly text: string; readonly isAddress: boolean }[] {
-  return splitAddresses(sentence)
-    .map(({ text, isAddress }) => ({ text: isAddress ? text : text.replace(/^[.,]?\s*/, '').trimEnd(), isAddress }))
+  return sentence
+    .split(/(https?:\/\/\S+?)(?=[.,]?(?:\s|$))/)
+    .map((text, index) => (index % 2 === 1 ? { text, isAddress: true } : { text: text.replace(/^[.,]?\s*/, '').trimEnd(), isAddress: false }))
     .filter(({ text }) => text !== '');
 }
 
@@ -205,13 +198,6 @@ export function drawLeft(lines: readonly string[], look: Look): Row[] {
   if (lines.length === 0) return [];
   const drawn = lines.map((line) => drawBullet(paintSentence(line, look), look));
   return [BLANK, ...drawHeading('What Setup Left in Place', look), ...drawn];
-}
-
-/** Paints a line of help, with each address in it as a link. */
-export function paintHelp(line: string, { paint, link }: Look): string {
-  return splitAddresses(line)
-    .map(({ text, isAddress }) => (isAddress ? link(text) : paint('help', text)))
-    .join('');
 }
 
 /** Draws the keys that work on a screen, below a blank line. Each action starts with its key, such as `Enter continue`. */

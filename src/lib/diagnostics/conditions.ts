@@ -159,9 +159,9 @@ const REGISTRY: Record<string, CairnCondition> = {
   'config.dependency-floors-unmet': {
     id: 'config.dependency-floors-unmet',
     severity: 'blocker',
-    title: 'A framework dependency sits below the engine floor',
-    why: 'The lockfile resolves svelte or @sveltejs/kit below the range the engine declares as a peer. Consumer sites compile the shipped .svelte sources, so a below-floor compiler bites silently at build time; the svelte floor is ^5.56.10, the version cairn develops and tests against, and it sits above the 5.56.1 release that miscompiles parenthesized boolean groupings.',
-    remediation: "Raise the devDependency range in the site's package.json to the engine peer range and reinstall so the lockfile re-resolves, for example `npm install --save-dev svelte@^5.56.10`.",
+    title: "A framework dependency isn't in the supported range",
+    why: "A package cairn requires, such as svelte or @sveltejs/kit, isn't installed, is older than the lowest version cairn supports, or is a different major version. Sites compile cairn's shipped .svelte sources, so an older compiler can miscompile them with no error at build time.",
+    remediation: 'Install each package the failing line names, in the range it gives, with `npm install --save-dev <package>@<range>`.',
     docsAnchor: 'is-it-working.md#meet-the-dependency-floors',
   },
   'ai.posture-not-effective': {
@@ -219,7 +219,7 @@ const REGISTRY: Record<string, CairnCondition> = {
   'config.no-referrer-blanket': {
     id: 'config.no-referrer-blanket',
     severity: 'warning',
-    title: 'Site-wide Referrer-Policy: no-referrer',
+    title: 'Site-wide no-referrer policy',
     why: "A site-wide Referrer-Policy: no-referrer header strips the Origin from every same-origin top-level form POST under the Fetch spec, so it arrives as Origin: null. SvelteKit's origin check refuses a null Origin, so the site's forms 403 even though the visitor never left the site. cairn's admin documents pin a referrer policy with a header and a meta tag, so the admin keeps working unless a site meta placed after %sveltekit.head% overrides it; the trap is a site shipping no-referrer as its site-wide default.",
     remediation: "Serve strict-origin-when-cross-origin (or same-origin) as the site's default Referrer-Policy. Either one carries a real Origin on a same-origin POST, which SvelteKit's origin check needs.",
     docsAnchor: 'is-it-working.md#scope-a-site-wide-no-referrer-policy',
@@ -612,11 +612,11 @@ export function condition(id: string): CairnCondition {
 }
 
 /** Where the published admin docs live; a condition's `docsAnchor` is relative to it. */
-const ADMIN_DOCS = 'https://cairn.pub/docs/admin/';
+const ADMIN_DOCS = 'https://github.com/glw907/cairn-cms/blob/main/docs/admin/';
 
-/** The published page a condition's `docsAnchor` names, such as `.../is-it-working#<heading>`, or `undefined` with no anchor. */
+/** The published page a condition's `docsAnchor` names, such as `.../is-it-working.md#<heading>`, or `undefined` with no anchor. */
 export function conditionDocsUrl(entry: CairnCondition): string | undefined {
-  return entry.docsAnchor ? ADMIN_DOCS + entry.docsAnchor.replace(/\.md(?=#|$)/, '') : undefined;
+  return entry.docsAnchor ? ADMIN_DOCS + entry.docsAnchor : undefined;
 }
 
 /** Every registered condition, for the checklist generator and coverage tests. */

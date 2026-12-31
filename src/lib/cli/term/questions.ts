@@ -162,7 +162,6 @@ function createThemeQuestion(
 ): Question<number, ThemeChoice> {
   return createChoiceQuestion(look, {
     label: THEME,
-    help: ['See every theme at https://cairn.pub/themes'],
     choices: themes.map((theme) => ({ value: theme, label: theme.name, description: theme.description })),
     chosen,
     sampleFor: (theme) => ({ siteName, theme, chosen: {} }),

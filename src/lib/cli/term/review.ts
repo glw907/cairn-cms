@@ -7,7 +7,7 @@ import { fitInput, pickFitting, type Frame, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import { readLook, type Look } from './look.js';
 import { completeDraft, createTextQuestion, listSiteSteps, toAnswers, type SiteAnswers, type SiteDraft, type SiteSettings } from './questions.js';
-import { drawCount, drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH, UNMARKED_LEAD } from './rows.js';
+import { drawCount, drawKeys, drawPointer, drawStage, LABEL_WIDTH, POINTER_WIDTH, UNMARKED_LEAD } from './rows.js';
 import { createStep, type OpenQuestion, type Step } from './sequence.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, type Row } from './text.js';
@@ -300,7 +300,7 @@ function countRows(rows: readonly Row[], side: 'above' | 'below', look: Look): r
 function drawWords({ label, help = [], hasGap }: ReviewQuestion, look: Look, isTight: boolean): Row[] {
   return [
     { lead: drawPointer(look), text: look.paint('heading', label) },
-    ...help.map((line) => ({ lead: UNMARKED_LEAD, text: paintHelp(line, look) })),
+    ...help.map((line) => ({ lead: UNMARKED_LEAD, text: look.paint('help', line) })),
     ...(hasGap && !isTight ? [BLANK] : []),
   ];
 }

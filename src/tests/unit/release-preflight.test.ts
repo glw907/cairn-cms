@@ -71,6 +71,11 @@ describe('preflight', () => {
     expect(r.errors).toEqual([expect.stringContaining('@glw907/cairn-cms-dev already has 0.99.0')]);
   });
 
+  it('refuses a version already published on the launcher alone', () => {
+    const r = check(world({ published: { 'create-cairn-site': ['0.99.0'] } }));
+    expect(r.errors).toEqual([expect.stringContaining('create-cairn-site already has 0.99.0')]);
+  });
+
   it('refuses when npm view fails, instead of reading nothing as unpublished', () => {
     const run = (cmd: string, args: string[]) => {
       if (cmd === 'npm') return { status: 1, stdout: '' };

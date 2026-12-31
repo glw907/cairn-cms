@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // cairn-cms: the release status. It prints a JSON checklist of what a finished release holds and
 // exits non-zero until every item does: the tag on origin, the GitHub release and its prerelease
-// flag, the dist-tags for the stage, a provenance attestation on both packages, and the
+// flag, the dist-tags for the stage, a provenance attestation on every package, and the
 // CHANGELOG heading. A prerelease also needs a passing gate verdict, which runs through
 // `scripts/gate/verdict.mjs`; a stable runs no verdict.
 //
@@ -10,8 +10,8 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PACKAGES } from '../checks/check-stable-source.mjs';
 import { repoRoot } from '../repo-root.mjs';
+import { PACKAGES } from './packages.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const REGISTRY = 'https://registry.npmjs.org';
@@ -77,7 +77,7 @@ export async function status({ run, fetchFn, changelog }, version) {
 
   const versions = await Promise.all(PACKAGES.map((p) => getJson(fetchFn, `${REGISTRY}/${p}/${version}`)));
   const unattested = PACKAGES.filter((_, i) => !versions[i]?.dist?.attestations?.provenance);
-  items.provenance = { ok: unattested.length === 0, detail: unattested.length ? `no provenance on ${unattested.join(', ')}` : 'provenance on both' };
+  items.provenance = { ok: unattested.length === 0, detail: unattested.length ? `no provenance on ${unattested.join(', ')}` : 'provenance on every package' };
 
   const heading = new RegExp(`^## ${version.replace(/[.+]/g, '\\$&')}$`, 'm');
   items.changelog = { ok: heading.test(changelog), detail: heading.test(changelog) ? `CHANGELOG has ## ${version}` : `CHANGELOG has no ## ${version} heading` };

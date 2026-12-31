@@ -3,13 +3,14 @@ name: Publish to npm
 # Token-free publishing via npm Trusted Publishing (OIDC). No NPM_TOKEN secret:
 # npm mints a short-lived credential from the GitHub OIDC token, and (for public
 # repos) attaches build provenance automatically. Configure the trusted publisher
-# once at npmjs.com → @glw907/cairn-cms → Settings → Trusted Publisher
+# once for each package (@glw907/cairn-cms, @glw907/cairn-cms-dev, create-cairn-site) at
+# npmjs.com → the package → Settings → Trusted Publisher
 # (repo: glw907/cairn-cms, workflow: publish.yml, environment: npm-publish).
 #
-# Release flow: bump "version" in the two manifests, then publish a GitHub Release. Only a
+# Release flow: bump "version" in the three manifests, then publish a GitHub Release. Only a
 # published release or a snapshot dispatch (below) publishes: `ci-green` waits for the tagged
 # commit's `test`, `theme-tests`, and `theme-catalog` (and, for a stable, `e2e`) check runs,
-# `build` packs two tarballs with no publish credential in reach, and each publish job uploads
+# `build` packs three tarballs with no publish credential in reach, and each publish job uploads
 # one tarball with `--ignore-scripts`, so no lifecycle script runs where the OIDC token is. A
 # candidate publishes to `gate`, which no tester's install command reads. A candidate that passed
 # the release gate moves to `next` through a dispatch on the candidate's tag ref:
@@ -18,7 +19,7 @@ name: Publish to npm
 
 # A dev snapshot is a test build made to prove something, such as a proving round. It is
 # published by a dispatch on `main` with `snapshot` set (for example 0.99.0-dev.3): no release,
-# no tag, no CHANGELOG heading. The build job stamps that version into both manifests in the
+# no tag, no CHANGELOG heading. The build job stamps that version into the three manifests in the
 # runner's checkout, and the snapshot goes to `gate` and nowhere else. An rc is cut only for a real release candidate (the cairn-releasing skill).
 # A snapshot waits for `test`, `theme-tests`, `theme-catalog`, and `e2e` on main's head.
 # The `npm-publish` environment must allow the `main` branch beside its tag policies.
@@ -111,7 +112,7 @@ jobs:
             sleep "$CI_GREEN_POLL"
           done
 
-  # Packs the two tarballs. It holds no id-token, so the install scripts it runs have no
+  # Packs the three tarballs. It holds no id-token, so the install scripts it runs have no
   # publish-capable credential in reach.
   build:
     needs: ci-green
@@ -138,17 +139,17 @@ jobs:
             echo "::error::a snapshot is <x.y.z>-dev.<n>, got '$SNAPSHOT'"
             exit 1
           fi
-          for m in package.json packages/cairn-cms-dev/package.json; do
+          for m in package.json packages/cairn-cms-dev/package.json packages/create-cairn-site/package.json; do
             v=$(node -p "require('./$m').version")
             if [ "${v%%-*}" != "${SNAPSHOT%%-*}" ]; then
               echo "::error::$m is at $v, so a snapshot of it is ${v%%-*}-dev.<n>, not $SNAPSHOT"
               exit 1
             fi
           done
-      - name: The tag names the version in both manifests
+      - name: The tag names the version in every manifest
         if: github.event_name == 'release'
         run: |
-          for m in package.json packages/cairn-cms-dev/package.json; do
+          for m in package.json packages/cairn-cms-dev/package.json packages/create-cairn-site/package.json; do
             v=$(node -p "require('./$m').version")
             if [ "$GITHUB_REF_NAME" != "v$v" ]; then
               echo "::error::$m is at $v but the release tag is $GITHUB_REF_NAME"
@@ -169,18 +170,20 @@ jobs:
       # Validate the published package shape before releasing.
       - run: npm run check:package
       # The stamp lives in this runner's checkout only; nothing is committed.
-      - name: Stamp the snapshot into both manifests
+      - name: Stamp the snapshot into every manifest
         if: github.event_name == 'workflow_dispatch'
         env:
           SNAPSHOT: ${{ inputs.snapshot }}
         run: |
           npm pkg set "version=$SNAPSHOT"
           npm pkg set "version=$SNAPSHOT" --prefix packages/cairn-cms-dev
-      - name: Pack the two tarballs
+          npm pkg set "version=$SNAPSHOT" --prefix packages/create-cairn-site
+      - name: Pack the three tarballs
         run: |
           mkdir tarballs
           npm pack --ignore-scripts --silent --pack-destination tarballs
           (cd packages/cairn-cms-dev && npm pack --ignore-scripts --silent --pack-destination ../../tarballs)
+          (cd packages/create-cairn-site && npm pack --ignore-scripts --silent --pack-destination ../../tarballs)
           ls -l tarballs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -294,6 +297,47 @@ jobs:
           echo "publishing @glw907/cairn-cms-dev@$VERSION to the '$TAG' dist-tag"
           npm publish "$TGZ" --ignore-scripts --access public --tag "$TAG" --provenance
 
+  # The launcher behind `npm create cairn-site` installs @glw907/cairn-cms at its exact version, and
+  # the site it makes pins @glw907/cairn-cms-dev at that version too, so it publishes only once both
+  # are on the registry.
+  publish-create:
+    needs: [build, publish, publish-dev]
+    if: github.event_name == 'release' || inputs.snapshot != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tarballs
+          path: tarballs
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Same npm pin as the engine job above; see its WATCH comment.
+      - run: npm install -g npm@11.21.1
+      - name: Publish create-cairn-site to npm
+        env:
+          SNAPSHOT: ${{ inputs.snapshot }}
+        run: |
+          VERSION="${SNAPSHOT:-${GITHUB_REF_NAME#v}}"
+          case "$VERSION" in
+            *-*) TAG=gate ;;
+            *)   TAG=latest ;;
+          esac
+          if npm view "create-cairn-site@$VERSION" version >/dev/null 2>&1; then
+            echo "create-cairn-site@$VERSION is already on the registry; skipping"
+            exit 0
+          fi
+          TGZ="$PWD/tarballs/create-cairn-site-$VERSION.tgz"
+          [ -f "$TGZ" ] || { echo "::error::no tarball at $TGZ"; exit 1; }
+          echo "publishing create-cairn-site@$VERSION to the '$TAG' dist-tag"
+          npm publish "$TGZ" --ignore-scripts --access public --tag "$TAG" --provenance
+
   # Reads the release gate's record for the candidate. It holds no id-token and installs nothing:
   # it checks out only the two gate scripts it runs. The version arrives through `env:`, so no
   # expression expands inside the shell text.
@@ -348,7 +392,7 @@ jobs:
         env:
           PROMOTE_VERSION: ${{ inputs.promote }}
         run: |
-          PKGS="@glw907/cairn-cms @glw907/cairn-cms-dev"
+          PKGS="@glw907/cairn-cms @glw907/cairn-cms-dev create-cairn-site"
           trap 'for p in $PKGS; do npm dist-tag ls "$p"; done' EXIT
           V="$PROMOTE_VERSION"
           if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$' <<< "$V"; then
@@ -365,3 +409,4 @@ jobs:
           for p in $PKGS; do echo "== $p"; npm dist-tag ls "$p"; done
           npm dist-tag add "@glw907/cairn-cms@$V" next
           npm dist-tag add "@glw907/cairn-cms-dev@$V" next
+          npm dist-tag add "create-cairn-site@$V" next

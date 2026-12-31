@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // cairn-cms: the release preflight. Before a cut it checks the tree is clean, HEAD is the tip of
 // origin's main as the remote reports it (a stale local `origin/main` cannot pass), the version is
-// unpublished on both packages, both installs are present, and `## Unreleased` holds something
+// unpublished on every package, both installs are present, and `## Unreleased` holds something
 // to release. A stable cut is the candidate's own tree, so `--stable` skips the empty-window check.
 //
 // Interface: `node scripts/release/preflight.mjs <version> [--stable]`. Exit 0 or 1; the last line
@@ -10,10 +10,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PACKAGES } from '../checks/check-stable-source.mjs';
 import { missingInstalls } from '../checks/close-prebuilt.mjs';
 import { unreleasedWindow } from '../checks/check-consumers-must.mjs';
 import { repoRoot } from '../repo-root.mjs';
+import { PACKAGES } from './packages.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 

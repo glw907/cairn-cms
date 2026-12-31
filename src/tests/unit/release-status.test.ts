@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { status } from '../../../scripts/release/status.mjs';
 
-const NAMES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev'];
+const NAMES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev', 'create-cairn-site'];
 
 interface World {
   tagOnOrigin: boolean;
@@ -72,6 +72,7 @@ describe('release status', () => {
     ['isPrerelease false on a prerelease', 'release', () => ({ isPrerelease: false })],
     ['next behind on one package', 'distTags', (w) => ({ tags: { ...w.tags, '@glw907/cairn-cms-dev': { next: '0.99.0-rc.3', latest: '0.98.0' } } })],
     ['no provenance on one package', 'provenance', (w) => ({ provenance: { ...w.provenance, '@glw907/cairn-cms-dev': false } })],
+    ['next behind on the launcher', 'distTags', (w) => ({ tags: { ...w.tags, 'create-cairn-site': { next: '0.99.0-rc.3', latest: '0.98.0' } } })],
     ['no CHANGELOG heading', 'changelog', () => ({ changelog: '# Changelog\n\n## 0.99.0-rc.3\n' })],
     ['verdict exit 1', 'verdict', () => ({ verdictStatus: 1 })]
   ];

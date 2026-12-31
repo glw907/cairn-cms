@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { verify, untar, diffTrees, judgeDiffs } from '../../../scripts/release/verify.mjs';
 
-const NAMES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev'];
+const NAMES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev', 'create-cairn-site'];
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/release-verify/${name}`, import.meta.url));
 const RC2_RC3 = JSON.parse(fixture('rc2-rc3.json').toString('utf8'));
 
@@ -31,6 +31,15 @@ describe('judgeDiffs on the captured rc.2 to rc.3 diffs', () => {
 
   it('passes the dev package, whose only change is the version', () => {
     expect(judgeDiffs('@glw907/cairn-cms-dev', RC2_RC3['@glw907/cairn-cms-dev']).errors).toEqual([]);
+  });
+});
+
+describe('judgeDiffs on the launcher', () => {
+  it('passes a version-only manifest change and fails a changed line of its script', () => {
+    const version = { removed: ['  "version": "0.99.0-rc.4",'], added: ['  "version": "0.99.0",'] };
+    expect(judgeDiffs('create-cairn-site', { 'package.json': version }).errors).toEqual([]);
+    const script = { removed: ['a();'], added: ['b();'] };
+    expect(judgeDiffs('create-cairn-site', { 'index.js': script }).errors.join('\n')).toContain('index.js');
   });
 });
 
@@ -133,7 +142,9 @@ describe('verify', () => {
         [`${reg}/@glw907/cairn-cms-dev/-/cairn-cms-dev-0.99.0-rc.2.tgz`]: rc2,
         [`${reg}/@glw907/cairn-cms-dev/-/cairn-cms-dev-0.99.0.tgz`]: rc3,
         [`${reg}/@glw907/cairn-cms/-/cairn-cms-0.99.0-rc.2.tgz`]: cut('0.99.0-rc.2'),
-        [`${reg}/@glw907/cairn-cms/-/cairn-cms-0.99.0.tgz`]: cut('0.99.0')
+        [`${reg}/@glw907/cairn-cms/-/cairn-cms-0.99.0.tgz`]: cut('0.99.0'),
+        [`${reg}/create-cairn-site/-/create-cairn-site-0.99.0-rc.2.tgz`]: cut('0.99.0-rc.2'),
+        [`${reg}/create-cairn-site/-/create-cairn-site-0.99.0.tgz`]: cut('0.99.0')
       }
     });
     const r = await verify(d, { version: root, from: '0.99.0-rc.2' });

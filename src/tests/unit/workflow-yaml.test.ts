@@ -239,8 +239,9 @@ describe('publish.yml gates a candidate before it reaches next', () => {
     steps?: PublishStep[];
   };
   const jobs = (loadWorkflow('publish.yml').jobs ?? {}) as Record<string, PublishJob>;
-  const publishJobs = ['publish', 'publish-dev'];
-  const PACKAGES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev'];
+  const publishJobs = ['publish', 'publish-dev', 'publish-create'];
+  const PACKAGES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev', 'create-cairn-site'];
+  const MANIFESTS = ['package.json', 'packages/cairn-cms-dev/package.json', 'packages/create-cairn-site/package.json'];
   const promoteScript = (jobs.promote?.steps ?? []).map((s) => s.run ?? '').find((run) => run.includes('dist-tag add')) ?? '';
 
   it('maps a prerelease to gate in each publish job and none to next', () => {
@@ -278,7 +279,7 @@ describe('publish.yml gates a candidate before it reaches next', () => {
     const early = (jobs['ci-green'].steps ?? [])[0];
     expect(early?.if).toBe("inputs.snapshot != ''");
     expect(early?.run).toContain('set snapshot or promote, not both');
-    const pack = (jobs.build.steps ?? []).find((s) => s.name === 'Pack the two tarballs');
+    const pack = (jobs.build.steps ?? []).find((s) => s.name === 'Pack the three tarballs');
     expect(pack?.run).toContain('npm pack --ignore-scripts');
     expect(pack?.run).not.toMatch(/template/);
   });
@@ -308,6 +309,22 @@ describe('publish.yml gates a candidate before it reaches next', () => {
       const publishes = (jobs[id].steps ?? []).map((s) => s.run ?? '').filter((run) => run.includes('npm publish'));
       expect(publishes.length, id).toBe(1);
       expect(publishes[0], id).toMatch(/npm publish "\$TGZ" --ignore-scripts /);
+    }
+  });
+
+  it('publishes the launcher as publish-dev does, once the engine and the dev backend are out', () => {
+    expect(jobs['publish-create'].needs).toEqual(['build', 'publish', 'publish-dev']);
+    const renamed = JSON.stringify(jobs['publish-dev'])
+      .replaceAll('glw907-cairn-cms-dev-', 'create-cairn-site-')
+      .replaceAll('@glw907/cairn-cms-dev', 'create-cairn-site');
+    expect({ ...jobs['publish-create'], needs: 'build' }).toEqual(JSON.parse(renamed));
+  });
+
+  it('stamps and packs every published package', () => {
+    const script = (needle: string) => (jobs.build.steps ?? []).find((s) => (s.run ?? '').includes(needle))?.run ?? '';
+    for (const dir of MANIFESTS.slice(1).map((path) => dirname(path))) {
+      expect(script('npm pkg set').split('\n')).toContain(`npm pkg set "version=$SNAPSHOT" --prefix ${dir}`);
+      expect(script('npm pack')).toContain(`(cd ${dir} && npm pack `);
     }
   });
 
@@ -352,7 +369,7 @@ describe('publish.yml gates a candidate before it reaches next', () => {
       .flatMap((job) => job.steps ?? [])
       .filter((s) => (s.run ?? '').startsWith('npm install -g npm@'));
     // One per job that publishes or promotes; build and verdict use the runner's npm.
-    expect(installs.length).toBe(3);
+    expect(installs.length).toBe(4);
     for (const step of installs) expect(step.run).toBe('npm install -g npm@11.21.1');
   });
 
@@ -452,10 +469,9 @@ describe('publish.yml gates a candidate before it reaches next', () => {
   describe('the build ref check under bash', () => {
     const script = (jobs.build?.steps ?? []).find((s) => (s.name ?? '').startsWith('The tag names'))?.run ?? '';
 
-    function run(ref: string, versions: [string, string]): { status: number | null; out: string } {
+    function run(ref: string, versions: string[]): { status: number | null; out: string } {
       const dir = mkdtempSync(resolve(tmpdir(), 'build-ref-'));
-      const paths = ['package.json', 'packages/cairn-cms-dev/package.json'];
-      paths.forEach((path, at) => {
+      MANIFESTS.forEach((path, at) => {
         mkdirSync(dirname(resolve(dir, path)), { recursive: true });
         writeFileSync(resolve(dir, path), JSON.stringify({ version: versions[at] }));
       });
@@ -467,13 +483,13 @@ describe('publish.yml gates a candidate before it reaches next', () => {
       return { status: result.status, out: `${result.stdout}${result.stderr}` };
     }
 
-    it('passes when the tag is v plus the version in both manifests', () => {
-      expect(run('v0.99.0-rc.3', ['0.99.0-rc.3', '0.99.0-rc.3']).status).toBe(0);
+    it('passes when the tag is v plus the version in every manifest', () => {
+      expect(run('v0.99.0-rc.3', MANIFESTS.map(() => '0.99.0-rc.3')).status).toBe(0);
     });
 
     it('fails when any one manifest disagrees with the tag', () => {
-      for (let at = 0; at < 2; at += 1) {
-        const versions: [string, string] = ['0.99.0-rc.3', '0.99.0-rc.3'];
+      for (let at = 0; at < MANIFESTS.length; at += 1) {
+        const versions = MANIFESTS.map(() => '0.99.0-rc.3');
         versions[at] = '0.0.0';
         const r = run('v0.99.0-rc.3', versions);
         expect(r.status, `manifest ${at}`).not.toBe(0);
@@ -581,12 +597,13 @@ describe('publish.yml gates a candidate before it reaches next', () => {
       expect(lsBefore).toEqual(PACKAGES.map((p) => `dist-tag ls ${p}`));
     });
 
-    it('moves both packages to next and touches no latest', () => {
+    it('moves every package to next, engine first, and touches no latest', () => {
       const r = run('0.99.0-rc.3');
       expect(r.status).toBe(0);
       expect(adds(r.calls)).toEqual([
         'dist-tag add @glw907/cairn-cms@0.99.0-rc.3 next',
-        'dist-tag add @glw907/cairn-cms-dev@0.99.0-rc.3 next'
+        'dist-tag add @glw907/cairn-cms-dev@0.99.0-rc.3 next',
+        'dist-tag add create-cairn-site@0.99.0-rc.3 next'
       ]);
     });
   });

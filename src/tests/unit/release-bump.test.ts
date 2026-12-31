@@ -7,12 +7,13 @@ import { bump } from '../../../scripts/release/bump.mjs';
 import { checkStableSource } from '../../../scripts/checks/check-stable-source.mjs';
 
 const FIXTURE = resolve(__dirname, 'fixtures/release-bump/rc3');
-const FIVE = [
+const WRITTEN = [
   'CHANGELOG.md',
   'MIGRATION-NOTES.md',
   'package-lock.json',
   'package.json',
-  'packages/cairn-cms-dev/package.json'
+  'packages/cairn-cms-dev/package.json',
+  'packages/create-cairn-site/package.json'
 ];
 
 const roots: string[] = [];
@@ -61,7 +62,7 @@ function runner(fake: Fake = {}) {
 const DATE = '2026-11-04';
 
 describe('bump', () => {
-  it('changes exactly the five files and runs nothing past the clean-tree check', () => {
+  it('changes exactly the six files and runs nothing past the clean-tree check', () => {
     const root = tree();
     const before = snapshot(root);
     const { run, calls } = runner();
@@ -70,8 +71,8 @@ describe('bump', () => {
     expect(result.next).toMatch(/^Next: /);
     const after = snapshot(root);
     const changed = Object.keys(after).filter((p) => after[p] !== before[p]).sort();
-    expect(changed).toEqual(FIVE);
-    expect([...result.changed].sort()).toEqual(FIVE);
+    expect(changed).toEqual(WRITTEN);
+    expect([...result.changed].sort()).toEqual(WRITTEN);
     expect(after['CHANGELOG.md']).toMatch(/^## 0\.99\.0-rc\.4\n\nReleased 2026-11-04\.\n\n<!-- release-size: minor -->/);
     expect(after['MIGRATION-NOTES.md']).toContain('## 0.99.0-rc.4');
     expect(after['MIGRATION-NOTES.md']).toContain('(./CHANGELOG.md#0990-rc4)');
@@ -98,6 +99,15 @@ describe('bump', () => {
     const result = bump(runner({ dirty: true }).run, { root, version: '0.99.0-rc.4', date: DATE });
     expect(result.ok).toBe(false);
     expect(result.errors.join('\n')).toContain('git restore');
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it('refuses a launcher manifest that is not at the current version, writing nothing', () => {
+    const root = tree();
+    writeFileSync(join(root, 'packages/create-cairn-site/package.json'), '{\n  "version": "0.98.0"\n}\n');
+    const before = snapshot(root);
+    const result = bump(runner().run, { root, version: '0.99.0-rc.4', date: DATE });
+    expect(result.errors.join('\n')).toContain('packages/create-cairn-site/package.json is not at 0.99.0-rc.3');
     expect(snapshot(root)).toEqual(before);
   });
 

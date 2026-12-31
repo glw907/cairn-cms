@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { waitForTag } from '../../../scripts/release/wait.mjs';
 
-const NAMES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev'];
+const NAMES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev', 'create-cairn-site'];
 
 /** A fetch serving each package's `gate` tag from a function of the poll round. */
 function registry(tagFor: (pkg: string, round: number) => string) {
@@ -39,7 +39,8 @@ describe('waitForTag', () => {
     expect(r.errors).toEqual(
       expect.arrayContaining([
         '@glw907/cairn-cms: gate holds 0.99.0-rc.4',
-        '@glw907/cairn-cms-dev: gate holds 0.99.0-rc.3'
+        '@glw907/cairn-cms-dev: gate holds 0.99.0-rc.3',
+        'create-cairn-site: gate holds 0.99.0-rc.4'
       ])
     );
     expect(r.next).toMatch(/^Next: /);

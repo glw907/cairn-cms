@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // cairn-cms: the dist-tag wait. After a publish it polls the registry, bypassing every cache, until
-// the tag holds the version on both packages, for up to ten minutes. A timeout names each
+// the tag holds the version on every package, for up to ten minutes. A timeout names each
 // package and what its tag holds, so a lagging package is visible rather than a bare failure.
 //
 // Interface: `node scripts/release/wait.mjs <version> <tag>`. Exit 0 or 1; the last line is
 // `Next:`.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PACKAGES } from '../checks/check-stable-source.mjs';
+import { PACKAGES } from './packages.mjs';
 
 const TIMEOUT_MS = 10 * 60 * 1000;
 const INTERVAL_MS = 15 * 1000;
@@ -39,7 +39,7 @@ export async function waitForTag(fetchFn, { version, tag, sleep, now, timeoutMs 
       })
     );
     if (held.every((v) => v === version)) {
-      return { ok: true, errors: [], next: `Next: ${tag} serves ${version} on both packages; run the smoke` };
+      return { ok: true, errors: [], next: `Next: ${tag} serves ${version} on every package; run the smoke` };
     }
     if (clock() - start >= timeoutMs) break;
     await pause(intervalMs);

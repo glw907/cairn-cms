@@ -188,10 +188,10 @@ Delete checks, in order:
 4. Inbound reference edges: 409 `Cannot delete <id>: N entries reference it.`, listing each
    referencing entry's concept, id, title, and permalink.
 
-When a blocking draft sits in a concept the access map closes to the editor, checks 2 and 4 return an
-empty `inboundLinks`. `error` then names the drafts the editor can open and the published blockers that
-have no closed draft. It counts the closed drafts: `Another editor has unpublished edits in N entries you
-can't open.`
+When a draft in a concept the access map closes to the editor blocks check 4, or blocks check 2 through an
+open branch, `inboundLinks` is empty. `error` then names the drafts the editor can open and the published
+blockers that have no closed draft. It counts the closed drafts: `Another editor has unpublished edits in N
+entries you can't open.`
 
 A rename refuses with 409 when the new id collides, the entry has unpublished edits, or another
 open branch holds an inbound reference (naming the blockers the editor can open, counting the rest). A fragment rename also refuses with

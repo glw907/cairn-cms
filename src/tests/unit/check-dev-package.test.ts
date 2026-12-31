@@ -24,18 +24,6 @@ describe('checkVersionMatch', () => {
   });
 });
 
-describe('the launcher manifest', () => {
-  const read = (path: string) =>
-    JSON.parse(readFileSync(resolve(__dirname, '../../..', path), 'utf8')) as Record<string, unknown>;
-  const path = 'packages/create-cairn-site/package.json';
-
-  it('carries the root version, since the launcher installs the engine at its own', () => {
-    expect(checkVersionMatch(read('package.json').version as string, read(path).version as string, path)).toEqual({
-      ok: true
-    });
-  });
-});
-
 describe('checkDistOnly', () => {
   const good = {
     exports: { '.': { types: './dist/index.d.ts', svelte: './dist/index.js', default: './dist/index.js' } },

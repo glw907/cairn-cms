@@ -95,7 +95,7 @@ function runKnip(cwd, workspaces) {
  * Check one project against its baseline, and with `prune` rewrite the baseline without its stale
  * entries. A prune never adds a finding, so a new one still fails.
  * @param {{ cwd: string, baselinePath: string, workspaces?: readonly string[], prune: boolean }} options
- *   The project root, the baseline's absolute path, the workspaces (the repo's three by default), and
+ *   The project root, the baseline's absolute path, the workspaces (`WORKSPACES` by default), and
  *   whether to prune.
  * @returns {string[]} The problems found; none is a pass.
  */

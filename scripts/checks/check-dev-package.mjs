@@ -22,7 +22,7 @@ import { exportLeaves } from './export-patterns.mjs';
 const TSCONFIG = 'packages/cairn-cms-dev/tsconfig.json';
 const ESLINT_PATH = 'packages/cairn-cms-dev/src';
 const MANIFEST = 'packages/cairn-cms-dev/package.json';
-const LAUNCHER_MANIFEST = 'packages/create-cairn-site/package.json';
+const PUBLISHED_MANIFESTS = [MANIFEST, 'packages/create-cairn-site/package.json'];
 const EXPECTED_REPOSITORY_URL = 'git+https://github.com/glw907/cairn-cms.git';
 
 /**
@@ -54,7 +54,7 @@ export function checkRepository(manifest, path) {
 function checkManifest() {
   console.log('== package manifests (the fields provenance validation reads) ==');
   let ok = true;
-  for (const path of [MANIFEST, LAUNCHER_MANIFEST]) {
+  for (const path of PUBLISHED_MANIFESTS) {
     const result = checkRepository(JSON.parse(readFileSync(resolve(ROOT, path), 'utf8')), path);
     if (!result.ok) {
       console.log(result.error);
@@ -129,7 +129,7 @@ function checkVersion() {
   console.log('== package versions (must match the root package.json) ==');
   const rootPkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
   let ok = true;
-  for (const path of [MANIFEST, LAUNCHER_MANIFEST]) {
+  for (const path of PUBLISHED_MANIFESTS) {
     const { version } = JSON.parse(readFileSync(resolve(ROOT, path), 'utf8'));
     const result = checkVersionMatch(rootPkg.version, version, path);
     if (!result.ok) {

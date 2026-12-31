@@ -5,13 +5,13 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { ENGINE } from './_site-copy.js';
 import { harnessRoot, npmPack, runCommand } from './_site-pack.js';
 import { startSiteRegistry, type SiteRegistry } from './_site-registry.js';
 
 const PACKAGE = resolve(__dirname, '../../../packages/create-cairn-site');
 const LAUNCHER = join(PACKAGE, 'index.js');
 const { version: OWN } = JSON.parse(readFileSync(join(PACKAGE, 'package.json'), 'utf8')) as { version: string };
-const ENGINE = '@glw907/cairn-cms';
 const NEWER = '99.0.0';
 const NEW_FOLDER_TIMEOUT = 60_000;
 
@@ -33,12 +33,14 @@ const folders: string[] = [];
 beforeAll(async () => {
   registry = await startSiteRegistry();
   work = mkdtempSync(join(harnessRoot(), 'cairn-launcher-packs-'));
-  for (const version of [OWN, NEWER]) {
-    const source = join(work, version);
-    writeEngine(source, version);
-    const tarball = await npmPack(source, work, join(work, 'npm-cache'));
-    await registry.serve({ tarball, manifest: { name: ENGINE, version } });
-  }
+  await Promise.all(
+    [OWN, NEWER].map(async (version) => {
+      const source = join(work, version);
+      writeEngine(source, version);
+      const tarball = await npmPack(source, work, join(work, 'npm-cache'));
+      await registry.serve({ tarball, manifest: { name: ENGINE, version } });
+    }),
+  );
   for (const tag of ['latest', 'next', 'gate']) registry.tag(ENGINE, tag, NEWER);
 }, NEW_FOLDER_TIMEOUT);
 

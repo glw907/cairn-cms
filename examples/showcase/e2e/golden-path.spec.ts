@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { applySecurityHeaders } from '../../../src/lib/sveltekit/admin-response.js';
 import { fillTitleWhenHydrated, openCreateDialog } from './editor-helpers.js';
 
 // The seeded post is 2026-06-hello in src/content/posts/.
@@ -132,17 +133,10 @@ test('the redesigned editor: hoisted title, toolbar bold, preview round-trip, st
   await expect(page.locator('.navbar .cairn-save-state')).toHaveText('Saved');
 });
 
-test('a link inside the preview frame never navigates the admin away from the edits', async ({
-  page,
-}) => {
-  // Open the seed entry directly. The list paginates at ten rows newest-first, and prior specs in
-  // the run accumulate enough newer entries to push the June seed off page one, so a page-one link
-  // click races the entry count. Navigating straight to the edit URL is order-independent.
-  await page.goto('/admin/posts/2026-06-hello');
-  await expect(page).toHaveURL(/\/admin\/posts\/2026-06-hello$/);
-
-  // Replace the body with prose carrying a root-relative link, the kind that would resolve
-  // against the admin origin inside the srcdoc frame.
+/** Replace the open entry's body with a root-relative link, show the preview, and return that link. */
+async function previewHomeLink(page: Page): Promise<Locator> {
+  // A root-relative link is the kind that would resolve against the admin origin inside the srcdoc
+  // frame.
   const editor = page.locator('.cm-content');
   await expect(editor).toBeVisible();
   await editor.click();
@@ -159,6 +153,19 @@ test('a link inside the preview frame never navigates the admin away from the ed
   const frame = page.frameLocator('#cairn-pane-preview iframe[title="Page preview"]');
   const link = frame.locator('a', { hasText: 'home page' });
   await expect(link).toBeVisible();
+  return link;
+}
+
+test('a link inside the preview frame never navigates the admin away from the edits', async ({
+  page,
+}) => {
+  // Open the seed entry directly. The list paginates at ten rows newest-first, and prior specs in
+  // the run accumulate enough newer entries to push the June seed off page one, so a page-one link
+  // click races the entry count. Navigating straight to the edit URL is order-independent.
+  await page.goto('/admin/posts/2026-06-hello');
+  await expect(page).toHaveURL(/\/admin\/posts\/2026-06-hello$/);
+
+  const link = await previewHomeLink(page);
 
   // The frame document's base tag turns the click into a popup, which the empty sandbox blocks:
   // the admin URL holds, and the frame still shows the preview (it did not navigate itself to
@@ -167,6 +174,39 @@ test('a link inside the preview frame never navigates the admin away from the ed
   await expect(page).toHaveURL(/\/admin\/posts\/2026-06-hello$/);
   await expect(link).toBeVisible();
   await expect(page.locator('.cairn-preview-frame')).toBeVisible();
+});
+
+test('a link inside the preview frame opens nothing under the admin policy', async ({ page }) => {
+  // The dev backend sends no Content-Security-Policy, so the one a deployed guard sends is added to
+  // the admin document here. The preview is a srcdoc frame, which inherits it.
+  const deployed = new Headers();
+  applySecurityHeaders(deployed);
+  const policy = deployed.get('content-security-policy') ?? '';
+  expect(policy).toContain("base-uri 'none'");
+  const path = '/admin/posts/2026-06-hello';
+  await page.route(`**${path}`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'content-security-policy': policy },
+    });
+  });
+  const response = await page.goto(path);
+  expect(response?.headers()['content-security-policy']).toBe(policy);
+
+  const link = await previewHomeLink(page);
+
+  // Chromium reports the blocked popup, which shows that the frame's `<base target>` still turned
+  // the click into one. Without it the click would navigate the frame.
+  const blocked = page.waitForEvent('console', {
+    predicate: (message) => message.text().includes('Blocked opening'),
+    timeout: 5000,
+  });
+  await link.click();
+  await blocked;
+  expect(page.context().pages()).toHaveLength(1);
+  await expect(page).toHaveURL(/\/admin\/posts\/2026-06-hello$/);
+  await expect(link).toBeVisible();
 });
 
 test('the publish workflow round-trips: create, save, New, publish, edit, Edited, discard', async ({

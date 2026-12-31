@@ -241,7 +241,9 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
     // production build (the dev branch replaces it entirely rather than running alongside it), so
     // there is no legitimate live-flag case for this handler to admit.
     if (!(await isBuilding()) && isDevBackendFlagSet(env[CAIRN_DEV_BACKEND_FLAG])) {
-      log.error('guard.refused', { reason: 'dev_backend_in_prod', path: pathname });
+      // A preview path carries its token, which no log record holds.
+      const logged = pathname.startsWith('/preview/') ? '/preview/*' : pathname;
+      log.error('guard.refused', { reason: 'dev_backend_in_prod', path: logged });
       return new Response(CAIRN_DEV_BACKEND_MESSAGE, { status: 503 });
     }
 

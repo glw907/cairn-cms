@@ -7,7 +7,7 @@ describe('admin-response helpers', () => {
     applySecurityHeaders(headers);
     expect(headers.get('X-Frame-Options')).toBe('DENY');
     expect(headers.get('X-Content-Type-Options')).toBe('nosniff');
-    expect(headers.get('Content-Security-Policy')).toBe("frame-ancestors 'none'");
+    expect(headers.get('Content-Security-Policy')).toBe("frame-ancestors 'none'; base-uri 'none'");
     expect(headers.get('Strict-Transport-Security')).toBe('max-age=63072000');
   });
 

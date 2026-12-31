@@ -4,7 +4,7 @@
 // nothing reaches disk and a restart drops every edit. The fixtures backend in fake-github.ts keeps
 // the seeded in-memory repo this mode replaces for a real site.
 import type { Backend, FileChange, RepoFile } from '@glw907/cairn-cms';
-import { branchMethods, guardCommit, logCommit, readAtCommit, type BranchState } from './branch-log.js';
+import { branchMethods, guardCommit, logCommit, readAtCommit, treeAt, type BranchState } from './branch-log.js';
 
 /** One branch's writes: a path to its new content, or to `null` for a delete or a rename's old path. */
 type Overlay = Map<string, string | null>;
@@ -67,9 +67,9 @@ export function createRepositoryBackend(root: string): Backend {
     ephemeral: true,
 
     async readFile(path, ref) {
-      const overlay = state.branches.get(ref);
+      const overlay = treeAt(state, ref);
       if (overlay) return overlay.has(path) ? (overlay.get(path) ?? null) : diskRead(path);
-      // `ref` may name a recorded commit sha rather than a live branch (a revert's target read).
+      // `ref` may name a past commit rather than a live branch (a revert's target read).
       return readAtCommit(state, path, ref);
     },
 

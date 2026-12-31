@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { GithubDouble } from './_github-double.js';
+import { injectAfterFirstRead } from './_inject-after-read.js';
+import { mainReadRefs, headlessBackend } from './_main-reads.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { parseManifest, formatManifest } from '../../lib/content/manifest.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, json, expectRedirect } from './_content-harness.js';
+import { routingRule } from '../helpers/routing.js';
+import type { NamedField } from '../../lib/content/types.js';
 import type { ValidationResult } from '../../lib/content/types.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 
@@ -176,5 +180,106 @@ describe('deleteAction with a pending branch', () => {
     expect(gh.branches.has('cairn/posts/2026-05-hi')).toBe(false);
     expect(gh.calls.some((c) => c.method === 'POST' && c.url.endsWith('/git/trees'))).toBe(false);
     expect(gh.read('main', MANIFEST_PATH)).toBe(empty);
+  });
+});
+
+describe('deleteAction when main moves under it', () => {
+  const ID = '2026-05-hi';
+  const ENTRY_PATH = `src/content/posts/${ID}.md`;
+  const MANIFEST_PATH = 'src/content/.cairn/index.json';
+  const row = (id: string) => ({ id, concept: 'posts', title: id, permalink: `/posts/${id}`, date: '2026-05-01', draft: false, links: [], mediaRefs: [] });
+  const RELOAD = 'This entry changed since you opened it. Reload and try again.';
+
+  function repo(): GithubDouble {
+    return new GithubDouble({
+      main: {
+        [ENTRY_PATH]: '---\ntitle: Hi\n---\nbody',
+        [MANIFEST_PATH]: formatManifest({ version: 1, entries: [row(ID)] }),
+      },
+    });
+  }
+
+  it('keeps a commit that lands after the first read, and refuses the delete (Revert proof)', async () => {
+    const gh = repo();
+    gh.install();
+    const published = formatManifest({ version: 1, entries: [row(ID), row('2026-05-other')] });
+    const fired = injectAfterFirstRead(MANIFEST_PATH, () => gh.commit('main', MANIFEST_PATH, published));
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const result = await routes.deleteAction(deleteEvent(ID)).catch((thrown: unknown) => thrown);
+    expect(fired()).toBe(true);
+    expect(gh.read('main', MANIFEST_PATH)).toBe(published);
+    expect(gh.read('main', ENTRY_PATH)).toContain('body');
+    expect(result).toMatchObject({ status: 409, data: { error: RELOAD, inboundLinks: [], id: ID } });
+  });
+
+  it('refuses a delete when the default branch has no head', async () => {
+    const gh = repo();
+    gh.install();
+    const headless = headlessBackend();
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const event = contentEvent({ url: `https://t.example/admin/posts/${ID}`, params: { concept: 'posts', id: ID }, method: 'POST', eventBackend: headless.backend });
+    const result = await routes.deleteAction(event).catch((thrown: unknown) => thrown);
+    expect(result).toMatchObject({ status: 409, data: { error: RELOAD, inboundLinks: [], id: ID } });
+    expect(headless.commits).toEqual([]);
+  });
+
+  it('reads main only at the head it commits on', async () => {
+    const gh = repo();
+    const head = gh.headSha('main');
+    gh.install();
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    await expectRedirect(() => routes.deleteAction(deleteEvent(ID)));
+    expect(mainReadRefs(gh)).toEqual([head]);
+  });
+});
+
+describe('deleteAction and drafts the editor cannot open', () => {
+  const ID = '2026-05-hi';
+  const ENTRY_PATH = `src/content/posts/${ID}.md`;
+  const DRAFT = `---\ntitle: Secret plan\npost: ${ID}\n---\nbody`;
+
+  function closedPages(): CairnRuntime {
+    const linking: NamedField[] = [
+      { type: 'text', name: 'title', label: 'Title' },
+      { type: 'reference', name: 'post', concept: 'posts', label: 'Post' },
+    ];
+    return baseRuntime({
+      concepts: [
+        postsConcept({ fields: linking }),
+        postsConcept({ id: 'pages', label: 'Pages', singular: 'Page', dir: 'src/content/pages', routing: routingRule(), permalink: '/:slug', fields: linking }),
+      ],
+      access: { pages: ['owner'] },
+    });
+  }
+
+  async function refuse(drafts: Record<string, Record<string, string>>) {
+    const gh = new GithubDouble({ main: { [ENTRY_PATH]: '---\ntitle: Hi\n---\nbody' }, ...drafts });
+    gh.install();
+    const routes = createContentRoutesInternal({ runtime: closedPages() });
+    return (await routes.deleteAction(deleteEvent(ID))) as unknown as { status: number; data: { error: string; inboundLinks: { id: string }[] } };
+  }
+
+  it('counts the drafts and names none of them', async () => {
+    const result = await refuse({
+      'cairn/pages/secret-plan': { 'src/content/pages/secret-plan.md': DRAFT },
+      'cairn/pages/other-plan': { 'src/content/pages/other-plan.md': DRAFT },
+    });
+    expect(result.status).toBe(409);
+    expect(result.data.error).toBe(
+      `Cannot delete ${ID}: 2 entries reference it. Another editor has unpublished edits in 2 entries you can't open.`,
+    );
+    expect(result.data.inboundLinks).toEqual([]);
+    expect(JSON.stringify(result.data)).not.toMatch(/secret|other-plan/i);
+  });
+
+  it('names a draft the editor can open beside the count', async () => {
+    const result = await refuse({
+      'cairn/pages/secret-plan': { 'src/content/pages/secret-plan.md': DRAFT },
+      'cairn/posts/2026-05-mine': { 'src/content/posts/2026-05-mine.md': DRAFT },
+    });
+    expect(result.data.error).toBe(
+      `Cannot delete ${ID}: 2 entries reference it, including posts/2026-05-mine. Another editor has unpublished edits in 1 entry you can't open.`,
+    );
+    expect(JSON.stringify(result.data)).not.toMatch(/secret/i);
   });
 });

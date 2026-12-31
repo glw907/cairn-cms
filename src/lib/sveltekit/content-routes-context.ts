@@ -259,9 +259,10 @@ export interface ContentRoutesContext {
   resolveBackend(event: CairnEvent): Backend;
   /**
    * Main's manifest, parsed. A missing file starts empty (a fresh repo before the first commit).
-   *  Always read from main: pending branches carry no manifest copy.
+   *  Always main's: pending branches carry no manifest copy. `ref` names one commit of main, for a
+   *  caller that commits on the head it read; by default the read takes whatever main serves.
    */
-  readManifest(backend: Backend): Promise<Manifest>;
+  readManifest(backend: Backend, ref?: string): Promise<Manifest>;
   /** The repo-relative personal-dictionary path, defaulting to the `.cairn/` content root. */
   dictionaryFilePath(): string;
 }
@@ -314,10 +315,11 @@ export function createContentRoutesContext(config: ContentRoutesConfig): Content
 
   /**
    * Main's manifest, parsed. A missing file starts empty (a fresh repo before the first commit).
-   *  Always read from main: pending branches carry no manifest copy.
+   *  Always main's: pending branches carry no manifest copy. `ref` names one commit of main, for a
+   *  caller that commits on the head it read; by default the read takes whatever main serves.
    */
-  async function readManifest(backend: Backend): Promise<Manifest> {
-    const raw = await backend.readFile(runtime.manifestPath, backend.defaultBranch);
+  async function readManifest(backend: Backend, ref: string = backend.defaultBranch): Promise<Manifest> {
+    const raw = await backend.readFile(runtime.manifestPath, ref);
     return raw === null ? emptyManifest() : parseManifest(raw);
   }
 

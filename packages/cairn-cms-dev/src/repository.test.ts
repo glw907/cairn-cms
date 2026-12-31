@@ -186,6 +186,24 @@ test('a head-guarded commit on a moved head throws, and an empty change set is r
   await expect(backend.commit('main', [], AUTHOR, 'none')).rejects.toThrow(/no changes/);
 });
 
+test("main reads the same by its head's commit id as by its name, on both backends", async () => {
+  for (const content of ['repository', 'fixtures'] as const) {
+    const backend = await backendFor(content);
+    const [entry] = await backend.readEntries('src/content/posts', 'main');
+    const seeded = (await backend.branchHead('main'))!;
+    expect(await backend.readFile(entry.path, seeded)).toBe(await backend.readFile(entry.path, 'main'));
+
+    // A commit that leaves the entry alone keeps it readable at the head it made.
+    const added = 'src/content/posts/2026-03-03-added.md';
+    const head = await backend.commit('main', [{ path: added, content: 'added' }], AUTHOR, 'add');
+    expect(await backend.readFile(entry.path, head)).toBe(await backend.readFile(entry.path, 'main'));
+    expect(await backend.readFile(added, head)).toBe('added');
+
+    const removed = await backend.commit('main', [{ path: added, content: null }], AUTHOR, 'remove');
+    expect(await backend.readFile(added, removed)).toBeNull();
+  }
+});
+
 test('only the repository backend is ephemeral, never the fixtures backend', async () => {
   expect((await backendFor('repository')).ephemeral).toBe(true);
   expect((await backendFor('fixtures')).ephemeral).toBeUndefined();

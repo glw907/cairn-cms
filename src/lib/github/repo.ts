@@ -265,10 +265,10 @@ async function commitOnHead(
  *
  * When `expectedHead` is supplied the commit is fail-closed: it makes a single attempt with no
  * retry, throws a `CommitConflictError` when the branch head is not `expectedHead` (a concurrent
- * commit landed), and otherwise commits onto that head. The nav and settings writes, which land on
- * the default branch and trigger a deploy, pass it so a same-branch race surfaces the editor's
- * reload-and-reapply prompt rather than a silent last-writer-wins. Omitting it keeps the
- * head-merge retry the entry and publish paths rely on.
+ * commit landed), and otherwise commits onto that head. A write to the default branch, which
+ * triggers a deploy, passes the head it read so a same-branch race surfaces the editor's reload
+ * prompt rather than a silent last-writer-wins. Omitting it keeps the head-merge retry, which a save
+ * to an entry's pending branch relies on.
  */
 export async function commitFiles(
   repo: RepoRef,

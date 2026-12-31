@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { GithubDouble } from './_github-double.js';
+import { injectAfterFirstRead } from './_inject-after-read.js';
+import { mainReadRefs, headlessBackend } from './_main-reads.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { parseManifest } from '../../lib/content/manifest.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
+import type { NamedField } from '../../lib/content/types.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, json, expectRedirect } from './_content-harness.js';
 import type { ValidationResult } from '../../lib/content/types.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
@@ -286,5 +289,120 @@ describe('renameAction with a pending branch', () => {
     expect(location).toBe('/admin/posts/2026-05-01-new?renamed=1');
     expect(gh.read('main', 'src/content/posts/2026-05-01-new.md')).toContain('title: Hi');
     expect(gh.read('main', ENTRY_PATH)).toBeNull();
+  });
+});
+
+describe('renameAction when main moves under it', () => {
+  const OLD_PATH = 'src/content/posts/2026-05-01-hi.md';
+  const NEW_PATH = 'src/content/posts/2026-05-01-new.md';
+  const LINKER_PATH = 'src/content/pages/home.md';
+  const MANIFEST_PATH = 'src/content/.cairn/index.json';
+  const RELOAD = 'This entry changed since you opened it. Reload and try again.';
+  const manifest = JSON.stringify({
+    version: 1,
+    entries: [
+      { id: '2026-05-01-hi', concept: 'posts', title: 'Hi', permalink: '/posts/hi', draft: false, links: [] },
+      { id: 'home', concept: 'pages', title: 'Home', permalink: '/home', draft: false, links: [{ concept: 'posts', id: '2026-05-01-hi' }] },
+    ],
+  });
+
+  function repo(): GithubDouble {
+    return new GithubDouble({
+      main: {
+        [OLD_PATH]: '---\ntitle: Hi\n---\nbody',
+        [LINKER_PATH]: '---\ntitle: Home\n---\nSee [hi](cairn:posts/2026-05-01-hi).',
+        [MANIFEST_PATH]: manifest,
+      },
+    });
+  }
+
+  it('keeps a commit that lands after the first read, and refuses the rename (Revert proof)', async () => {
+    const gh = repo();
+    gh.install();
+    // The first read checks the new address is free; the commit then takes that address.
+    const published = '---\ntitle: Published first\n---\nother body';
+    const fired = injectAfterFirstRead(NEW_PATH, () => gh.commit('main', NEW_PATH, published));
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const result = await routes.renameAction(renameEvent('2026-05-01-hi', 'new')).catch((thrown: unknown) => thrown);
+    expect(fired()).toBe(true);
+    expect(gh.read('main', NEW_PATH)).toBe(published);
+    expect(gh.read('main', OLD_PATH)).toContain('body');
+    expect(result).toMatchObject({ status: 409, data: { error: RELOAD } });
+  });
+
+  it('refuses a rename when the default branch has no head', async () => {
+    const gh = repo();
+    gh.install();
+    const headless = headlessBackend();
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const event = contentEvent({ url: 'https://t.example/admin/posts/2026-05-01-hi', params: { concept: 'posts', id: '2026-05-01-hi' }, form: { slug: 'new' }, eventBackend: headless.backend });
+    const result = await routes.renameAction(event).catch((thrown: unknown) => thrown);
+    expect(result).toMatchObject({ status: 409, data: { error: RELOAD } });
+    expect(headless.commits).toEqual([]);
+  });
+
+  it('reads main only at the head it commits on, the repointed linker included', async () => {
+    const gh = repo();
+    const head = gh.headSha('main');
+    gh.install();
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    await expectRedirect(() => routes.renameAction(renameEvent('2026-05-01-hi', 'new')));
+    expect(gh.read('main', LINKER_PATH)).toContain('cairn:posts/2026-05-01-new');
+    expect(mainReadRefs(gh)).toEqual([head]);
+  });
+});
+
+describe('renameAction and drafts the editor cannot open', () => {
+  const POST = '2026-05-01-hi';
+
+  function closedPages(): CairnRuntime {
+    const linking: NamedField[] = [
+      { type: 'text', name: 'title', label: 'Title' },
+      { type: 'reference', name: 'post', concept: 'posts', label: 'Post' },
+    ];
+    const plain = { routing: routingRule(), permalink: '/:slug', fields: linking };
+    return baseRuntime({
+      concepts: [
+        postsConcept({ fields: linking }),
+        postsConcept({ ...plain, id: 'pages', label: 'Pages', singular: 'Page', dir: 'src/content/pages' }),
+        postsConcept({ ...plain, id: 'fragments', label: 'Fragments', singular: 'Fragment', dir: 'src/content/fragments' }),
+      ],
+      access: { pages: ['owner'] },
+    });
+  }
+
+  async function refuse(concept: string, id: string, drafts: Record<string, Record<string, string>>) {
+    const gh = new GithubDouble({ main: { [`src/content/${concept}/${id}.md`]: '---\ntitle: Hi\n---\nbody' }, ...drafts });
+    gh.install();
+    const routes = createContentRoutesInternal({ runtime: closedPages() });
+    const event = contentEvent({ url: `https://t.example/admin/${concept}/${id}`, params: { concept, id }, form: { slug: 'new' } });
+    return (await routes.renameAction(event)) as unknown as { status: number; data: { error: string } };
+  }
+
+  const page = (name: string, front: string, body = 'body') => ({
+    [`cairn/pages/${name}`]: { [`src/content/pages/${name}.md`]: `---\ntitle: ${name}\n${front}---\n${body}` },
+  });
+
+  it('counts the drafts an editor cannot open and names none of them (Revert proof)', async () => {
+    const references = await refuse('posts', POST, { ...page('secret-a', `post: ${POST}\n`), ...page('secret-b', `post: ${POST}\n`) });
+    expect(references.status).toBe(409);
+    expect(references.data.error).toBe(
+      "Another editor has unpublished edits in 2 entries you can't open. Ask them to publish or discard, then rename.",
+    );
+    const includes = await refuse('fragments', 'hours', page('secret-c', '', '::include{fragment="hours"}'));
+    expect(includes.status).toBe(409);
+    expect(includes.data.error).toBe(
+      "Another editor has unpublished edits in 1 entry you can't open. Ask them to publish or discard, then rename.",
+    );
+  });
+
+  it('names a draft the editor can open beside the count', async () => {
+    const result = await refuse('posts', POST, {
+      ...page('secret-a', `post: ${POST}\n`),
+      'cairn/posts/2026-05-02-mine': { 'src/content/posts/2026-05-02-mine.md': `---\ntitle: Mine\npost: ${POST}\n---\nbody` },
+    });
+    expect(result.data.error).toBe(
+      "Another editor has unpublished edits referencing this entry: posts/2026-05-02-mine. Another editor has unpublished edits in 1 entry you can't open. Ask them to publish or discard, then rename.",
+    );
   });
 });

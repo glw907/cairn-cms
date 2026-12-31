@@ -84,6 +84,7 @@ const agentRuns = (count: number, round: string, day = 0) =>
     row(name, { state: 'starting', leg: 'naive', round, plugin: false, version: '0.99.0-rc.4' }),
     row(name),
   ]);
+const idOf = (stdout: string) => /run id: (\d{10})/.exec(stdout)?.[1] as string;
 const ledgerOf = (r: ReturnType<typeof rig>) =>
   readFileSync(join(r.root, 'ledger.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
 
@@ -119,7 +120,7 @@ describe('naive', () => {
 
   it('records the leg, the commit, and the candidate versions beside the run', () => {
     const r = rig();
-    const id = /run id: (\d{10})/.exec(naive(r).stdout)?.[1] as string;
+    const id = idOf(naive(r).stdout);
     const harness = JSON.parse(readFileSync(join(r.root, id, 'run', 'harness.json'), 'utf8'));
     expect(harness).toMatchObject({ leg: 'naive', id, siteName: `Cairn gate ${id}`, candidate: { engine: '0.99.0-rc.4', tool: '2.0.0-rc.4' } });
     expect(Date.parse(harness.begin)).not.toBeNaN();
@@ -127,7 +128,7 @@ describe('naive', () => {
 
   it('hands the stand-in its names in a 0600 file, never in argv, and keeps the Cloudflare token out', () => {
     const r = rig();
-    const id = /run id: (\d{10})/.exec(naive(r, { GATE_OWNER_EMAIL: 'owner@example.test', DISPLAY: ':7' }).stdout)?.[1] as string;
+    const id = idOf(naive(r, { GATE_OWNER_EMAIL: 'owner@example.test', DISPLAY: ':7' }).stdout);
     const everything = r.read('tmux') + r.read('cleanroom') + r.read('gate');
     for (const value of [CF, GH, MAIL, 'leaks-if-inherited']) expect(everything).not.toContain(value);
     const dir = join(r.home, '.local', 'state', 'cairn-gate', 'cairn-gate');
@@ -162,7 +163,6 @@ describe('naive', () => {
   it('--plugin installs the plugin before the agent starts, and the ledger row says so', () => {
     const calls = (r: ReturnType<typeof rig>, id: string) =>
       r.read('cleanroom').split('\n').filter((line) => line.includes(id)).map((line) => line.split(' ')[0]);
-    const idOf = (stdout: string) => /run id: (\d{10})/.exec(stdout)?.[1] as string;
     const withPlugin = rig();
     const id = idOf(withPlugin.run(['naive', '--round', 'round-9', '--plugin']).stdout);
     expect(calls(withPlugin, id)).toEqual(['init', 'shell', 'run']);
@@ -291,7 +291,6 @@ describe('scripted --cairn-bin', () => {
     writeFileSync(path, '#!/bin/sh\n', { mode: 0o755 });
     return path;
   };
-  const idOf = (stdout: string) => /run id: (\d{10})/.exec(stdout)?.[1] as string;
   const handoff = (r: ReturnType<typeof rig>, id: string) => readFileSync(join(r.home, '.local', 'state', 'cairn-gate', 'cairn-gate', `${id}-scripted.env`), 'utf8');
 
   it('runs a copy of the binary, hands its path to the driver, and records the run as a local build', () => {
@@ -339,7 +338,7 @@ describe('scripted and probe', () => {
     const r = rig();
     const result = r.run(['scripted']);
     expect(result.status).toBe(0);
-    const id = /run id: (\d{10})/.exec(result.stdout)?.[1] as string;
+    const id = idOf(result.stdout);
     expect(r.read('cleanroom')).toContain(`init ${id}`);
     const tmux = r.read('tmux');
     expect(tmux).not.toContain(`cleanroom-${id}-stand-in`);

@@ -46,6 +46,8 @@ cairn_bin=""
 headed=""
 # Set when a naive run's agent gets the cairn plugin.
 plugin=""
+# Set when a sweep deletes.
+apply=""
 
 # The display and session-bus names the headed browser needs. Each is passed only
 # when set, so a host without a display passes none.
@@ -88,14 +90,7 @@ case "${1:-}" in
   grade)
     shift
     status=0
-    env -i \
-      "${allowed[@]}" \
-      "${session[@]}" \
-      PATH="$PATH" \
-      HOME="$HOME" \
-      TERM="${TERM:-xterm-256color}" \
-      LANG="${LANG:-C.UTF-8}" \
-      node "$here/grade.mjs" "$@" || status=$?
+    run_node "$here/grade.mjs" "$@" || status=$?
     # 0 and 1 are the grades. Anything else graded nothing, so the run may still be going.
     if [ "$status" -le 1 ]; then
       graded=""
@@ -127,6 +122,12 @@ if ! flock -n 9; then
   fi
   exit 1
 fi
+
+# The engine version on the `gate` dist-tag, or a failure when the tag holds none.
+candidate_engine() {
+  local version
+  version="$(npm view @glw907/cairn-cms@gate version 2>/dev/null)" && [ -n "$version" ] && echo "$version"
+}
 
 # What stands in the way of a start, from outside: a live clean-room session on either tmux socket,
 # a ledger row that reads running, a run process, and, for `naive`, the limits on agent runs. It
@@ -268,7 +269,7 @@ EOF
 
 remove_old_runs() {
   local version
-  if ! version="$(npm view @glw907/cairn-cms@gate version 2>/dev/null)" || [ -z "$version" ]; then
+  if ! version="$(candidate_engine)"; then
     echo "The gate dist-tag does not resolve, so no old run folder is removed." >&2
     return
   fi
@@ -332,7 +333,7 @@ start_run() {
   fi
   site_name="Cairn gate $run_id"
   local tool commit
-  if ! engine="$(npm view @glw907/cairn-cms@gate version 2>/dev/null)" || ! tool="$(npm view create-cairn-site@gate version 2>/dev/null)"; then
+  if ! engine="$(candidate_engine)" || ! tool="$(npm view create-cairn-site@gate version 2>/dev/null)"; then
     echo "Refused: the gate dist-tag does not resolve for the engine and the launcher, so there is no candidate." >&2
     exit 1
   fi
@@ -457,7 +458,7 @@ case "${1:-}" in
     ;;
   sweep)
     case " $* " in
-      *" --apply "*) refuse_unless_clear apply ;;
+      *" --apply "*) apply=1; refuse_unless_clear apply ;;
     esac
     ;;
 esac
@@ -466,9 +467,7 @@ run_dir="$state/runs/$(date +%Y%m%dT%H%M%S)"
 mkdir -p -m 0700 "$run_dir"
 echo "$$ $run_dir" >"$state/lock.holder"
 echo "run dir: $run_dir"
-case " $* " in
-  *" --apply "*) remove_old_runs ;;
-esac
+if [ -n "$apply" ]; then remove_old_runs; fi
 
 # Not `exec`: the exit status lands in the run directory however the run ends, so a backgrounded
 # run can be read afterwards.

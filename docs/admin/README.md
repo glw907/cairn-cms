@@ -1,6 +1,6 @@
 # Set up and run a cairn site
 
-A person who is comfortable pasting a command into a terminal and following written steps exactly can set up and run a cairn site without writing code. The setup command, `npm create cairn-site`, does the work, and you run it in a new, empty folder. Before you run it, get the accounts and the domain that [Before you start](./before-you-start.md) lists. These pages explain what setup does, state what it costs, and explain how to resume a setup that stopped.
+A person who is comfortable pasting a command into a terminal and following written steps exactly can set up and run a cairn site without writing code. The setup command, `npm create cairn-site`, does the work, and you run it in a new, empty folder. Setup has been tested on Linux only. Before you run it, get the accounts and the domain that [Before you start](./before-you-start.md) lists. These pages explain what setup does, state what it costs, and explain how to resume a setup that stopped.
 
 If you write content on a site that someone else set up, you want the editors' help instead, which opens from the admin's **Help** link. If you build custom screens or features on cairn, start from the [cairn repository](https://github.com/glw907/cairn-cms), whose README routes a developer.
 

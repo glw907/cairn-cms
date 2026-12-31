@@ -11,7 +11,7 @@ Two other pages cover problems at other moments:
 
 Logging has to be on before any section below can help.
 
-1. In the site's folder, run `npx cairn doctor` and look for the failure `Workers Logs has no sink`.
+1. In the site's folder, run `npx cairn doctor` and look for the failure `Workers Logs has no sink`. In a fresh copy of the repository, run `npm ci` once before it.
 2. If the report lists it, follow [Turn on observability](./is-it-working.md#turn-on-observability).
 
 Once logging is on, the site writes one structured record for each meaningful event. Each record carries an event name, a level, a timestamp, and fields that belong to that event.

@@ -28,7 +28,8 @@ declaration in `node_modules/@glw907/cairn-cms/dist/`, and the installed skills 
 
 ## When something looks wrong
 
-Run these first, in the folder that holds `package.json`, before you read code or logs:
+Run these first, in the folder that holds `package.json`, before you read code or logs. In a fresh
+clone, run `npm ci` first, or `npx` fetches an unrelated package named `cairn`:
 
 1. `npx cairn doctor` checks the site's configuration, bindings, and dependency versions. It reads
    local files only. Each failure prints a link to the fix.

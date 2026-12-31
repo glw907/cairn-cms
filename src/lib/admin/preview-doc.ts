@@ -68,8 +68,10 @@ export function deviceLabel(d: PreviewDevice): string {
  * belt and braces over that floor. The parameter is the flat `ResolvedPreview` shape `editLoad`
  * ships, so the per-concept map can never reach the frame document by construction.
  * `preview` null (a site without the adapter knob) yields a styleless but complete document.
+ * `lang` becomes the root's language, so a screen reader reads the preview in the right voice;
+ * an empty string writes no attribute.
  */
-export function buildPreviewDoc(html: string, preview: ResolvedPreview | null): string {
+export function buildPreviewDoc(html: string, preview: ResolvedPreview | null, lang = ''): string {
   const links = (preview?.stylesheets ?? [])
     .map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`)
     .join('\n');
@@ -90,7 +92,7 @@ export function buildPreviewDoc(html: string, preview: ResolvedPreview | null): 
   // its animation and decides what to suppress under [data-cairn-preview].
   return [
     '<!doctype html>',
-    '<html data-cairn-preview>',
+    lang ? `<html data-cairn-preview lang="${escapeHtml(lang)}">` : '<html data-cairn-preview>',
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',

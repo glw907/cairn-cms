@@ -56,7 +56,9 @@ export function createEditPreview(params: EditPreviewParams) {
   const activeDevice = $derived(previewDevice(device));
   // The iframe document around the rendered html: the site's stylesheets from the adapter's
   // preview knob, or a styleless document when the site sets none.
-  const previewDoc = $derived(buildPreviewDoc(previewHtml, params.getData().preview));
+  const previewDoc = $derived(
+    buildPreviewDoc(previewHtml, params.getData().preview, document.documentElement.lang),
+  );
 
   // A cairn: link resolves to its live permalink, and a missing target to undefined, which the
   // render step marks as a broken link.

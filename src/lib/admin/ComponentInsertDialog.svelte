@@ -144,7 +144,7 @@ used elsewhere in the admin.
       try {
         const html = await render({ body: md });
         if (previewArbiter.accept(run)) {
-          previewDoc = buildPreviewDoc(html, preview);
+          previewDoc = buildPreviewDoc(html, preview, document.documentElement.lang);
           previewState = 'settled';
         }
       } catch {

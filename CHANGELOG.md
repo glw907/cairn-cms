@@ -2,6 +2,10 @@
 
 <!-- release-size: minor -->
 
+- **The admin's error page hides server text, and the preview declares its language.** A status of 500 or more on `CairnAdminError` shows "Try again, or go back to the dashboard." in place of the thrown message. A 4xx keeps its message. The page preview and the block preview now set the admin page's `lang` on their frame document, so a screen reader reads them in that language.
+
+  Consumers must: return a `fail()` in place of a thrown 5xx wherever a person must read the text on an admin screen of your own.
+
 - **A save stops at an empty required image or reference.** The edit page now checks these fields before it sends a save or publish. It shows the server's sentence, such as "Hero is required", opens Details and any closed row that holds the field, and moves focus to the field's button. A refusal from the server that names an image or a reference moves focus to the same button. The server still checks every save.
 
   Consumers must: nothing.

@@ -2,8 +2,9 @@
 @component
 The admin's error page, which a site's `admin/+error.svelte` mounts. A failure in any `/admin/**`
 page renders inside the admin shell, so a refusal or an unknown address reads as the admin's page,
-not the public site's. A 403 and a 404 carry fixed copy, and any other status shows the thrown
-message. A 403 whose message starts `No access rule` shows that message in place of the role copy:
+not the public site's. A 403 and a 404 carry fixed copy, and any other 4xx shows the thrown
+message. A status of 500 or more shows a fixed line, so raw server text never reaches the screen.
+A 403 whose message starts `No access rule` shows that message in place of the role copy:
 the dev backend throws it to name the access-map entry a target lacks.
 
 A failure in the admin layout's own load has no layout above it to render inside, so SvelteKit
@@ -30,7 +31,7 @@ renders the site's root error page for it instead. This component's outer elemen
           }
         : {
             heading: 'Something went wrong.',
-            message: page.error?.message ?? 'Try again, or go back to the dashboard.',
+            message: (page.status < 500 && page.error?.message) || 'Try again, or go back to the dashboard.',
           },
   );
 </script>

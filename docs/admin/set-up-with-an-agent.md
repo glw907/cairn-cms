@@ -1,14 +1,15 @@
 # Set up a site with an agent
 
-A coding agent can set up a cairn site from start to finish. The agent runs one command twice: the first call checks the owner's answers and writes a plan, and the second creates the site from that plan. The owner answers the agent's questions, says yes to the plan, and approves a few pages in the browser.
+A coding agent can set up a cairn site from start to finish. The agent makes two calls. The first checks the owner's answers and writes a plan, and the second creates the site from it. The owner answers questions, says yes to the plan, and approves a few pages in the browser.
 
-On this page, *you* are the agent, and *the owner* is the person whose accounts hold the site. Setup is tested on Linux only. If you own the site, give this page to your agent, or follow [Create your site](./create-your-site.md) to run setup yourself. After setup has installed cairn in a folder, `npx cairn help agents` prints this page there.
+On this page, *you* are the agent, and *the owner* is the person whose accounts hold the site. Setup is tested on Linux only. If you own the site, give this page to your agent, or follow [Create your site](./create-your-site.md) to run setup yourself. After the first command has installed cairn in a folder, `npx cairn help agents` prints this page there, and the pages it links to are in `node_modules/@glw907/cairn-cms/docs/admin`.
 
 ## Prerequisites
 
 The owner needs each of these before you start, and [Before you start](./before-you-start.md) explains them:
 
-- A GitHub account, and a Cloudflare account that has a domain and the Workers Paid plan
+- A personal GitHub account, because setup can't use an organization's repository
+- A Cloudflare account that has a domain and the Workers Paid plan, where the owner has the Super Administrator or API Token Provisioning role
 - A computer with a desktop, a browser, Git, a keychain, and Node.js 24 or later
 
 Run every command on that computer. Setup opens pages in its browser, so it can't create a site over SSH. It also serves one page from a local port, so run it outside any sandbox that blocks the network or hides local ports from the browser.
@@ -17,7 +18,7 @@ Run every command on that computer. Setup opens pages in its browser, so it can'
 
 You collect the answers, run the commands, and pass on what setup says. The owner signs in and approves. Never type a password, a code, or a token for the owner, and never open or fill in a page that's waiting for them.
 
-Setup doesn't give you the owner's first sign-in link. It opens the link in the owner's browser. Don't look for it.
+Setup doesn't give you the owner's first sign-in link. It opens the link in the owner's browser.
 
 ## Ask the owner for the answers
 
@@ -66,7 +67,7 @@ To change an answer, run `--plan` again with the new one. Don't edit the plan fi
 
 ## Create the site
 
-This call creates what the plan lists. Run it in the background, with the longest time limit you can set, and read each line as it arrives:
+Run this call in the background, with the longest time limit you can set, and read each line as it arrives:
 
 ```bash
 npm create cairn-site -- --apply <plan>
@@ -74,7 +75,7 @@ npm create cairn-site -- --apply <plan>
 
 Replace `<plan>` with the `path` from the `planned` event.
 
-The owner's approvals come early in the run. Later, setup can wait up to 15 minutes for the site to answer at its address, and up to 10 more for GitHub's first deploy. If the address doesn't answer in time, the run stops, and you can continue it. No event marks those waits, so a quiet run isn't a stuck one.
+The owner's approvals come early in the run. Later, setup can wait up to 15 minutes for the site to answer at its address, and up to 10 more for GitHub's first deploy. No `waiting` event marks those waits, so a quiet run isn't a stuck one.
 
 Don't open or look up the site's address before the run ends. A computer can remember that an address had no answer, and the owner's first visit then fails.
 
@@ -91,7 +92,7 @@ Don't open or look up the site's address before the run ends. A computer can rem
 | `planned` | Show the owner the `review`. The plan is written. |
 | `summary` | Tell the owner that the site is live. |
 
-`--dry-run` prints one JSON plan, over several lines, instead of events. The `--json` option adds nothing, because these calls always print JSON.
+`--dry-run` prints one JSON plan, over several lines, instead of events. These calls always print JSON, so `--json` adds nothing.
 
 ## Pass on each wait
 
@@ -114,9 +115,11 @@ The owner can set a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environme
 
 ## Continue a run that stopped
 
-Check that the earlier run has ended, because two runs in one folder can clash. Then run the same `--apply` command in the same folder. Setup continues from the first step that isn't done. Do this after a time limit cuts the call off, too.
+Check that the earlier run has ended, because two runs in one folder can clash. After a `step_failed` event, settle what its `failure` field names. [Recover a setup that stopped](./setup-recovery.md) covers each stop.
 
-When the run stopped with `step_failed`, first settle what its `failure` field names. That field holds what happened, what setup did, what it left in place, and what to do. [Recover a setup that stopped](./setup-recovery.md) covers each stop. Don't change the answers to get past one.
+- If `--plan` stopped, run it again. When the failure calls for a different answer, such as another name, ask the owner for it. Then get a yes to the new plan.
+- If `--apply` stopped, run the same command in the same folder. Setup continues from the first step that isn't done. Do this after a time limit cuts the call off, too.
+- If `--apply` stopped because a name or an address is taken, ask the owner for another and run `--plan`. When `--plan` exits 2 because setup has started, keep the answers, settle the failure, and run the same `--apply`.
 
 The exit code says how a call ended:
 
@@ -142,6 +145,6 @@ The folder now holds a working copy of the owner's repository. To change the sit
 ## See also
 
 - [Setup reference](./setup-reference.md) lists the names, files, and steps of setup.
-- [Suggested plugins](./suggested-plugins.md) covers the Claude Code plugins for a cairn site, including one that teaches an agent these steps.
+- [Suggested plugins](./suggested-plugins.md) covers the Claude Code plugins for a cairn site.
 - [Deploys](./deploys.md) explains how the site deploys after setup.
 - [Invite editors](./invite-editors.md) adds the people who write on the site.

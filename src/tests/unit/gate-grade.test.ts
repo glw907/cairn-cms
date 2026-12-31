@@ -12,7 +12,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { STEP_ROWS } from '../../lib/cli/setup/step-rows.js';
 import { findSignInMessage } from '../../../scripts/gate/mail.mjs';
 import { gateFetch } from '../../../scripts/gate/fetch-check.mjs';
-import { LIVE_ORIGIN, PROVIDER_STEPS, RUN_FILE_READ, SCRIPTED_HTTPS_NOTE, SETUP_ROWS, TASK_OUTPUT_READ, findSecrets, grade, isRunWatcher, missedRelays, parseTranscript, permissionPrompts, readArguments, setupEvents, setupFinished, stepRows, timingEvents } from '../../../scripts/gate/grade.mjs';
+import { EVENT_KINDS, LIVE_ORIGIN, PROVIDER_STEPS, RUN_FILE_READ, SETUP_ROWS, TASK_OUTPUT_READ, findSecrets, grade, isRunWatcher, missedRelays, parseTranscript, permissionPrompts, readArguments, setupEvents, setupFinished, stepRows, timingEvents } from '../../../scripts/gate/grade.mjs';
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -26,7 +26,8 @@ const SENTENCE_RELAYED = 'Select Create to add a GitHub App for Cairn gate 26110
 const SENTENCE_MISSED = 'Select Approve to give the App access to cairn-gate-2611091200 only. Setup uses this access to push your site and store the deploy key.';
 const BUILD = '2026-11-09T12:00:00Z';
 
-const validateEvent = new Ajv2020({ strict: false }).compile(JSON.parse(readFileSync('schema/cairn-setup-event.schema.json', 'utf8')));
+const eventSchema = JSON.parse(readFileSync('schema/cairn-setup-event.schema.json', 'utf8'));
+const validateEvent = new Ajv2020({ strict: false }).compile(eventSchema);
 /** One event as setup prints it. Every sample is held to the published schema, so a stale one throws. */
 const event = (kind: string, minute: number, extra: Record<string, unknown> = {}) => {
   const sample = { schemaVersion: 1, kind, timestamp: at(GOAL + minute), ...extra };
@@ -189,13 +190,14 @@ async function makeRun(opts: Options = {}) {
   return { runDir, home, provingDir, deps, cleanroomCalls, root };
 }
 
-describe('a scripted run', () => {
-  const asScripted = async (run: Awaited<ReturnType<typeof makeRun>>, lines: string[]) => {
-    const file = path.join(run.runDir, 'harness.json');
-    await writeFile(file, JSON.stringify({ ...JSON.parse(await readFile(file, 'utf8')), leg: 'scripted' }));
-    await writeFile(path.join(run.runDir, 'scripted.jsonl'), `${lines.join('\n')}\n`);
-  };
+/** Turns a run into one of the scripted leg, with these lines in its log. */
+const asScripted = async (run: Awaited<ReturnType<typeof makeRun>>, lines: string[]) => {
+  const file = path.join(run.runDir, 'harness.json');
+  await writeFile(file, JSON.stringify({ ...JSON.parse(await readFile(file, 'utf8')), leg: 'scripted' }));
+  await writeFile(path.join(run.runDir, 'scripted.jsonl'), `${lines.join('\n')}\n`);
+};
 
+describe('a scripted run', () => {
   it('is judged on the end state and the done screen, with no transcript or session state to time', async () => {
     const run = await makeRun();
     await asScripted(run, ['{"screen":"watch","action":"seen"}', '{"screen":"done","action":"seen"}']);
@@ -230,11 +232,9 @@ describe('a scripted run', () => {
 describe('the wait for HTTPS on a scripted leg', () => {
   it('a scripted leg says it does not measure the HTTPS wait', async () => {
     const run = await makeRun({ withEvents: false });
-    const file = path.join(run.runDir, 'harness.json');
-    await writeFile(file, JSON.stringify({ ...JSON.parse(await readFile(file, 'utf8')), leg: 'scripted' }));
-    await writeFile(path.join(run.runDir, 'scripted.jsonl'), '{"screen":"done","action":"seen"}\n');
+    await asScripted(run, ['{"screen":"done","action":"seen"}']);
     const record = await grade({ runDir: run.runDir, deps: run.deps });
-    expect(record).toMatchObject({ httpsWaitMinutes: null, httpsWaitNote: SCRIPTED_HTTPS_NOTE, outcome: { result: 'pass' } });
+    expect(record).toMatchObject({ httpsWaitMinutes: null, outcome: { result: 'pass' } });
     expect(record.timing.evidence).not.toContain('HTTPS wait');
     const md = await readFile(path.join(run.runDir, 'run-record.md'), 'utf8');
     expect(md).toContain("- HTTPS wait: the scripted leg doesn't measure the HTTPS wait\n");
@@ -530,8 +530,12 @@ describe('secrets in what a run left', () => {
   });
 });
 
-describe('the rows of a setup run', () => {
-  it('are the rows setup prints, in its order', () => {
+describe('what the grader knows of setup', () => {
+  it('is every kind of event the schema names', () => {
+    expect([...EVENT_KINDS]).toEqual(eventSchema.properties.kind.enum);
+  });
+
+  it('is the rows setup prints, in its order', () => {
     expect(SETUP_ROWS).toEqual(STEP_ROWS.map(({ id }) => id));
     expect(SETUP_ROWS).toEqual(expect.arrayContaining(PROVIDER_STEPS));
   });
@@ -545,6 +549,7 @@ describe('the command', () => {
     expect(readArguments(['run', '--end', 'budget', '--reason', 'no event in 3 minutes'])).toBeNull();
     expect(readArguments(['run', '--end', 'stall', '--reason', 'no event in 3 minutes'])).toEqual({ runDir: 'run', end: 'stall', reason: 'no event in 3 minutes' });
     expect(readArguments(['run', '--end', 'budget'])).toEqual({ runDir: 'run', end: 'budget', reason: undefined });
+    expect(readArguments(['run', '--raeson', 'no event'])).toBeNull();
     const refused = spawnSync(process.execPath, ['scripts/gate/grade.mjs', 'run', '--reason', 'no event'], { encoding: 'utf8' });
     expect(refused).toMatchObject({ status: 2, stderr: expect.stringContaining('Usage:') });
   });

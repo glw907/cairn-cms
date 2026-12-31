@@ -27,6 +27,7 @@ export const ALLOWLIST = new Set([
   'file-path:scripts/theme/theme-names.mjs', // removed by themes-tools, as above
   'file-path:src/chassis/cairn.server.ts', // the showcase's admin composition, gone since stock/admin.ts holds the mount; a migration note names it, as above
   'file-path:src/chassis/dev-gate.ts', // a site's own dev gate, gone since stock/hooks.ts holds it; a migration note tells a site to delete it
+  'file-path:schema/cairn-health.schema.json', // removed with cairn health; a migration note names it
   'file-path:src/app.css', // a hand-built site's global style sheet, Tailwind's SvelteKit guide's location
   'file-path:src/hooks.server.ts', // a site's SvelteKit server hooks file
   'file-path:src/lib/cairn.config.ts', // a site's adapter file, by convention, not a fixed path

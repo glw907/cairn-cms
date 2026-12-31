@@ -33,36 +33,27 @@ function readError(error: unknown): { id: string; detail: string } {
   return { id, detail: error.detail };
 }
 
-/** The failure to show for an error that stopped a run. An error that names no setup condition reads as a failed step. */
-export function failureFor(error: unknown, { run, ...local }: LocalState & { readonly run: RunFile }): StepFailure {
-  const { id, detail } = readError(error);
-  const { title, remediation } = condition(id);
-  const left = leftInPlace(run, local);
-  return {
-    happened: title,
-    did: DID[id] ?? (left.length > 0 ? KEPT : CREATED_NOTHING),
-    ...(left.length > 0 && { left: left.join('\n') }),
-    do: remediation,
-    ...(detail !== '' && detail !== title && { detail }),
-  };
-}
-
 /** What a failure is worded from, besides its error. */
 interface FailureFacts extends LocalState {
   readonly run: RunFile;
   readonly scrubber: Scrubber;
 }
 
-/** Words an error for a person, with every secret the run has met taken out. */
-export function describeFailure(error: unknown, { scrubber, ...facts }: FailureFacts): StepFailure {
+/**
+ * The failure to show for an error that stopped a run, with every secret the run has met taken out. An error that
+ * names no setup condition reads as a failed step.
+ */
+export function describeFailure(error: unknown, { run, scrubber, ...local }: FailureFacts): StepFailure {
   const clean = (text: string): string => scrubber.scrub(dropUnseen(text));
-  const { happened, did, left, do: toDo, detail } = failureFor(error, facts);
+  const { id, detail } = readError(error);
+  const { title, remediation } = condition(id);
+  const left = leftInPlace(run, local);
   return {
-    happened: clean(happened),
-    did: clean(did),
-    left: left && clean(left),
-    do: clean(toDo),
-    detail: detail && clean(detail),
+    happened: clean(title),
+    did: clean(DID[id] ?? (left.length > 0 ? KEPT : CREATED_NOTHING)),
+    ...(left.length > 0 && { left: clean(left.join('\n')) }),
+    do: clean(remediation),
+    ...(detail !== '' && detail !== title && { detail: clean(detail) }),
   };
 }
 

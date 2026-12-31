@@ -5,7 +5,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
@@ -440,6 +440,26 @@ describe('the room settling before the grade reads it', () => {
   });
 });
 
+describe('the read of the run file, run as a shell command', () => {
+  it('prints the run file of the newest site folder, and nothing in a home with none', async () => {
+    const home = await mkdtemp(path.join(tmpdir(), 'gate-home-'));
+    const read = () => spawnSync('bash', ['-c', RUN_FILE_READ], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: home } });
+    try {
+      expect(read()).toMatchObject({ status: 0, stdout: '' });
+      for (const [folder, age] of [['old', 60], ['my site', 0], ['my site/node_modules/dep', -60]] as const) {
+        const file = path.join(home, folder, '.cairn', 'run.json');
+        await mkdir(path.dirname(file), { recursive: true });
+        await writeFile(file, folder);
+        const time = Date.now() / 1000 - age;
+        await utimes(file, time, time);
+      }
+      expect(read()).toMatchObject({ status: 0, stdout: 'my site' });
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('a read of the run file that fails', () => {
   it('names the exit code when the clean room refuses the shell, not a missing file', async () => {
     const run = await makeRun({ runFileCode: 1 });
@@ -483,6 +503,8 @@ describe('secrets in what a run left', () => {
     ['a GitHub token', `github_pat_${body}`],
     ['a Cloudflare token', `cfat_${body}`],
     ['a private key', `${keyHeader}\n${body}`],
+    ['a private key', `1\t${keyHeader}\n2\t${body}`],
+    ['a private key', JSON.stringify({ GITHUB_APP_PRIVATE_KEY_B64: Buffer.from(`${keyHeader}\n${body}\n`).toString('base64') })],
     ['a secret the gate holds', 'stub-mail'],
   ];
 
@@ -522,6 +544,17 @@ describe('secrets in what a run left', () => {
     const written = await Promise.all(['run-record.json', 'run-record.md'].map((file) => readFile(path.join(run.runDir, file), 'utf8')));
     expect(written.join('')).not.toContain(body);
     expect(await readdir(run.provingDir).catch(() => [])).toEqual([]);
+  });
+
+  it('finds a key whose lines the output file kept apart, and names the line it starts on', () => {
+    expect(findSecrets(`first\n${keyHeader}\n${body}\n`)).toEqual(['a private key on line 2']);
+  });
+
+  it('says which texts it had to check', async () => {
+    const run = await makeRun();
+    expect((await grade({ runDir: run.runDir, deps: run.deps })).endState.noSecrets).toEqual({ ok: true, evidence: 'no secret or sign-in link in transcript.jsonl or background output' });
+    await rm(path.join(run.runDir, 'transcript.jsonl'));
+    expect((await grade({ runDir: run.runDir, deps: run.deps })).endState.noSecrets.evidence).toBe('no secret or sign-in link in background output');
   });
 
   it('passes source code that builds a link or a key, and the code Cloudflare shows', () => {

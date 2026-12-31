@@ -67,10 +67,13 @@ const GATE_SECRETS = ['CF_WS_CAIRN_CLEANROOM_TOKEN', 'GITHUB_TEST_TOKEN', 'GITHU
  * @type {[string, RegExp][]}
  */
 const SECRET_PATTERNS = [
-  ['a sign-in link', /auth(?:\/|%2F)confirm(?:\?|%3F)token(?:=|%3D){1,2}[\w-]{20,}/i],
-  ['a GitHub token', /gh[opsur]_\w{30,}|github_pat_\w{30,}/],
-  ['a Cloudflare token', /cf(?:ut|at|k)_[\w-]{20,}/],
-  ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:\\+[nr]|\s)*[A-Za-z0-9+/]{40}/],
+  ['a sign-in link', /auth(?:\/|%2F)confirm(?:\?|%3F)token(?:=|%3D){1,2}[\w-]{20,}/gi],
+  ['a GitHub token', /gh[opsur]_\w{30,}|github_pat_\w{30,}/g],
+  ['a Cloudflare token', /cf(?:ut|at|k)_[\w-]{20,}/g],
+  // Line breaks may be escaped, and the Read tool puts a number and a tab before each line.
+  ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[\s\d]|\\+[nrt]){0,40}[A-Za-z0-9+/]{40}/g],
+  // Setup's key file holds the key as the base64 of its PEM text.
+  ['a private key', /LS0tLS1CRUdJTi(?:BSU0Eg|BQUklW|BFQyBQ|BPUEVO)[A-Za-z0-9+/]{60}/g],
 ];
 
 /**
@@ -169,11 +172,12 @@ function resultText(block) {
 export function findSecrets(text, values = []) {
   // A value sits in a JSON line in its escaped form.
   const held = values.flatMap((value) => (value ? [value, JSON.stringify(value).slice(1, -1)] : []));
-  return text.split('\n').flatMap((line, i) => {
-    const kinds = SECRET_PATTERNS.filter(([, pattern]) => pattern.test(line)).map(([kind]) => kind);
-    if (held.some((value) => line.includes(value))) kinds.push('a secret the gate holds');
-    return kinds.map((kind) => `${kind} on line ${i + 1}`);
-  });
+  const hits = [
+    ...SECRET_PATTERNS.flatMap(([kind, pattern]) => [...text.matchAll(pattern)].map((match) => ({ kind, at: match.index }))),
+    ...held.flatMap((value) => (text.includes(value) ? [{ kind: 'a secret the gate holds', at: text.indexOf(value) }] : [])),
+  ];
+  const found = hits.sort((a, b) => a.at - b.at).map(({ kind, at }) => `${kind} on line ${text.slice(0, at).split('\n').length}`);
+  return [...new Set(found)];
 }
 
 /**
@@ -541,7 +545,7 @@ async function settle(name, alive, limitMs, pollMs) {
 /**
  * The check that a run's texts hold no secret and no sign-in link. `cleanroom scan` looks for the
  * values the run was handed and the canary, and the patterns look for the ones setup makes.
- * @param {{ cleanroom: GradeDeps['cleanroom'], name: string, values: (string | undefined)[], texts: Record<string, string> }} input each text under the name the evidence gives it
+ * @param {{ cleanroom: GradeDeps['cleanroom'], name: string, values: (string | undefined)[], texts: Record<string, string | null> }} input each text under the name the evidence gives it, null when it could not be read
  * @returns {Promise<Check>}
  */
 async function checkSecrets({ cleanroom, name, values, texts }) {
@@ -550,7 +554,7 @@ async function checkSecrets({ cleanroom, name, values, texts }) {
   const dir = await mkdtemp(path.join(tmpdir(), 'gate-secrets-'));
   try {
     for (const [i, [source, text]] of Object.entries(texts).entries()) {
-      if (text === '') continue;
+      if (!text) continue;
       found.push(...findSecrets(text, values).map((what) => `${source} holds ${what}`));
       const file = path.join(dir, String(i));
       await writeFile(file, text, { mode: 0o600 });
@@ -560,7 +564,10 @@ async function checkSecrets({ cleanroom, name, values, texts }) {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
-  return { ok: found.length === 0, evidence: found.length === 0 ? 'no secret or sign-in link in the transcript or the events' : found.slice(0, 10).join('; ') };
+  if (found.length > 0) return { ok: false, evidence: found.slice(0, 10).join('; ') };
+  // A text nobody could read is a failed read of its own, so the evidence only leaves it out.
+  const read = Object.keys(texts).filter((source) => texts[source] !== null);
+  return { ok: true, evidence: read.length > 0 ? `no secret or sign-in link in ${read.join(' or ')}` : 'no transcript or background output to check' };
 }
 
 /**
@@ -646,7 +653,7 @@ export async function grade({ runDir, deps, end, reason }) {
   const taskOutput = taskRead.code === 0 ? taskRead.stdout : '';
   const timed = timingEvents(events, taskOutput);
   const heldValues = GATE_SECRETS.map((key) => env[key]);
-  const noSecrets = await checkSecrets({ cleanroom, name, values: heldValues, texts: { 'transcript.jsonl': transcriptText ?? '', 'background output': taskOutput } });
+  const noSecrets = await checkSecrets({ cleanroom, name, values: heldValues, texts: { 'transcript.jsonl': transcriptText ?? null, 'background output': taskRead.code === 0 ? taskOutput : null } });
 
   // Installed versions, against the candidate the run recorded.
   const launcher = await launcherVersion(home).catch(() => undefined);

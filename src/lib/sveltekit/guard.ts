@@ -252,10 +252,10 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
    * capability resolved. It neither logs nor answers, so an admin path can refuse on the result
    * and the live health request can ignore it. A throw from the database passes through.
    */
-  async function resolveEditor(event: CairnEvent, db: D1Database): Promise<EditorResolution> {
+  async function resolveEditor(event: CairnEvent): Promise<EditorResolution> {
     if (!identity) {
       const id = event.cookies.get(buildSessionCookieName(csrfSecure(event)));
-      const row = id ? await resolveSession(db, id, Date.now()) : null;
+      const row = id ? await resolveSession(env.AUTH_DB, id, Date.now()) : null;
       if (!row) return { ok: false, refusal: 'session' };
       return { ok: true, editor: { ...row, capability: resolveCapability(vocabulary, row.role) } };
     }
@@ -280,7 +280,7 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
     // Normalized again inside findEditor, the store's invariant; normalizing here too keeps the
     // log record and the unrostered page showing what the lookup actually matched against.
     const email = resolved.email.trim().toLowerCase();
-    const row = await findEditor(db, email);
+    const row = await findEditor(env.AUTH_DB, email);
     if (!row) return { ok: false, refusal: 'unrostered', email };
     // The roster row's displayName wins; the resolver's is advisory only, used solely when the
     // roster row's is empty, since it reaches the commit author and is never trusted over the
@@ -298,14 +298,13 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
   }
 
   /**
-   * Set `locals.cairnEditor` to whoever is signed in, and clear it when nobody is or the read
-   * fails. The live health request is public, so nothing here refuses or logs: a visitor's answer
-   * is the same with or without the guard.
+   * Set or clear `locals.cairnEditor` for the live health request. That request is public, so this
+   * never refuses or logs.
    */
   async function nameEditor(event: CairnEvent): Promise<void> {
     let editor: Editor | undefined;
     try {
-      const resolved = await resolveEditor(event, env.AUTH_DB);
+      const resolved = await resolveEditor(event);
       if (resolved.ok) editor = resolved.editor;
     } catch {
       // Nobody is named. A missing AUTH_DB binding lands here too.
@@ -415,7 +414,7 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
     }
 
     if (!isPublicAdminPath(pathname)) {
-      const resolved = await resolveEditor(event, env.AUTH_DB);
+      const resolved = await resolveEditor(event);
       if (!resolved.ok) {
         if (resolved.refusal === 'session') throw redirect(303, '/admin/login');
         if (resolved.refusal === 'unrostered') {

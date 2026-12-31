@@ -27,6 +27,7 @@
       "src/lib/",
       "scripts/build/",
       "packages/cairn-cms-dev/",
+      "packages/create-cairn-site/",
       "migrations/",
       "package.json",
       "package-lock.json",

@@ -66,6 +66,7 @@ describe('the table', () => {
     ['engine', 'src/lib/', 'src/lib/log/emit.ts'],
     ['engine', 'scripts/build/', 'scripts/build/build-admin-css.mjs'],
     ['engine', 'packages/cairn-cms-dev/', 'packages/cairn-cms-dev/package.json'],
+    ['engine', 'packages/create-cairn-site/', 'packages/create-cairn-site/index.js'],
     ['engine', 'migrations/', 'migrations/0001_roles.sql'],
     ['engine', 'package.json', 'package.json'],
     ['engine', 'package-lock.json', 'package-lock.json'],

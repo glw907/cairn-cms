@@ -10,16 +10,29 @@ import { checkVersionMatch, checkDistOnly, checkRepository } from '../../../scri
 
 describe('checkVersionMatch', () => {
   it('fails a planted mismatch and names both versions', () => {
-    const result = checkVersionMatch('0.97.0', '0.96.0');
+    const result = checkVersionMatch('0.97.0', '0.96.0', 'x/package.json');
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error).toMatch(/0\.97\.0/);
       expect(result.error).toMatch(/0\.96\.0/);
+      expect(result.error).toMatch(/x\/package\.json/);
     }
   });
 
   it('passes when the two versions are equal', () => {
-    expect(checkVersionMatch('0.97.0', '0.97.0')).toEqual({ ok: true });
+    expect(checkVersionMatch('0.97.0', '0.97.0', 'x/package.json')).toEqual({ ok: true });
+  });
+});
+
+describe('the launcher manifest', () => {
+  const read = (path: string) =>
+    JSON.parse(readFileSync(resolve(__dirname, '../../..', path), 'utf8')) as Record<string, unknown>;
+  const path = 'packages/create-cairn-site/package.json';
+
+  it('carries the root version, since the launcher installs the engine at its own', () => {
+    expect(checkVersionMatch(read('package.json').version as string, read(path).version as string, path)).toEqual({
+      ok: true
+    });
   });
 });
 
@@ -67,7 +80,7 @@ describe('checkRepository', () => {
     expect(checkRepository({ repository: { url: 'git+https://github.com/other/repo.git' } }, 'x').ok).toBe(false);
   });
 
-  it.each(['packages/cairn-cms-dev/package.json'])(
+  it.each(['packages/cairn-cms-dev/package.json', 'packages/create-cairn-site/package.json'])(
     'passes the real manifest %s',
     (path) => {
       const manifest = JSON.parse(readFileSync(resolve(__dirname, '../../..', path), 'utf8'));

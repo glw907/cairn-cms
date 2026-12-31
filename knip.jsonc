@@ -48,6 +48,10 @@
         "!src/**/*.test.ts!"
       ]
     },
+    "packages/create-cairn-site": {
+      "entry": ["index.js!"],
+      "project": ["*.js!"]
+    },
     "examples/showcase": {
       "sveltekit": true,
       "entry": [

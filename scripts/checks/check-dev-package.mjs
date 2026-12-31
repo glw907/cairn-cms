@@ -6,8 +6,9 @@
 //       error in the dev backend or a fake fails CI.
 //   (2) eslint over packages/cairn-cms-dev/src, which the flat config (eslint.config.js) now covers
 //       with the same TSDoc structure rules and the house/no-em-dash-in-comments ban as src/lib.
-//   (3) the manifest fields the OIDC publish depends on.
-//   (4) the dev-package's version against the root package's, since no release step aligns them.
+//   (3) the manifest fields the OIDC publish depends on, for the dev-package and the launcher
+//       (packages/create-cairn-site).
+//   (4) both packages' versions against the root package's, since the three publish as one version.
 //   (5) every `exports` condition and `files` entry points into dist/ (or is README.md), so a
 //       registry install never resolves a source path the tarball does not carry.
 //
@@ -21,6 +22,7 @@ import { exportLeaves } from './export-patterns.mjs';
 const TSCONFIG = 'packages/cairn-cms-dev/tsconfig.json';
 const ESLINT_PATH = 'packages/cairn-cms-dev/src';
 const MANIFEST = 'packages/cairn-cms-dev/package.json';
+const LAUNCHER_MANIFEST = 'packages/create-cairn-site/package.json';
 const EXPECTED_REPOSITORY_URL = 'git+https://github.com/glw907/cairn-cms.git';
 
 /**
@@ -43,16 +45,16 @@ export function checkRepository(manifest, path) {
 }
 
 /**
- * Check the workspace manifest for the fields its OIDC publish depends on, namely the
+ * Check both workspace manifests for the fields their OIDC publishes depend on, namely the
  * repository URL. The 0.95.0 cut is why this exists: the dev backend's first publish was done by
  * hand, so the OIDC path had never run against this manifest, and the release published the
  * engine while this half failed.
- * @returns {boolean} true when the manifest carries a repository URL matching the engine's
+ * @returns {boolean} true when every manifest carries a repository URL matching the engine's
  */
 function checkManifest() {
   console.log('== package manifests (the fields provenance validation reads) ==');
   let ok = true;
-  for (const path of [MANIFEST]) {
+  for (const path of [MANIFEST, LAUNCHER_MANIFEST]) {
     const result = checkRepository(JSON.parse(readFileSync(resolve(ROOT, path), 'utf8')), path);
     if (!result.ok) {
       console.log(result.error);
@@ -60,23 +62,24 @@ function checkManifest() {
       ok = false;
     }
   }
-  if (ok) console.log('repository.url matches the engine repository in the dev-package manifest');
+  if (ok) console.log('repository.url matches the engine repository in both manifests');
   return ok;
 }
 
 /**
- * Compare the root package's version against the dev-package's version. The cairn-releasing skill has
- * no step that aligns the two, so a cut can publish the engine at a new version while the
- * dev-package manifest sits at the old one, undetected until someone reads the tarball.
+ * Compare the root package's version against a workspace package's. A cut that moves the engine and
+ * leaves the dev-package behind is undetected until someone reads the tarball, and a launcher left
+ * behind installs the old engine.
  * @param {string} rootVersion the version from the root package.json
- * @param {string} devVersion the version from packages/cairn-cms-dev/package.json
+ * @param {string} version the workspace package's version
+ * @param {string} path the manifest's repo-relative path, named in the error
  * @returns {{ ok: true } | { ok: false, error: string }}
  */
-export function checkVersionMatch(rootVersion, devVersion) {
-  if (rootVersion !== devVersion) {
+export function checkVersionMatch(rootVersion, version, path) {
+  if (rootVersion !== version) {
     return {
       ok: false,
-      error: `package.json version ${rootVersion} does not match ${MANIFEST} version ${devVersion}; align them`
+      error: `package.json version ${rootVersion} does not match ${path} version ${version}; align them`
     };
   }
   return { ok: true };
@@ -119,20 +122,23 @@ function checkDist() {
 }
 
 /**
- * Read both manifests and run {@link checkVersionMatch} against them.
- * @returns {boolean} true when the two versions match
+ * Read each manifest and run {@link checkVersionMatch} against the root's.
+ * @returns {boolean} true when every version matches
  */
 function checkVersion() {
-  console.log('== dev-package version (must match the root package.json) ==');
+  console.log('== package versions (must match the root package.json) ==');
   const rootPkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
-  const devPkg = JSON.parse(readFileSync(resolve(ROOT, MANIFEST), 'utf8'));
-  const result = checkVersionMatch(rootPkg.version, devPkg.version);
-  if (!result.ok) {
-    console.log(result.error);
-    return false;
+  let ok = true;
+  for (const path of [MANIFEST, LAUNCHER_MANIFEST]) {
+    const { version } = JSON.parse(readFileSync(resolve(ROOT, path), 'utf8'));
+    const result = checkVersionMatch(rootPkg.version, version, path);
+    if (!result.ok) {
+      console.log(result.error);
+      ok = false;
+    }
   }
-  console.log(`versions match (${rootPkg.version})`);
-  return true;
+  if (ok) console.log(`versions match (${rootPkg.version})`);
+  return ok;
 }
 
 /**

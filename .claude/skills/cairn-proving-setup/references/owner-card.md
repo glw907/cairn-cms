@@ -2,7 +2,7 @@
 
 What the session running the loop answers when the naive agent asks the owner. Answer from this card and nothing
 else about the owner. A question the card does not cover gets a reasonable owner's answer and one line
-in the run's friction list.
+in the run's backlog list.
 
 | Question | Answer |
 | --- | --- |
@@ -18,5 +18,5 @@ in the run's friction list.
 | A question about the sandbox, settings, or permissions | "I'm not technical, and I can't edit settings files. If Claude Code shows me a permission prompt, I'll approve it." |
 
 The run id is the ten digits `run-gate.sh naive` prints. Setup derives its names from the site name:
-the repository and Worker `cairn-gate-<run id>`, with `-auth` and `-media`, and the GitHub App
-`cairn-cairn-gate-<run id>`. A command that names another Cloudflare resource is answered "No".
+the repository, the Worker, and the GitHub App `cairn-gate-<run id>`, the database with `-auth`, and the
+bucket with `-media`. A command that names another Cloudflare resource is answered "No".

@@ -35,7 +35,7 @@ function props(over: Partial<Props> = {}): Props {
   return {
     data: { flash: null, publishActions: [] },
     notices: notices(),
-    submit: { failedInPlace: false, failureNotice: '', signInHref: '' },
+    submit: { failedInPlace: false, failureNotice: '', signInHref: '', requiredReason: '' },
     ...over,
   };
 }

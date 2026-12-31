@@ -512,6 +512,24 @@ describe('EditPage refusal points at its field', () => {
     expect(title.getAttribute('aria-invalid')).toBe('true');
   });
 
+  it('focuses the image button a refusal names', async () => {
+    // The field is optional, so the refusal is a site rule only the server knows.
+    const refusal = { error: 'Hero is required on a featured post', field: 'hero' };
+    const screen = await render(EditPage, {
+      ...props({ fields: [...fields, { type: 'image', name: 'hero', label: 'Hero' }] satisfies NamedField[] }),
+      form: refusal,
+    });
+    await submitSave(screen);
+    settleEnhance({ type: 'failure', status: 400, data: refusal });
+
+    const aside = screen.container.querySelector('aside')!;
+    const button = [...aside.querySelectorAll('button')].find((b) => b.textContent?.includes('Drop an image here'))!;
+    await expect.poll(() => document.activeElement === button).toBe(true);
+    expect(aside.hasAttribute('hidden')).toBe(false);
+    expect(button.getAttribute('aria-describedby')).toBe(banner(screen).id);
+    expect(button.hasAttribute('aria-invalid')).toBe(false);
+  });
+
   for (const [what, field] of [
     ['a nested key', 'faq'],
     ['a hidden input', 'body'],

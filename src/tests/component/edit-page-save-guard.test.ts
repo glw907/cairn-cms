@@ -99,3 +99,121 @@ describe('EditPage Save guard', () => {
     expect(saveDisabled(screen)).toEqual([true, true, true]);
   });
 });
+
+describe('EditPage required image and reference', () => {
+  beforeEach(() => resetEnhance());
+
+  const title: NamedField = { type: 'text', name: 'title', label: 'Title', required: true };
+  const hero: NamedField = { type: 'image', name: 'hero', label: 'Hero', required: true };
+  const author: NamedField = { type: 'reference', name: 'author', label: 'Author', concept: 'people', required: true };
+  const related: NamedField = {
+    type: 'array',
+    name: 'related',
+    label: 'Related',
+    required: true,
+    item: { type: 'reference', label: '', concept: 'posts' },
+  };
+  const gallery: NamedField = {
+    type: 'array',
+    name: 'gallery',
+    label: 'Gallery',
+    item: { type: 'image', label: 'Photo', required: true },
+  };
+
+  const aside = (screen: Screen) => screen.container.querySelector('aside')!;
+  const banner = (screen: Screen) => screen.container.querySelector<HTMLElement>('#cairn-edit-error');
+  const imageButton = (screen: Screen) =>
+    [...aside(screen).querySelectorAll('button')].find((b) => b.textContent?.includes('Drop an image here'))!;
+  const labelled = (screen: Screen, label: string) =>
+    aside(screen).querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+
+  /** Mount with these fields beside the title, dirty the body, and select Save. */
+  async function saveWith(fields: NamedField[], over: Partial<EditData> = {}) {
+    const screen = await render(EditPage, props({ fields: [title, ...fields], ...over }));
+    await makeDirty(screen);
+    bandSave(screen).click();
+    return screen;
+  }
+
+  /** Check that the save stopped at `button` for `reason`: nothing sent, and Save still enabled. */
+  async function expectStoppedAt(screen: Screen, button: HTMLButtonElement, reason: string) {
+    await expect.poll(() => document.activeElement === button).toBe(true);
+    expect(aside(screen).hasAttribute('hidden')).toBe(false);
+    expect(banner(screen)?.textContent).toBe(reason);
+    expect(enhanceRuns).toEqual([]);
+    expect(saveDisabled(screen)).toEqual([false, false, false]);
+  }
+
+  it('stops a save with an empty required image and focuses its button', async () => {
+    const screen = await saveWith([hero, author], { flash: 'saved' });
+    // The image comes first in the form, so the empty reference after it waits for the next save.
+    await expectStoppedAt(screen, imageButton(screen), 'Hero is required');
+    // The strip for the save that loaded this page would contradict the refusal.
+    expect(screen.container.querySelector('.cairn-feedback')).toBeNull();
+  });
+
+  it('stops a save with an empty required reference and focuses its button', async () => {
+    const single = await saveWith([author]);
+    await expectStoppedAt(single, labelled(single, 'Author'), 'Author is required');
+    single.unmount();
+
+    const many = await saveWith([related]);
+    await expectStoppedAt(many, labelled(many, 'Add Related'), 'Related is required');
+  });
+
+  it('opens the closed row that holds the empty required image', async () => {
+    const screen = await render(
+      EditPage,
+      props({ fields: [title, gallery], frontmatter: { title: 'Hello', gallery: [{ src: '', alt: '' }] } }),
+    );
+    await makeDirty(screen);
+    const toggle = aside(screen).querySelector('[data-cairn-row-toggle]')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    bandSave(screen).click();
+    await expectStoppedAt(screen, imageButton(screen), 'Photo is required');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('describes the button by the reason and leaves the live region empty', async () => {
+    const screen = await saveWith([hero]);
+    const button = imageButton(screen);
+    await expect.poll(() => document.activeElement === button).toBe(true);
+    expect(button.getAttribute('aria-describedby')).toBe(banner(screen)!.id);
+    // ARIA has no invalid state for a button.
+    expect(button.hasAttribute('aria-invalid')).toBe(false);
+    expect(screen.container.querySelector('[aria-live="assertive"]')?.textContent).toBe('');
+  });
+
+  it('drops the reason once the field is filled, and not before', async () => {
+    const linkTargets = [
+      { concept: 'people', id: 'jane', permalink: '/people/jane', title: 'Jane Doe', draft: false },
+      { concept: 'posts', id: 'other', permalink: '/posts/other', title: 'Other post', draft: false },
+    ];
+    const optionalRelated = { ...related, required: false } as NamedField;
+    const screen = await saveWith([author, optionalRelated], { linkTargets });
+    const button = labelled(screen, 'Author');
+    await expect.poll(() => document.activeElement === button).toBe(true);
+
+    labelled(screen, 'Add Related').click();
+    await screen.getByRole('button', { name: /Other post/ }).click();
+    await expect.poll(() => aside(screen).querySelector('input[name="related"]')).not.toBeNull();
+    expect(banner(screen)?.textContent).toBe('Author is required');
+    expect(button.getAttribute('aria-describedby')).toBe('cairn-edit-error');
+
+    button.click();
+    await screen.getByRole('button', { name: /Jane Doe/ }).click();
+    await expect.poll(() => banner(screen)).toBeNull();
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('sends the save when each required image and reference is filled', async () => {
+    const optionalImage: NamedField = { type: 'image', name: 'cover', label: 'Cover' };
+    const optionalReference: NamedField = { type: 'reference', name: 'editor', label: 'Editor', concept: 'people' };
+    const image = { src: 'media:photo.0123456789abcdef', alt: 'A photo' };
+    const screen = await saveWith([optionalImage, optionalReference, hero, author, related, gallery], {
+      frontmatter: { title: 'Hello', hero: image, author: 'jane', related: ['other'], gallery: [image] },
+    });
+    await expect.poll(() => enhanceRuns.length).toBe(1);
+    expect(banner(screen)).toBeNull();
+  });
+});

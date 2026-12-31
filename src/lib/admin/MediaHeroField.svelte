@@ -60,8 +60,9 @@ popover's runUpload but resolves to this field, not an editor placeholder.
   import type { MediaEntry } from '../media/manifest.js';
 
   interface Props {
-    /** The field descriptor: the form input name base and the visible label. */
-    field: { name: string; label: string };
+    /** The field descriptor: the form input name base, the visible label, and whether an empty image
+     *  stops a save. */
+    field: { name: string; label: string; required?: boolean };
     /** The initial committed value, from `data.frontmatter[field.name]`. */
     value?: { src: string; alt: string; caption?: string; decorative?: boolean };
     /** Whether the initial hero is an explicit decorative choice (an empty alt that is not debt).
@@ -431,6 +432,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
           type="button"
           class="flex-none bg-transparent p-1 type-meta font-medium text-[var(--color-primary)] underline underline-offset-2"
           aria-haspopup="dialog"
+          data-cairn-field={field.name}
           onclick={(e) => openDialog('placement', e.currentTarget)}
         >
           {committedStatus === 'needs-alt' ? 'Add' : 'Edit'}
@@ -450,7 +452,8 @@ popover's runUpload but resolves to this field, not an editor placeholder.
       {/if}
     </div>
   {:else}
-    <!-- The empty state: a slim labeled dropzone plus one plain unify line. -->
+    <!-- The empty state: a slim labeled dropzone plus one plain unify line. The button carries the
+         server's sentence for an empty required image, so the submit handler can stop the save here. -->
     <span class="type-body font-medium">{field.label}</span>
     <button
       type="button"
@@ -458,6 +461,8 @@ popover's runUpload but resolves to this field, not an editor placeholder.
         ? 'border-[color-mix(in_oklab,var(--color-primary)_45%,transparent)] bg-[color-mix(in_oklab,var(--color-primary)_4%,transparent)]'
         : 'border-base-300 bg-base-100'}"
       aria-haspopup="dialog"
+      data-cairn-field={field.name}
+      data-cairn-required={field.required ? `${field.label} is required` : undefined}
       onclick={(e) => openDialog('chooser', e.currentTarget)}
       ondragenter={onDropzoneDragenter}
       ondragover={onDropzoneDragover}

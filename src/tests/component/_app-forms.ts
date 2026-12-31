@@ -6,7 +6,8 @@
 //
 // `enhance` and `applyAction` stand in for the form action the edit page submits through. The stand-in
 // keeps the real contract a component depends on: the submit function runs first and may be async,
-// the request is only "sent" after it settles, and the callback it returns receives the result. The
+// the request is only "sent" after it settles and only if it did not cancel, and the callback it
+// returns receives the result. The
 // network is replaced by `settleEnhance`, which a test calls with the result the server would give.
 import { parse } from 'devalue';
 
@@ -90,14 +91,16 @@ export function enhance(
         : formElement.action,
     );
     const formData = new FormData(formElement, submitter);
+    let cancelled = false;
     const callback = await submit({
       action,
       formData,
       formElement,
       submitter,
-      cancel: () => {},
+      cancel: () => (cancelled = true),
       controller: new AbortController(),
     });
+    if (cancelled) return;
     enhanceRuns.push({ action: action.search, formData });
     const { result, update } = await new Promise<Answer>((resolve) => awaitingResult.push(resolve));
     await callback?.({ action, formData, formElement, result, update });

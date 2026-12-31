@@ -22,6 +22,8 @@ import { CLEAR, CTRL_C, DOWN, ENTER, fakeTerminal, readSentences, sendKeys, DARK
 export const HOST = 'tidewater.example.com';
 export const ZONE = { id: '0123456789abcdef0123456789abcdef', name: 'example.com', status: 'active', account: { id: 'fedcba9876543210fedcba9876543210' } };
 const ACCOUNT_PROGRAM = new URL('./_fake-account.mjs', import.meta.url).href;
+/** What `cf auth create` prints before it waits for the owner. */
+export const CODE_PROMPT = '\n  https://dash.cloudflare.com/oauth2/device?user_code=ABCD-EFGH\n\n  ABCD-EFGH\n\nYou have 5 minutes to approve this request.\n';
 /** How long a test waits for the run to get somewhere. Several runs at once share the processor. */
 const PATIENCE = { timeout: 60_000, interval: 10 };
 

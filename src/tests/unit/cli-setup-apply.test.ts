@@ -12,8 +12,8 @@ import { readKindChoices, runApply, runPlan, type ApplyOptions } from '../../lib
 import type { SetupPlan } from '../../lib/cli/setup/plan.js';
 import { STEP_ROWS } from '../../lib/cli/setup/step-rows.js';
 import { API_TOKENS_SWITCH } from '../../lib/cli/term/index.js';
-import { HOST, makeWorld, SECRETS, stubPrograms, type World } from './_fake-owner.js';
-import { expectOneOfEach, listCreations, listForms, readEverything, ROWS } from './_setup-rows.js';
+import { CODE_PROMPT, HOST, makeWorld, SECRETS, stubPrograms, type World } from './_fake-owner.js';
+import { expectOneOfEach, listCreations, listForms, readEverything, ROWS, useWorlds } from './_setup-rows.js';
 
 /** One line of a run's stream, with the fields these tests read. */
 interface Line {
@@ -34,28 +34,12 @@ const STEPS = STEP_ROWS.map(({ id }) => id);
 const EMAIL = 'marlow@example.com';
 /** The answers as flags, which is how `--plan` gets them. */
 const FLAGS = { name: ['Tidewater'], kind: ['blog'], theme: ['survey'], address: [HOST], email: [EMAIL], ai: ['decline'] };
-const CODE_PROMPT = '\n  https://dash.cloudflare.com/oauth2/device?user_code=ABCD-EFGH\n\n  ABCD-EFGH\n\nYou have 5 minutes to approve this request.\n';
 
-let bin: string;
-const worlds: World[] = [];
+const open = useWorlds();
 
-beforeAll(() => {
-  bin = mkdtempSync(join(tmpdir(), 'cairn-apply-bin-'));
-});
-afterAll(() => rmSync(bin, { recursive: true, force: true }));
-afterEach(async () => {
+afterEach(() => {
   vi.restoreAllMocks();
-  await Promise.all(worlds.splice(0).map((world) => world.close()));
-  vi.unstubAllEnvs();
 });
-
-/** Makes a world that goes away after the test. */
-async function open(): Promise<World> {
-  if (!process.env.PATH?.startsWith(bin)) stubPrograms(bin);
-  const world = await makeWorld();
-  worlds.push(world);
-  return world;
-}
 
 const planFile = (world: World): string => join(world.root, '.cairn/plan.json');
 
@@ -256,7 +240,7 @@ it('each wait names its page, its sentence, its link, and its end', async () => 
   expect(cloudflare.sentence).toBe(
     `Sign in to Cloudflare in the page that opened, check that the code is ${cloudflare.code}, turn on ${API_TOKENS_SWITCH}, and approve. If no page opened, go to ${cloudflare.link}.`,
   );
-  expect(repository.sentence).toBe(`On the page that opened, make the empty repository ${creates.repository}. If no page opened, go to ${repository.link}.`);
+  expect(repository.sentence).toBe(`On the page that opens, make the empty repository ${creates.repository}. If no page opened, go to ${repository.link}.`);
   expect(app.sentence).toBe(`On the same page, create the GitHub app ${creates.app}.`);
   expect(install.sentence).toBe(`Install the app on ${creates.repository} only.`);
   // The link is the page setup opened, without the key that only the owner's browser gets.

@@ -1,15 +1,13 @@
 // cairn-cms: reads the plan that `cairn new --apply` runs. The owner approved what the plan shows, so a plan is
 // refused when setup in this folder wouldn't have made it. Nothing here reaches a provider.
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import { basename, dirname, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
-import { resolveSourceRoot } from '../../guidance/install.js';
 import { isOnDomain } from './address.js';
 import { readAnswers } from './answers.js';
-import type { KindChoice } from './choices.js';
+import { readPackageJson, type KindChoice } from './choices.js';
 import { isCloudflareId } from './cloudflare/session.js';
 import { makePlan, type SetupPlan } from './plan.js';
 import { readStateFile } from './state.js';
@@ -56,7 +54,7 @@ export async function readPlanFile(options: PlanFileOptions): Promise<{ plan: Ch
   const again = 'Make the plan again with `npx cairn new --plan` and its answers.';
   const path = resolve(root, planPath);
   if (!existsSync(path)) return { refusal: `There is no plan file at ${planPath}. Make one with \`npx cairn new --plan\` and its answers.` };
-  const schema = JSON.parse(await readFile(resolveSourceRoot('schema/cairn-setup-plan.schema.json'), 'utf8')) as object;
+  const schema = await readPackageJson<object>('schema/cairn-setup-plan.schema.json');
   let plan: SetupPlan;
   try {
     plan = (await readStateFile<SetupPlan>(dirname(path), basename(path), new Ajv2020({ strict: false }).compile(schema))) as SetupPlan;
@@ -64,8 +62,8 @@ export async function readPlanFile(options: PlanFileOptions): Promise<{ plan: Ch
     if (!(err instanceof CairnError)) throw err;
     return { refusal: `${err.detail}. ${again}` };
   }
-  const { checked, cloudflare } = plan;
-  if (!checked || cloudflare === undefined) return { refusal: `Cloudflare hasn't checked this plan. ${again}` };
+  const { cloudflare } = plan;
+  if (cloudflare === undefined) return { refusal: `Cloudflare hasn't checked this plan. ${again}` };
   if (plan.folder !== root) return { refusal: `This plan is for another folder, ${plan.folder}. Run it there, or make a plan for this folder with \`npx cairn new --plan\`.` };
   if (plan.engine !== engine) return { refusal: `Version ${plan.engine} of cairn made this plan, and this is version ${engine}. ${again}` };
   const read: CheckedPlan = { ...plan, cloudflare };

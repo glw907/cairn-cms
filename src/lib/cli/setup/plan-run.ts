@@ -9,7 +9,7 @@ import type { CfCallOptions, CfRunner } from './cloudflare/run.js';
 import {
   canCreateTokens,
   findSession,
-  hasProfile,
+  isLeftSignedIn,
   listAccountDomains,
   readSession,
   requireAccounts,
@@ -116,7 +116,7 @@ export async function runPlan({ endpoints, streams, ...options }: PlanOptions): 
   } catch (err) {
     if (signal?.aborted) return { exitCode: STOPPED_CODE };
     // A sign-in can be there however the run failed, and the owner is told how to end it.
-    const signedIn = runner.source === 'profile' && (await hasProfile(runner, { cwd: root }).catch(() => false));
+    const signedIn = await isLeftSignedIn(runner, root);
     print({ kind: 'step_failed', step, failure: describePlanFailure(err, { signedIn, scrubber }) });
     return { exitCode: 1 };
   } finally {

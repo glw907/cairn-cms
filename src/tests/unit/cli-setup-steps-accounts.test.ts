@@ -374,7 +374,7 @@ describe('runAccountSteps', () => {
         approvals: [
           {
             waiting: 'approve-create-repository',
-            sentence: `On the page that opened, make the empty repository tidewater. If no page opened, go to ${new URL(link).origin}.`,
+            sentence: `On the page that opens, make the empty repository tidewater. If no page opened, go to ${new URL(link).origin}.`,
           },
           { waiting: 'approve-create-app', sentence: 'On the same page, create the GitHub app cairn-tidewater.' },
         ],

@@ -94,11 +94,8 @@ export function createOpener(root: string, program: string = findProgram()): Ope
     },
     async close(grace = 0) {
       const opened = await Promise.all(pages);
-      const last = opened.at(-1)?.done;
-      const all = Promise.all(opened.map((page) => page?.done));
-      await Promise.race([all, sleep(grace, undefined, { ref: false })]);
-      // An earlier page that never opened can use up the wait, so the last one is asked by itself.
-      const isTaken = (await Promise.race([last, sleep(0, false)])) ?? false;
+      // The run is past what the earlier pages were for, so only the last one is worth a wait.
+      const isTaken = (await Promise.race([opened.at(-1)?.done, sleep(grace, false, { ref: false })])) ?? false;
       await Promise.all(opened.map((page) => page?.discard()));
       return isTaken;
     },

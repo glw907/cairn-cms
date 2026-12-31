@@ -9,10 +9,10 @@ import { buildAuthor, createApp, readApp, requireApp, type GithubApp } from './g
 import { hasInstall, installApp, type InstallOptions } from './github/install.js';
 import { APPROVAL_MS, startLocalServer, type LocalServer } from './github/server.js';
 import { readAppKey } from './key-file.js';
-import { deriveNames, SITE_BRANCH } from './names.js';
+import { deriveNames, describeApprovals, SITE_BRANCH } from './names.js';
 import { readRunFile, requireLearned, updateRunFile, type RunFile, type SetupAnswers } from './run-file.js';
 import { saveInputs, type SetupInputs } from './state.js';
-import { buildCall, runSteps, type Approval, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
+import { buildCall, runSteps, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
 import { hasSiteFiles } from './write-files.js';
 
 type LiveStep = SetupStep<LiveContext>;
@@ -65,14 +65,9 @@ function createAppStep({ siteName, address }: SetupAnswers, getServer: GetServer
     async run(context) {
       const { root, endpoints, scrubber, signal, report } = context;
       const server = await getServer();
-      const { repository, app } = deriveNames(siteName);
-      const approvals: Approval[] = [
-        {
-          waiting: 'approve-create-repository',
-          sentence: `On the page that opened, make the empty repository ${repository}. If no page opened, go to ${server.origin}.`,
-        },
-        { waiting: 'approve-create-app', sentence: `On the same page, create the GitHub app ${app}.` },
-      ];
+      const { createRepository, createApp: createAppThere } = describeApprovals(deriveNames(siteName));
+      const sentence = `${createRepository.sentence} If no page opened, go to ${server.origin}.`;
+      const approvals = [{ ...createRepository, sentence }, createAppThere];
       const open = (link: string) => {
         const sentence = `Waiting for you in the browser. If no page opened, go to ${link}.`;
         report({ kind: 'waiting', sentence, link, until: new Date(Date.now() + APPROVAL_MS), approvals });
@@ -99,9 +94,9 @@ function createInstallStep({ siteName }: SetupAnswers, getServer: GetServer): Li
       const { report, open } = context;
       const options = await readOptions(context);
       const server = await getServer();
-      const { repository } = deriveNames(siteName);
-      const sentence = `Waiting for you to install the app on ${repository} only.`;
-      const approvals: Approval[] = [{ waiting: 'approve-install-repo', sentence: `Install the app on ${repository} only.` }];
+      const names = deriveNames(siteName);
+      const sentence = `Waiting for you to install the app on ${names.repository} only.`;
+      const approvals = [describeApprovals(names).installApp];
       await installApp({
         ...options,
         server,

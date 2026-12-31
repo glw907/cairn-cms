@@ -5,7 +5,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { CairnError } from '../../diagnostics/error.js';
 import { STOPPED_CODE } from '../term/index.js';
 import type { KindChoice } from './choices.js';
-import { checkSuppliedToken, findSession, hasProfile, requireAccounts } from './cloudflare/session.js';
+import type { CfRunner } from './cloudflare/run.js';
+import { checkSuppliedToken, findSession, isLeftSignedIn, requireAccounts } from './cloudflare/session.js';
 import { createEventPrinter, type EventStreams, type RunEvent, type RunSummary } from './events.js';
 import { describeReason } from './failures.js';
 import { listFinished } from './left.js';
@@ -41,6 +42,8 @@ export interface ApplyOptions {
 interface ApplyRun extends Omit<ApplyOptions, 'endpoints' | 'streams' | 'planPath'>, Services {
   readonly print: (event: RunEvent) => void;
   readonly plan: CheckedPlan;
+  /** Runs commands that name no account. */
+  readonly runner: CfRunner;
 }
 
 /** How a refusal names each answer. */
@@ -58,14 +61,14 @@ const ANSWER_NAMES: Readonly<Record<keyof SetupAnswers, string>> = {
 export async function runApply({ endpoints, streams, planPath, ...options }: ApplyOptions): Promise<PlanEnd> {
   const { root, env, kinds, engine, signal } = options;
   const services = createServices(root, env, endpoints);
-  const { scrubber, opener, createRunner } = services;
+  const { scrubber, opener } = services;
+  const runner = services.createRunner();
   const print = createEventPrinter(streams, scrubber);
   const say = (text: string): unknown => streams.error.write(`${cleanText(scrubber, text)}\n`);
   const refuse = (usage: string): PlanEnd => ({ exitCode: 2, usage: cleanText(scrubber, usage) });
   const fail = async (failed: string, error: unknown): Promise<void> => {
-    const runner = createRunner();
     // A sign-in can be there however the run failed, and the owner is told how to end it.
-    const signedIn = runner.source === 'profile' && (await hasProfile(runner, { cwd: root }).catch(() => false));
+    const signedIn = await isLeftSignedIn(runner, root);
     const failure = describeReason(error, { run: readRunFileNow(root), scrubber, ...findLocalState(root, signedIn) });
     print({ kind: 'step_failed', step: failed, failure });
   };
@@ -84,7 +87,7 @@ export async function runApply({ endpoints, streams, planPath, ...options }: App
     if (different !== undefined) {
       return refuse(`Setup started in this folder with other answers. The ${different} in this plan is different. To continue that run, use \`npx cairn new\` in a terminal. To make another site, use a new folder.`);
     }
-    const run: ApplyRun = { ...options, ...services, print, plan };
+    const run: ApplyRun = { ...options, ...services, print, plan, runner };
     // A run that was killed left no count, so it goes on from the first step, and the finished ones pass at once.
     const start = isStarted ? Math.min(saved.finishedRows ?? 0, STEP_ROWS.length - 1) : 0;
     step = STEP_ROWS[start].id;
@@ -106,7 +109,7 @@ export async function runApply({ endpoints, streams, planPath, ...options }: App
       ? `Setup opened your site's admin in your browser, signed in. If it didn't open, ${askForLink}`
       : `Your site is live. To sign in to its admin, ${askForLink}`;
     // No sign-in link is on this stream, so the facts leave it out and no line points at one.
-    const hasSignIn = createRunner().source === 'profile';
+    const hasSignIn = runner.source === 'profile';
     const { attention, left } = listFinished(await readRunFile(root), { workflowLink: outcome.workflowLink, hasSignIn });
     for (const line of [...attention, ...left]) say(line);
     print({ kind: 'summary', summary, sentence });
@@ -135,12 +138,11 @@ function findDifference({ answers, cloudflare }: CheckedPlan, run: RunFile): str
  * @throws CairnError `setup.sign-in-failed` when the sign-in can't use the account, and what the checks throw
  */
 async function openAccount(run: ApplyRun, step: string, isStarted: boolean): Promise<void> {
-  const { root, signal, plan, createRunner } = run;
+  const { root, signal, plan, runner } = run;
   const { accountId, accountName, zoneId, zoneName } = plan.cloudflare;
   const call = { cwd: root, signal };
-  const runner = createRunner();
   if (isStarted && runner.source === 'token') {
-    await checkSuppliedToken(createRunner(accountId), call);
+    await checkSuppliedToken(run.createRunner(accountId), call);
     return;
   }
   const { accounts } = requireAccounts((await findSession(runner, call)) ?? (await signIn({ ...run, step }, runner)));
@@ -171,10 +173,11 @@ interface ReporterOptions {
 /** Turns what the rows report into events: one start and one end for each row, and one wait for each approval. */
 function createRowReporter({ print, say, start, started }: ReporterOptions): (event: RowEvent) => void {
   const ids = STEP_ROWS.map(({ id }): string => id);
-  const begun = new Set<string>();
+  const begun = new Set(started === undefined ? [] : [started]);
   const begin = (step: string): void => {
-    if (!begun.has(step) && step !== started) print({ kind: 'step_started', step });
+    if (begun.has(step)) return;
     begun.add(step);
+    print({ kind: 'step_started', step });
   };
   return (event) => {
     const { step } = event;
@@ -189,7 +192,7 @@ function createRowReporter({ print, say, start, started }: ReporterOptions): (ev
       if (at + 1 >= start && at + 1 < ids.length) begin(ids[at + 1]);
       return;
     }
-    if (event.approvals === undefined || event.link === undefined || event.until === undefined) return say(event.sentence);
+    if (event.approvals === undefined) return say(event.sentence);
     const { until } = event;
     // The page's whole address holds the key that keeps other users of the computer out of it.
     const { origin: link } = new URL(event.link);
@@ -198,7 +201,7 @@ function createRowReporter({ print, say, start, started }: ReporterOptions): (ev
 }
 
 /** Says what the finished run made. */
-function summarize({ root, plan, kinds, createRunner }: ApplyRun, opened: boolean): RunSummary {
+function summarize({ root, plan, kinds, runner }: ApplyRun, opened: boolean): RunSummary {
   const { siteName, kind, theme, address, email, aiPosture } = plan.answers;
   const { deployToken: _, ...names } = plan.creates;
   const chosen = kinds.find(({ id }) => id === kind)?.themes.find(({ id }) => id === theme);
@@ -214,6 +217,6 @@ function summarize({ root, plan, kinds, createRunner }: ApplyRun, opened: boolea
     themeDescription: chosen?.description ?? '',
     admin: `https://${address}/admin`,
     opened,
-    credential: createRunner().source === 'token' ? 'token' : 'approval',
+    credential: runner.source === 'token' ? 'token' : 'approval',
   };
 }

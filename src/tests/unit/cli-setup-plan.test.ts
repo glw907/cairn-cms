@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runCli } from '../../lib/cli/frame.js';
 import { readKindChoices, runPlan, type PlanOptions } from '../../lib/cli/setup/index.js';
 import type { SetupPlan } from '../../lib/cli/setup/plan.js';
-import { HOST, makeWorld, SECRETS, ZONE, type World } from './_fake-owner.js';
+import { CODE_PROMPT, HOST, makeWorld, SECRETS, ZONE, type World } from './_fake-owner.js';
 import { answerFlags } from './_new-flags.js';
 
 /** One line of a plan's stream, with the fields these tests read. */
@@ -40,7 +40,6 @@ const ANSWERS: PlanOptions['answers'] = {
 };
 const ACCOUNT_ID = ZONE.account.id;
 const OTHER = { id: '00112233445566778899aabbccddeeff', name: 'Harbor club' };
-const CODE_PROMPT = '\n  https://dash.cloudflare.com/oauth2/device?user_code=ABCD-EFGH\n\n  ABCD-EFGH\n\nYou have 5 minutes to approve this request.\n';
 /** A token in capitals and small letters, which a host name loses. */
 const MIXED = 'ThImBlE-LaGoOn-ScArLeT-93';
 const WITH_TOKEN = { CAIRN_CF_SETUP_TOKEN: SECRETS.suppliedToken };

@@ -1,11 +1,35 @@
 // cairn-cms: what the tests of a whole setup run share, whether the run is on the screens or under `--apply`: how to
 // stop each row half done, what a run made, and every form a secret could leave in.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 import { APP_KEY_PATH } from '../../lib/cli/setup/key-file.js';
-import { HOST, type World } from './_fake-owner.js';
+import { HOST, makeWorld, stubPrograms, type World } from './_fake-owner.js';
+
+/**
+ * Gives the tests of a file their worlds, with the programs setup starts replaced by stand-ins.
+ * @returns a function that makes a world, which goes away after the test
+ */
+export function useWorlds(): () => Promise<World> {
+  let bin: string;
+  const worlds: World[] = [];
+  beforeAll(() => {
+    bin = mkdtempSync(join(tmpdir(), 'cairn-setup-bin-'));
+  });
+  afterAll(() => rmSync(bin, { recursive: true, force: true }));
+  afterEach(async () => {
+    await Promise.all(worlds.splice(0).map((world) => world.close()));
+    vi.unstubAllEnvs();
+  });
+  return async () => {
+    if (!process.env.PATH?.startsWith(bin)) stubPrograms(bin);
+    const world = await makeWorld();
+    worlds.push(world);
+    return world;
+  };
+}
 
 /** The rows of a run, each with how a stop meets it half done. */
 export const ROWS: readonly (readonly [label: string, reach: (world: World) => Promise<unknown>])[] = [

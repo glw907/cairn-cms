@@ -14,7 +14,7 @@ import type { SetupEvent } from '../../lib/cli/term/progress-state.js';
 import { startFakeGithub } from './_fake-github.js';
 import { HOST, makeWorld, SECRETS, stubPrograms, ZONE, type World } from './_fake-owner.js';
 import { CLEAR, DARK, ENTER, expectGivenBack, readSentences, type FakeTerminal } from './_fake-terminal.js';
-import { expectOneOfEach, listCreations, listForms, readEverything, ROWS } from './_setup-rows.js';
+import { expectOneOfEach, listCreations, listForms, readEverything, ROWS, useWorlds } from './_setup-rows.js';
 
 /** Every event a run of this file gave the Progress screen. */
 const events: SetupEvent[] = vi.hoisted(() => []);
@@ -56,30 +56,13 @@ vi.mock('../../lib/cli/setup/cloudflare/run.js', async (importOriginal) => {
   return { ...runs, createCfRunner: vi.fn(runs.createCfRunner), credentialSource: vi.fn(runs.credentialSource) };
 });
 
-let bin: string;
-const worlds: World[] = [];
+const open = useWorlds();
 
-beforeAll(() => {
-  bin = mkdtempSync(join(tmpdir(), 'cairn-flow-bin-'));
-});
-
-afterAll(() => rmSync(bin, { recursive: true, force: true }));
-
-afterEach(async () => {
-  await Promise.all(worlds.splice(0).map((world) => world.close()));
+afterEach(() => {
   events.length = 0;
   opened.length = 0;
-  vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
-
-/** Makes a world that goes away after the test. */
-async function open(): Promise<World> {
-  if (!process.env.PATH?.startsWith(bin)) stubPrograms(bin);
-  const world = await makeWorld();
-  worlds.push(world);
-  return world;
-}
 
 /** Runs setup from an empty folder to its end, with an owner who approves everything. */
 async function runWhole(world: World, options: Parameters<World['start']>[0] = {}) {

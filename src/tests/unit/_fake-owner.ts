@@ -50,6 +50,12 @@ export interface Account {
   accounts: { id: string; name: string }[];
   /** The owner's email, which Cloudflare leaves out for some tokens. */
   email?: string;
+  /** What the sign-in may do, in place of all setup needs. */
+  scopes?: string[];
+  /** The DNS records at the site's address, in place of none. */
+  records?: { type: string; name: string }[];
+  /** Whether a supplied token may create tokens, in place of `allow`. */
+  tokenEffect?: 'allow' | 'deny';
   zones: unknown[];
   databases: string[];
   buckets: string[];
@@ -67,7 +73,7 @@ export interface Orders {
   /** The first words of a command that hangs after it did its work. */
   hold?: string;
   /** The first words of a command that Cloudflare refuses, and what it prints. */
-  refusal?: { words: string; stderr: string };
+  refusal?: { words: string; stdout?: string; stderr: string };
 }
 
 const certificates = new Map<string, ReturnType<typeof certify>>();

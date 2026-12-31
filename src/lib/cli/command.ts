@@ -59,6 +59,9 @@ export interface Command {
 /** The exit code of a usage error, unless a command declares its own `usageCode`. */
 export const USAGE_CODE = 2;
 
+/** The signals that ask a running command to stop: Ctrl+C, a closed terminal, and a plain `kill`. */
+export const STOP_SIGNALS = ['SIGINT', 'SIGHUP', 'SIGTERM'] as const;
+
 /** A usage error: the message, a blank line, and the help, on stderr. A command's `run` returns it for a bad argument. */
 export function usageError(message: string, help: string, exitCode: number = USAGE_CODE): Outcome {
   return { exitCode, stderr: `${message}\n\n${help}` };

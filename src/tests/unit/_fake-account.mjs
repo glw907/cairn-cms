@@ -39,7 +39,7 @@ const replies = [
           authenticated: true,
           email: account.email,
           accounts: account.accounts,
-          scopes: ['zone:read', 'account_api_tokens:create'],
+          scopes: account.scopes ?? ['zone:read', 'account_api_tokens:create'],
           tokenValid: true,
         }
       : { authenticated: false },
@@ -47,10 +47,10 @@ const replies = [
   reply('auth list', account.isSignedIn ? [{ name: 'cairn-setup', boundDirectories: [] }] : []),
   { match: ['auth', 'delete'] },
   reply('zones list', account.zones),
-  reply('dns records list', []),
+  reply('dns records list', account.records ?? []),
   reply('accounts tokens verify', { id: 'supplied', status: 'active' }),
   reply('accounts tokens permission-groups list', GROUPS.map((id) => ({ id, is_selectable: true }))),
-  reply('accounts tokens get', { policies: [{ effect: 'allow', permission_groups: [{ id: 'x', name: 'Account API Tokens Write' }] }] }),
+  reply('accounts tokens get', { policies: [{ effect: account.tokenEffect ?? 'allow', permission_groups: [{ id: 'x', name: 'Account API Tokens Write' }] }] }),
   reply('accounts tokens list', account.tokens.map(({ id, name }) => ({ id, name }))),
   reply('accounts tokens create', { id: `c0ffee${account.tokenCount}`, name: 'cairn-deploy-tidewater', value: account.tokenValue }),
   reply('accounts tokens delete', {}),
@@ -72,7 +72,8 @@ const replies = [
   { match: ['build'] },
   { match: ['deploy'] },
 ];
-if (fails) replies.unshift({ match: refusal.words.split(' '), stderr: refusal.stderr, exit: 1 });
+// A refused command still prints what it had printed by then, such as the code of a sign-in that expires.
+if (fails) replies.unshift({ match: refusal.words.split(' '), stdout: refusal.stdout, stderr: refusal.stderr, exit: 1 });
 replaceFile(scenarios, JSON.stringify(replies));
 
 if (!fails) {

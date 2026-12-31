@@ -3,7 +3,7 @@
 // name, so a run that stopped after a create and before its record goes on with what it made.
 import { domainToASCII } from 'node:url';
 import { CairnError } from '../../../diagnostics/error.js';
-import { describeAddressRule, isHostName, readHostName } from '../address.js';
+import { describeAddressRule, isHostName, isOnDomain, readHostName } from '../address.js';
 import type { deriveNames } from '../names.js';
 import { isDatabaseId } from '../state.js';
 import type { CfCallOptions, CfRunner } from './run.js';
@@ -110,7 +110,7 @@ export async function listDomains(cf: CfRunner, accountId: string, call: CfCallO
 export async function checkAddress(cf: CfRunner, domain: Domain, typed: string, call: CfCallOptions): Promise<string> {
   const { zoneId, zoneName } = domain;
   const address = readHostName(typed);
-  if (address === undefined || (address !== zoneName && !address.endsWith(`.${zoneName}`))) {
+  if (address === undefined || !isOnDomain(address, zoneName)) {
     throw new CairnError('setup.inputs-invalid', { message: describeAddressRule(zoneName) });
   }
   const records = await cf.runJson(['dns', 'records', 'list', '--zone', zoneId, '--name', address, '--per-page', '1000'], {

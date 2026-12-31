@@ -482,7 +482,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     id: 'setup.over-ssh',
     severity: 'blocker',
     title: "Setup can't run over SSH",
-    why: "GitHub sends each approval back to a browser on the computer that runs setup. Over SSH, that isn't the computer you browse from.",
+    why: "The pages you approve open on the computer that runs setup. Over SSH, that isn't the computer you browse from.",
     remediation: 'Run setup in a terminal on the computer you browse from.',
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },

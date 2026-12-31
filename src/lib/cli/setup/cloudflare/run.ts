@@ -2,9 +2,9 @@
 // Cloudflare session. It decides which copy runs, which credential it gets, and what a failure becomes.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { stripVTControlCharacters } from 'node:util';
 import { CairnError } from '../../../diagnostics/error.js';
 import { childOutput, runChild, type ChildResult } from '../../site/child.js';
+import { dropUnseen } from '../scrub.js';
 
 /** The `cf` profile that holds setup's sign-in, apart from any sign-in the owner already has. */
 export const PROFILE = 'cairn-setup';
@@ -174,10 +174,9 @@ function commandName(args: readonly string[]): string {
 /** Makes a runner that starts the engine's own `cf` with one credential. */
 export function createCfRunner(options: CfRunnerOptions): CfRunner {
   const { source, binary } = options;
-  // Control sequences go first: one inside a secret would hide it, and a reply can carry one that drives the terminal.
-  // The second pass takes the bare control characters, since a nested sequence leaves a working one behind.
-  const scrub = (text: string): string =>
-    options.scrub(stripVTControlCharacters(text).replace(/[^\P{Cc}\n\t]/gu, ''));
+  // Control sequences and unseen characters go first: one inside a secret would hide it, and a reply can carry one
+  // that drives the terminal.
+  const scrub = (text: string): string => options.scrub(dropUnseen(text));
 
   const refused = (args: readonly string[], why: string, cause?: CfFailure): CairnError =>
     new CairnError('setup.provider-refused', { message: scrub(`\`${commandName(args)}\` ${why}`), cause });

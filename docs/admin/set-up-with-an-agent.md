@@ -46,7 +46,7 @@ Ask for everything in one message, and don't choose for the owner. Say that setu
 
 The plan call needs the owner at the computer, because it can wait for them to sign in to Cloudflare. It creates nothing in their accounts.
 
-1. Stay in the empty folder. Setup writes the site there, and accepts only the files that npm added.
+1. Stay in the empty folder. Setup writes the site there, and accepts only what npm and an earlier plan put there.
 2. Tell the owner that a Cloudflare page is about to open.
 3. Run the plan with the owner's answers. For example:
 
@@ -74,13 +74,13 @@ npm create cairn-site -- --apply <plan>
 
 Replace `<plan>` with the `path` from the `planned` event.
 
-The owner's approvals come early in the run. Later, setup can wait 15 minutes for the site to answer at its address, or 30 minutes more when it can't reach its lookup service. It can then wait 10 minutes for GitHub's first deploy. No event marks those waits, so a quiet run isn't a stuck one.
+The owner's approvals come early in the run. Later, setup can wait up to 15 minutes for the site to answer at its address, and up to 10 more for GitHub's first deploy. If the address doesn't answer in time, the run stops, and you can continue it. No event marks those waits, so a quiet run isn't a stuck one.
 
 Don't open or look up the site's address before the run ends. A computer can remember that an address had no answer, and the owner's first visit then fails.
 
 ## Read the events
 
-`--plan` and `--apply` print one JSON object per line on stdout. npm can print lines of its own first, so skip any line that isn't JSON. The same news goes to stderr as sentences for a person. The `kind` of each event says what to do:
+`--plan` and `--apply` print one JSON object per line on stdout. npm can print lines of its own first, so skip any line that isn't JSON. Setup also writes its messages for a person to stderr. The `kind` of each event says what to do:
 
 | `kind` | What to do |
 | --- | --- |
@@ -91,7 +91,7 @@ Don't open or look up the site's address before the run ends. A computer can rem
 | `planned` | Show the owner the `review`. The plan is written. |
 | `summary` | Tell the owner that the site is live. |
 
-`--dry-run` prints one JSON plan instead of events. The `--json` option adds nothing, because these calls always print JSON.
+`--dry-run` prints one JSON plan, over several lines, instead of events. The `--json` option adds nothing, because these calls always print JSON.
 
 ## Pass on each wait
 
@@ -110,7 +110,7 @@ If no page opened for Cloudflare, the owner can go to the address in the sentenc
 
 ## Use a Cloudflare token
 
-The owner can set a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environment variable in place of the Cloudflare sign-in. The [setup reference](./setup-reference.md#environment) lists the permissions it needs. Never ask for the token's value, print it, or put it in a command. The variable must be set for every call, and the GitHub approvals stay the same. With it, `--plan` can also run over SSH, but `--apply` can't.
+The owner can set a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environment variable in place of the Cloudflare sign-in. The [setup reference](./setup-reference.md#environment) lists the permissions it needs. Never ask for the token's value, print it, or put it in a command. Set the variable for both calls, because a call without it uses the Cloudflare sign-in. The GitHub approvals stay the same. With the token, `--plan` can also run over SSH, but `--apply` can't.
 
 ## Continue a run that stopped
 
@@ -125,7 +125,7 @@ The exit code says how a call ended:
 | 0 | The site is live, or the plan was printed or written. |
 | 1 | An approval timed out, a step couldn't finish, or the call ran over SSH. |
 | 2 | An option, an answer, or the plan file can't be used, or `--plan` ran in a folder where setup has started. The message is on stderr. |
-| 130 | Ctrl+C stopped the run. |
+| 130 | Ctrl+C or another stop signal ended the run. |
 
 ## Verify the finished site
 

@@ -5,7 +5,7 @@ description: Sets up a new cairn site with `npm create cairn-site`. Use when a p
 
 # Set up a cairn site
 
-`npm create cairn-site` creates the site's GitHub repository, its Cloudflare Worker, database, and media bucket, and opens the site's admin in the person's browser. You make two calls: `--plan` checks the answers and creates nothing, and `--apply` creates the site. Setup is tested on Linux only.
+`npm create cairn-site` publishes a site from the person's GitHub repository and Cloudflare account, and opens its admin in their browser. You make two calls: `--plan` checks the answers and creates nothing, and `--apply` creates the site. Setup is tested on Linux only.
 
 After the first call has installed cairn in the folder, `npx cairn help agents` prints the full guide there. Read it before `--plan`. `npm create cairn-site -- --help` lists the options.
 
@@ -49,11 +49,11 @@ Each event is one JSON object per line on stdout. Skip any line that isn't JSON.
 
 The waits are `approve-cloudflare` (about 5 minutes for each code, up to three codes), `approve-create-repository` and `approve-create-app` (15 minutes together), and `approve-install-repo` (15 more). A new Cloudflare code is a new event, so show the newest one.
 
-A quiet run isn't stuck. Setup can wait 15 minutes for the address to answer, sometimes 30 more, and then 10 for GitHub's first deploy, all with no event. Don't open, `curl`, or `dig` the address before `summary`: the computer can remember that it had no answer, and the person's first visit then fails.
+A quiet run isn't stuck. Setup can wait 15 minutes for the address to answer, then 10 for GitHub's first deploy, with no event. Don't open, `curl`, or `dig` the address before `summary`: the computer can remember that it had no answer, and the person's first visit then fails.
 
 ## When it stops
 
-1. Read the exit code: 0 finished, 1 stopped or timed out, 2 refused an option, an answer, or the plan, and 130 stopped by Ctrl+C. For 2, the reason is on stderr.
+1. Read the exit code: 0 finished, 1 stopped or timed out, 2 refused an option, an answer, or the plan, and 130 ended by a stop signal such as Ctrl+C. For 2, the reason is on stderr.
 2. On a `step_failed` event, have the person settle what `failure` names. Don't change an answer to get past it.
 3. Check that the earlier run has ended. Two runs in one folder can clash.
 4. Run the same `--apply` command in the same folder. It continues from the first unfinished step. Do this after a time limit cuts the call off, too.

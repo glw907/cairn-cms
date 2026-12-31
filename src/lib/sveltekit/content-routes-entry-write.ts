@@ -33,6 +33,7 @@ import {
   type ManifestEntry,
 } from '../content/manifest.js';
 import { CommitConflictError, isConflict } from '../github/types.js';
+import { CairnError } from '../diagnostics/error.js';
 import { commitFailure, logCommitFailed } from './commit-log.js';
 import { log } from '../log/emit.js';
 import { parseMediaEntries, readMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
@@ -334,7 +335,10 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
       // With no head on the default branch (it was renamed, say) there is nothing to cut the pending
       // branch from. Refuse in place, so the author keeps the work.
       if ((await backend.branchHead(backend.defaultBranch)) === null) {
-        logCommitFailed(commitFields, new Error(`cairn: the default branch ${backend.defaultBranch} has no head`));
+        logCommitFailed(
+          commitFields,
+          new CairnError('github.request-failed', { message: `The default branch ${backend.defaultBranch} has no head` }),
+        );
         return fail(
           503,
           saveRefusal("Your changes weren't saved. Try again, and tell your site's developer if this keeps happening.", posted),

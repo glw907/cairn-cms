@@ -302,6 +302,14 @@ export async function hasProfile(runner: CfRunner, call: CfCallOptions): Promise
   return profiles.some(({ name }) => name === PROFILE);
 }
 
+/**
+ * Tells whether a run that ends now leaves the owner signed in. A supplied token is no sign-in, and a lookup that
+ * fails finds none.
+ */
+export async function isLeftSignedIn(runner: CfRunner, root: string): Promise<boolean> {
+  return runner.source === 'profile' && (await hasProfile(runner, { cwd: root }).catch(() => false));
+}
+
 /** Signs the owner out by deleting the profile. A supplied token has no profile, so nothing runs. */
 export async function signOut(runner: CfRunner, call: CfCallOptions): Promise<void> {
   if (runner.source === 'token') return;

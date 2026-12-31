@@ -1,9 +1,28 @@
 // cairn-cms: the events an agent follows a run by. Each is one line of JSON on stdout, in the shape of
 // `schema/cairn-setup-event.schema.json`, and stderr says the same in sentences for a person. Every line goes
 // through the scrubber here, so no caller has to remember to.
-import type { StepFailure } from '../term/progress-state.js';
+import type { ReasonedFailure } from './failures.js';
 import type { SetupPlan } from './plan.js';
+import type { SetupAnswers } from './run-file.js';
 import { cleanText, type Scrubber } from './scrub.js';
+
+/** What a finished run made, and where the owner goes next. */
+export interface RunSummary extends Omit<SetupPlan['creates'], 'deployToken'> {
+  readonly siteName: string;
+  readonly folder: string;
+  readonly zone: string;
+  readonly addresses: readonly string[];
+  readonly ownerEmail: string;
+  readonly posture: SetupAnswers['aiPosture'];
+  readonly theme: string;
+  readonly themeDescription: string;
+  /** The plain address of the site's admin, never the sign-in link. */
+  readonly admin: string;
+  /** Whether the owner's browser took the sign-in link. */
+  readonly opened: boolean;
+  /** Whether the run used a supplied token, or the owner's approval. */
+  readonly credential: 'token' | 'approval';
+}
 
 /** Something that happened, before it's a line. */
 export type RunEvent =
@@ -11,8 +30,7 @@ export type RunEvent =
   | {
       readonly kind: 'step_failed';
       readonly step: string;
-      /** The failure, with the id of its condition as the `reason`. */
-      readonly failure: StepFailure & { readonly reason: string };
+      readonly failure: ReasonedFailure;
     }
   | {
       readonly kind: 'waiting';
@@ -20,11 +38,15 @@ export type RunEvent =
       /** The approval the run waits for. */
       readonly waiting: string;
       readonly sentence: string;
+      /** The page. For one setup serves itself it lacks the page's key, which no event may carry. */
       readonly link: string;
       readonly until: Date;
       /** The code Cloudflare's page shows, which is meant to be seen. */
-      readonly code: string;
+      readonly code?: string;
     }
+  /** The run goes on with an unfinished site, at the named step. */
+  | { readonly kind: 'resumed'; readonly step: string; readonly sentence: string }
+  | { readonly kind: 'summary'; readonly summary: RunSummary; readonly sentence: string }
   | {
       readonly kind: 'planned';
       /** The plan file, from the site's folder. */

@@ -69,7 +69,7 @@ export interface RunFile {
   /** What a stopped or repaired run made and can't remove, each with the page that removes it. */
   readonly leftBehind?: readonly { readonly kind: string; readonly name: string; readonly link: string }[];
   /**
-   * How many rows of the Progress screen the last run finished. Only the resumed screen reads it. Whether a step
+   * How many rows of the Progress screen the last run finished. A run that goes on reads it to say where. Whether a step
    * is done is never decided by it.
    */
   readonly finishedRows?: number;

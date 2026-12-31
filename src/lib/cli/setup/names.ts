@@ -36,3 +36,18 @@ export function deriveNames(siteName: string) {
 
 /** The branch setup commits and pushes the site to, and the one the site's workflow deploys. */
 export const SITE_BRANCH = 'main';
+
+/** Something the owner does in the browser, under the id the event schema gives it. */
+export interface Approval<Id extends string = string> {
+  readonly waiting: Id;
+  readonly sentence: string;
+}
+
+/** What the owner approves at GitHub, as a plan lists it and a run asks for it. */
+export function describeApprovals({ repository, app }: Pick<ReturnType<typeof deriveNames>, 'repository' | 'app'>) {
+  return {
+    createRepository: { waiting: 'approve-create-repository', sentence: `On the page that opens, make the empty repository ${repository}.` },
+    createApp: { waiting: 'approve-create-app', sentence: `On the same page, create the GitHub app ${app}.` },
+    installApp: { waiting: 'approve-install-repo', sentence: `Install the app on ${repository} only.` },
+  } as const satisfies Record<string, Approval>;
+}

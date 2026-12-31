@@ -367,8 +367,23 @@ describe('runAccountSteps', () => {
     expect(link).toMatch(/^http:\/\/127\.0\.0\.1:\d+\//);
     const waiting = { kind: 'waiting', link, until: expect.any(Date) };
     expect(reports).toEqual([
-      { ...waiting, sentence: `Waiting for you in the browser. If no page opened, go to ${link}.` },
-      { ...waiting, sentence: 'Waiting for you to install the app on tidewater only.' },
+      {
+        ...waiting,
+        sentence: `Waiting for you in the browser. If no page opened, go to ${link}.`,
+        // An event is printed for the agent, so it names the page without the key.
+        approvals: [
+          {
+            waiting: 'approve-create-repository',
+            sentence: `On the page that opened, make the empty repository tidewater. If no page opened, go to ${new URL(link).origin}.`,
+          },
+          { waiting: 'approve-create-app', sentence: 'On the same page, create the GitHub app cairn-tidewater.' },
+        ],
+      },
+      {
+        ...waiting,
+        sentence: 'Waiting for you to install the app on tidewater only.',
+        approvals: [{ waiting: 'approve-install-repo', sentence: 'Install the app on tidewater only.' }],
+      },
     ]);
     for (const report of reports) {
       const until = report.kind === 'waiting' ? Number(report.until) : 0;

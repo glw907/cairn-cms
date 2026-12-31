@@ -188,7 +188,7 @@ describe('color: what reads on the ground', () => {
   });
 
   it('a link is violet and underlined, and help is muted italic', async () => {
-    const address = 'https://cairn.pub/themes';
+    const address = 'https://github.com/settings/apps';
     const { paint, link } = await readLook({ ...TRUE_COLOR, CAIRN_THEME: 'dark' });
     expect(paint('help', 'Skip this.')).toBe('\x1b[3m\x1b[38;2;168;164;158mSkip this.\x1b[39m\x1b[23m');
     const shown = `\x1b[4m\x1b[38;2;185;165;251m${address}\x1b[39m\x1b[24m`;

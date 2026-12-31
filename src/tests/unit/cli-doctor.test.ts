@@ -142,7 +142,7 @@ describe('the doctor reports', () => {
         `${bindings.title} failed.`,
         `  Why: ${bindings.why}`,
         `  Fix: ${bindings.remediation}`,
-        '  Docs: https://cairn.pub/docs/admin/is-it-working#validate-the-site-record',
+        '  Docs: https://github.com/glw907/cairn-cms/blob/main/docs/admin/is-it-working.md#validate-the-site-record',
         '',
         '0 passed, 1 failed, 0 skipped, 0 info, 0 unchecked',
         '',
@@ -181,7 +181,7 @@ describe('the doctor reports', () => {
     expect(report.checks.map(({ state }) => state)).toEqual(['pass', 'fail', 'skip', 'pass', 'unknown']);
     expect(report.checks[1]).toMatchObject({
       condition: 'config.site-record-invalid',
-      fix: { url: 'https://cairn.pub/docs/admin/is-it-working#validate-the-site-record' },
+      fix: { url: 'https://github.com/glw907/cairn-cms/blob/main/docs/admin/is-it-working.md#validate-the-site-record' },
     });
     expect(report.checks[3]).toEqual({ checkId: 'fixture.check', state: 'pass', note: 'an advisory' });
     expect(report).toMatchObject({ verdict: 'CRITICAL', exitCode: 2, checkedAt: '2026-12-17T00:00:00.000Z' });

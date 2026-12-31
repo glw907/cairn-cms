@@ -29,5 +29,11 @@ The engine is installed at the same version as this package. If the folder alrea
 that copy runs, whatever its version. The package adds a `package.json` when the folder has none, and npm runs without
 any package's install scripts.
 
-npm's output goes to standard error. Standard output holds only what `cairn new` prints, and the exit code is the one
-`cairn new` returns, or 130 if a signal stopped it.
+The output of `npm install` goes to standard error, so standard output holds what `cairn new` prints. `npm create` also
+prints a short banner there. To leave it out, for example when a script reads the output, add `--silent`:
+
+```sh
+npm create --silent cairn-site -- --help
+```
+
+The exit code is the one `cairn new` returns, or 130 if a signal stopped it.

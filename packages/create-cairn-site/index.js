@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { isatty } from 'node:tty';
 
 const ENGINE = '@glw907/cairn-cms';
 const installed = join(process.cwd(), 'node_modules', ENGINE);
@@ -18,10 +19,11 @@ const installed = join(process.cwd(), 'node_modules', ENGINE);
 function run(command, args, stdio) {
   return new Promise((resolve) => {
     const child = spawn(command, args, { stdio });
+    const atTerminal = [0, 1, 2].some((fd) => isatty(fd));
     // A terminal sends Ctrl+C and a hang-up to the child as well. A second copy from here would
     // make `cairn new` quit at once, where the first lets it stop cleanly.
     for (const signal of ['SIGINT', 'SIGHUP', 'SIGTERM']) {
-      process.on(signal, () => (signal === 'SIGTERM' || !process.stdin.isTTY) && child.kill(signal));
+      process.on(signal, () => (signal === 'SIGTERM' || !atTerminal) && child.kill(signal));
     }
     child.on('error', (error) => {
       console.error(`create-cairn-site: ${error.message}`);

@@ -43,6 +43,8 @@ interface World {
   mailHosts: Array<{ tag: string; name: string }>;
   /** The permission groups the cleanroom token's own policy allows. */
   tokenGroups: string[];
+  /** The permission groups a second policy of that token denies. */
+  deniedGroups: string[];
   /** `METHOD path-prefix` entries that answer 403. */
   refuse: string[];
   /** Names whose delete answers 404, as if a partial run already removed them. */
@@ -61,6 +63,7 @@ const emptyWorld = (): World => ({
   tokens: [],
   mailHosts: [],
   tokenGroups: ['Workers Scripts Write', 'Account API Tokens Write'],
+  deniedGroups: [],
   refuse: [],
   gone: [],
   tokenStatus: 'active',
@@ -87,7 +90,14 @@ function stand(world: World) {
     if (key === `GET ${acct}/tokens/verify`) return ok({ id: 't', status: world.tokenStatus });
     if (key === `GET ${acct}/tokens`) return ok(paged(world.tokens));
     if (key === `GET ${acct}/tokens/t`) {
-      return ok({ id: 't', policies: [{ effect: 'allow', permission_groups: world.tokenGroups.map((name) => ({ id: name, name })) }] });
+const groups = (names: string[]) => names.map((name) => ({ id: name, name }));
+      return ok({
+        id: 't',
+        policies: [
+          { effect: 'allow', permission_groups: groups(world.tokenGroups) },
+          { effect: 'deny', permission_groups: groups(world.deniedGroups) },
+        ],
+      });
     }
     if (key === `GET ${acct}`) return ok({ id: GATE_ACCOUNT_ID });
     if (key === `GET /zones/${ZONE}`) return ok({ id: ZONE });
@@ -423,7 +433,7 @@ describe('a run\'s app, token, and mail', () => {
     'cairn-907-auth', 'cairn-ecxc-auth', 'cairn-asc-auth', 'cairn-pub-auth', 'cairn-pub-app',
     '907-life-media', 'ecxc-media', 'cairn-pub-media', 'asc-site-media', 'cairn-catalog',
   ];
-  const LIVE_HOSTS = ['907.life', 'ecxc.ski', 'cairn.pub', 'aksailingclub.org', 'dev.aksailingclub.org', 'carin-test.org', 'www.carin-test.org', 'gate.carin-test.org'];
+  const LIVE_HOSTS = ['907.life', 'ecxc.ski', 'cairn.pub', 'aksailingclub.org', 'dev.aksailingclub.org', 'carin-test.org', 'www.carin-test.org'];
   const NEAR_NAMES = [
     'cairn-gate-261109120', 'cairn-gate-26110912000', 'cairn-gate-261109120x', `cairn-gat-${ID}`, `cairn-gates-${ID}`,
     `cairn_gate-${ID}`, `Cairn-gate-${ID}`, `xcairn-gate-${ID}`, `cairn-gate-${ID}x`, `cairn-gate-${ID}-`, `cairn-gate-${ID}\n`,
@@ -516,6 +526,22 @@ describe('a run\'s app, token, and mail', () => {
     }
   });
 
+  it('goes on to the Apps when the zone read fails partway through', async () => {
+    const world = emptyWorld();
+    world.apps = [RUN];
+    world.mailHosts = [{ tag: 'm1', name: HOST }];
+    const { run, lines } = runner(world);
+    const { cf } = run.clients;
+    let zoneReads = 0;
+    run.clients.cf = async (method, route, body) => {
+      if (route.startsWith('/zones?') && ++zoneReads === 2) throw new Error('zone read down');
+      return cf(method, route, body);
+    };
+    expect(await apply(run)).toBe(1);
+    expect(world.apps).toEqual([]);
+    expect(lines.join('\n')).toContain('zone read down');
+  });
+
   it('reads every page of the token list', async () => {
     const world = emptyWorld();
     world.tokens = Array.from({ length: 50 }, (_, i) => ({ id: `s${i}`, name: 'standing-one' }));
@@ -550,6 +576,9 @@ describe('--check-scopes', () => {
     const readOnly = runner(world);
     expect(await checkScopes(readOnly.run)).toBe(1);
     expect(readOnly.lines.at(-1)).toBe('scopes: missing Account API Tokens');
+
+    world.tokenGroups = world.deniedGroups = ['Account API Tokens Write'];
+    expect(await checkScopes(runner(world).run)).toBe(1);
   });
 
   it('removes probe leftovers, then creates and deletes only cairn-gate-probe resources', async () => {

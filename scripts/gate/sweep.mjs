@@ -454,16 +454,17 @@ export async function deleteTargets(targets, { clients, deleteApp, log }) {
       return settled(await cf('DELETE', `/accounts/${accountId}/r2/buckets/${name}`), 'the bucket delete');
     });
   }
-  if (targets.mailHosts.length + targets.mailRecords.length > 0) {
-    const zoneId = await findZone(clients);
-    for (const host of targets.mailHosts) {
-      await attempt(`mail subdomain ${host.name}`, async () => settled(await cf('DELETE', `/zones/${zoneId}/email/sending/subdomains/${host.tag}`), 'the mail subdomain delete'));
-    }
-    // Cloudflare locks a subdomain's records while it manages them, and removes all but the DMARC one
-    // with the subdomain, so the rest are usually gone by now.
-    for (const record of targets.mailRecords) {
-      await attempt(`mail record ${record.type} ${record.name}`, async () => settled(await cf('DELETE', `/zones/${zoneId}/dns_records/${record.id}`), 'the record delete'));
-    }
+  /** @type {Promise<string> | undefined} */
+  let zone;
+  // Read inside each step, so a failed zone read is recorded and the rest go on.
+  const zoneId = () => (zone ??= findZone(clients));
+  for (const host of targets.mailHosts) {
+    await attempt(`mail subdomain ${host.name}`, async () => settled(await cf('DELETE', `/zones/${await zoneId()}/email/sending/subdomains/${host.tag}`), 'the mail subdomain delete'));
+  }
+  // Cloudflare locks a subdomain's records while it manages them, and removes all but the DMARC one
+  // with the subdomain, so the rest are usually gone by now.
+  for (const record of targets.mailRecords) {
+    await attempt(`mail record ${record.type} ${record.name}`, async () => settled(await cf('DELETE', `/zones/${await zoneId()}/dns_records/${record.id}`), 'the record delete'));
   }
   for (const slug of targets.apps) {
     await attempt(`app ${slug}`, async () => ((await deleteApp(slug)) === 'absent' ? 'gone' : 'deleted'));
@@ -620,9 +621,11 @@ export async function checkScopes(run) {
   await family('Account API Tokens', async () => {
     const { id } = cfResult(await cf('GET', `/accounts/${accountId}/tokens/verify`), 'tokens/verify');
     const token = cfResult(await cf('GET', `/accounts/${accountId}/tokens/${id}`), "the token's own read");
-    const allowed = (token.policies ?? []).filter((/** @type {{ effect: string }} */ policy) => policy.effect === 'allow');
-    const groups = allowed.flatMap((/** @type {{ permission_groups?: Array<{ name: string }> }} */ policy) => policy.permission_groups ?? []);
-    if (!groups.some((/** @type {{ name: string }} */ group) => group.name === TOKEN_MANAGER_GROUP)) throw new Error(`the token does not hold ${TOKEN_MANAGER_GROUP}`);
+    /** @type {Array<{ effect: string, permission_groups?: Array<{ name: string }> }>} */
+    const policies = token.policies ?? [];
+    const naming = policies.filter((policy) => policy.permission_groups?.some((group) => group.name === TOKEN_MANAGER_GROUP));
+    // One deny outweighs any allow.
+    if (naming.length === 0 || naming.some((policy) => policy.effect !== 'allow')) throw new Error(`the token does not hold ${TOKEN_MANAGER_GROUP}`);
     return `the token holds ${TOKEN_MANAGER_GROUP}`;
   });
   for (const read of groupReads(accountId, zoneId)) {

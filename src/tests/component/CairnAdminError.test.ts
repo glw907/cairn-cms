@@ -52,7 +52,7 @@ describe('CairnAdminError', () => {
       await expect.element(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Something went wrong.');
       await expect.element(screen.getByText('Try again, or go back to the dashboard.')).toBeInTheDocument();
       expect(screen.container.textContent).not.toContain('The GitHub App was refused.');
-      screen.unmount();
+      await screen.unmount();
     }
   });
 

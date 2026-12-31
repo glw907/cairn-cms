@@ -1,7 +1,5 @@
 # Add a second sign-in group
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands in this skill don't run until it ships.
-
 Owner and editor by magic link stay the zero-config default and stay on it. A second audience
 (staff, members, customers) takes one of two mechanisms. What that audience is, and its records,
 stay site code.
@@ -42,7 +40,7 @@ capability and an access map (`references/admin-access.md`).
    `--dir` names `node_modules/@glw907/cairn-cms/migrations`, as a scaffold's does, already applies
    it; a site that keeps its own migration files copies it in if absent. It rebuilds `editor` with four columns, so a
    site that added a column keeps its own copy and adds the column there. Then run
-   `npx cairn manifest`, run `cairn doctor` (no `auth.role-wiring-missing`), and deploy.
+   `npx cairn manifest`, run `npx cairn doctor`, and deploy.
 6. An owner adds each person on `/admin/editors` with role `staff`; adding sends no email.
 
 The dev backend runs every request as an owner, so verify on the deployed site. An add that fails

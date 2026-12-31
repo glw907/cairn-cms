@@ -1,6 +1,6 @@
 # Recover a setup that stopped
 
-Setup saves its progress as it goes, so a step that fails, a browser page you close, or a run you interrupt doesn't cost you the finished steps. This page is for the moment a `cairn new` run stopped and you need to know what it kept and what to do next. It covers a run that stopped before the site went live, and it expects only that you saw setup stop.
+Setup saves its progress as it goes, so a step that fails, a browser page you close, or a run you interrupt doesn't cost you the finished steps. This page is for the moment a `cairn new` run stopped and you need to know what it kept and what to do next. It covers a run that stopped before the site went live, and it expects only that you saw setup stop. Setup has been tested on Linux only.
 
 Two other pages cover problems at other moments:
 
@@ -20,6 +20,8 @@ Setup keeps its files in the `.cairn` folder inside your site's folder. The run 
    ```
 
 4. If the **Continue setting up** screen appears, press Enter. It says how many of the twelve steps are done, and names the next one.
+
+If an agent ran setup with `--apply`, the same steps continue that run on setup's screens. The agent can also continue it, by running the same `--apply` command in the folder.
 
 Setup starts at the first step that isn't done. It asks you to sign in to Cloudflare again only when the earlier sign-in no longer works. If you used a token in `CAIRN_CF_SETUP_TOKEN`, set it again before you run the command.
 
@@ -43,7 +45,7 @@ Most of these stops happen before setup creates anything in your accounts. Some 
 
 | What setup says | What to do |
 | --- | --- |
-| Setup needs a terminal | Run the command in a terminal window, not through a pipe or a script. |
+| Setup needs a terminal | Run the command in a terminal window, not through a pipe or a script. To run setup without its screens, use the options in [Command](./setup-reference.md#command). |
 | Setup can't run over SSH | Run setup in a terminal on the computer where you use your browser. |
 | The site's folder holds something setup doesn't expect | Move the files that setup lists somewhere else, or start in a new empty folder. |
 | This computer has no keychain setup can reach | Run setup in a desktop session, where Cloudflare's `cf` tool can keep your sign-in in the keychain. On Linux, `cf` also needs the `secret-tool` program. If the computer has no keychain, put a Cloudflare API token in `CAIRN_CF_SETUP_TOKEN`. [Environment](./setup-reference.md#environment) lists the permissions it needs. |

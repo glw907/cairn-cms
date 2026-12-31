@@ -86,6 +86,10 @@
       "then": { "required": ["waiting"], "properties": { "waiting": { "const": "approve-cloudflare" } } }
     },
     {
+      "if": { "anyOf": [{ "required": ["link"] }, { "required": ["until"] }, { "required": ["code"] }] },
+      "then": { "properties": { "kind": { "const": "waiting" } } }
+    },
+    {
       "if": { "required": ["kind"], "properties": { "kind": { "const": "step_failed" } } },
       "then": { "required": ["failure"] }
     },

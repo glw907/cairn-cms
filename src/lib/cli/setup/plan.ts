@@ -48,6 +48,7 @@ export interface PlanInput {
 /** Makes a plan. It reaches nothing and writes nothing. */
 export function makePlan({ answers, kinds, engine, folder, hasToken, cloudflare }: PlanInput): SetupPlan {
   const { slug: _, ...creates } = deriveNames(answers.siteName);
+  const { repository, app } = creates;
   const { siteName: name, address, email } = answers;
   const signIn = {
     waiting: 'approve-cloudflare',
@@ -65,9 +66,9 @@ export function makePlan({ answers, kinds, engine, folder, hasToken, cloudflare 
     steps: STEP_ROWS.map(({ id, label }) => ({ id, label })),
     approvals: [
       ...(hasToken ? [] : [signIn]),
-      { waiting: 'approve-create-repository', sentence: `On the page that opens, make the empty repository ${creates.repository}.` },
-      { waiting: 'approve-create-app', sentence: `On the same page, create the GitHub app ${creates.app}.` },
-      { waiting: 'approve-install-repo', sentence: `Install the app on ${creates.repository} only.` },
+      { waiting: 'approve-create-repository', sentence: `On the page that opens, make the empty repository ${repository}.` },
+      { waiting: 'approve-create-app', sentence: `On the same page, create the GitHub app ${app}.` },
+      { waiting: 'approve-install-repo', sentence: `Install the app on ${repository} only.` },
     ],
     review: listReviewRows({
       kinds,

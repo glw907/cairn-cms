@@ -21,5 +21,5 @@ export function readHostName(typed: string): string | undefined {
 
 /** Says what the address has to be. Without the domain's name, it says so of any domain. */
 export function describeAddressRule(zoneName?: string): string {
-  return `The site's address has to be ${zoneName ?? 'your domain'} or a name under it, such as www.${zoneName ?? 'example.org'}, with no https:// or path`;
+  return `The site's address has to be ${zoneName ?? 'your domain'} or a name under it, such as www.${zoneName ?? 'example.com'}, with no https:// or path`;
 }

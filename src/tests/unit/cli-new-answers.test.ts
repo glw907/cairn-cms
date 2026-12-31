@@ -57,7 +57,7 @@ it('an answer the screens refuse is refused with the same words', async () => {
     [answerFlags({ email: 'sam' }), '--email: Enter an email address.'],
     [
       answerFlags({ address: 'https://example.org/blog' }),
-      "--address: The site's address has to be your domain or a name under it, such as www.example.org, with no https:// or path.",
+      "--address: The site's address has to be your domain or a name under it, such as www.example.com, with no https:// or path.",
     ],
     [answerFlags({ kind: 'shop' }), '--kind: "shop" isn\'t one of the choices.'],
     [answerFlags({ theme: 'pennant' }), '--theme: "pennant" isn\'t one of the choices.'],

@@ -68,7 +68,7 @@ export function readAnswers(flags: AnswerFlags, kinds: readonly KindChoice[]): A
   const themes = kind?.themes ?? [...new Set(kinds.flatMap((each) => each.themes))];
   const theme = readChoice('theme', "The site's theme.", themes, (each) => describeTheme(each, kind ? [] : kinds));
   const themeOptions = readThemeOptions(flags['theme-option'] ?? [], theme, (reason, choices) => refuse('theme-option', reason, choices));
-  const typed = readOne('address', "The site's address, on a domain in your Cloudflare account, such as www.example.org.");
+  const typed = readOne('address', "The site's address, on a domain in your Cloudflare account, such as www.example.com.");
   const address = typed === undefined ? undefined : (readHostName(typed) ?? refuse('address', `${describeAddressRule()}.`));
   const email = readText('email', 'The email address of the person who signs in first.', refuseEmail);
   const ai = readChoice('ai', AI_HELP, AI_CHOICES, ({ value, label }) => ({ value, words: `${label}.` }));

@@ -1,7 +1,5 @@
 # Durable gotchas
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands in this skill don't run until it ships.
-
 Four sections describe the maintainer's workstation wrapper, `cairn-run-gate`, and its hooks: "The
 component project stalls under file parallelism" (its command lines), "`npm run check` runs out of
 memory in the light gate lane", "`/tmp` is a size-limited tmpfs", and the two sections on piping a

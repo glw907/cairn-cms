@@ -621,7 +621,7 @@ artifact directory; each entry links its subsystem's ranking file.
 
 ## no-aliases-until-live: A rename or removal ships with no alias  (accept, 2026-09-27, Geoff)
 
-- **Verdict:** accept. Every consumer site is being rebuilt, so a clean break costs no migration, and an alias would be dead weight.
+- **Verdict:** accept. Every consumer site gets a rebuild, so a clean break costs no migration, and an alias would be dead weight.
 - **Reopens on:** the first rebuilt site going live. Check with Geoff then.
 
 ## theme-rules-to-error: Promote `theme-conformance` and `theme-contrast` to error  (accept, 2026-09-29, theme identity pass C)

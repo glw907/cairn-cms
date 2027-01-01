@@ -1,7 +1,5 @@
 # Add cairn to an existing SvelteKit app
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands in this skill don't run until it ships.
-
 A scaffolded site already has all of this. On a hand-built app, wire
 the engine in this order, then content, then (only if asked) the admin and production.
 
@@ -145,7 +143,7 @@ Production needs the Workers Paid plan. Every binding below goes under `worker.e
    `deploy.publicOrigin` in `cairn-site.json` and the content module's `origin`;
    `observability: { enabled: true }` under `worker`; `email.from` on the domain. Also declare
    `ASSETS: bindings.assets()`, which setup writes and `cairn doctor` expects.
-4. `cairn doctor` (passes `config.site-record`), commit, push, `npm run build`,
+4. `npx cairn doctor` (passes `config.site-record`), commit, push, `npm run build`,
    `npx cf deploy --prebuilt --secrets-file ../key.env`, then delete `../key.env`. Run the deploy in a
    shell that doesn't export `GITHUB_APP_PRIVATE_KEY_B64`: a declared secret in the environment wins
    over the file. A first deploy with a declared secret unset fails. Later deploys keep the secret

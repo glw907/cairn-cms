@@ -7,13 +7,6 @@
 // (an environment variable, file path, and log event are the bare token; an export carries just
 // the identifier, not its resolved subpath).
 export const ALLOWLIST = new Set([
-  'env-var:XDG_CONFIG_HOME', // the XDG base-directory variable docs/admin/credentials.md names for the Linux registry path
-  // Variables the docs cite that only the `cairn` command read. The command is being rebuilt and
-  // keeps these names, so no source in this repo carries them until it ships.
-  'env-var:CAIRN_PLAIN', // read by the `cairn` command, which is being rebuilt
-  'env-var:CAIRN_THEME', // read by the `cairn` command, which is being rebuilt
-  'env-var:CAIRN_STATE_DIR', // read by the `cairn` command, which is being rebuilt
-
   // Site-relative illustrative file paths: the conventional layout a worked example shows for a
   // reader's site, never a path in cairn's own repo, so the filesystem check correctly
   // never finds them here. `examples/showcase/` is this repo's OWN worked site and would carry

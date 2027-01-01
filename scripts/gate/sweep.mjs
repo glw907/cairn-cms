@@ -2,7 +2,8 @@
 // `--apply` deletes it. It also proves the cleanroom token's permission groups with throwaway
 // `cairn-gate-probe-<time>` resources. Every Cloudflare call goes through Node `fetch`, so no token
 // is in argv, and no line it prints carries a value.
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 /** The Cloudflare account the cleanroom token and a run's resources live on. */
@@ -15,13 +16,35 @@ export const TEST_DOMAIN = 'carin-test.org';
  */
 export const GATE_NAME = /^cairn-gate-\d{10}(-[2-9])?(-auth|-media)?$/;
 /** The GitHub App name setup derives from a run's site name. */
-export const APP_NAME = /^cairn-cairn-gate-\d{10}$/;
+export const APP_NAME = /^cairn-gate-\d{10}$/;
+/** The deploy token's name setup derives from a run's site name. */
+export const DEPLOY_TOKEN_NAME = /^cairn-deploy-cairn-gate-\d{10}$/;
+/**
+ * A run's mail subdomain. The one label under the test domain is `gate`, the address every run sets
+ * up, or a whole `GATE_NAME`.
+ */
+export const MAIL_HOST = /^(gate|cairn-gate-\d{10}(-[2-9])?(-auth|-media)?)\.carin-test\.org$/;
+/** The three names Email Sending adds records on for a `MAIL_HOST`. */
+export const MAIL_RECORD = /^(_dmarc|cf-bounce|cf-bounce\._domainkey)\.(gate|cairn-gate-\d{10}(-[2-9])?(-auth|-media)?)\.carin-test\.org$/;
 /** The retired gate's resource names, reported and never deleted. */
 export const OLD_GATE_NAME = /^cairn-e2e-gate-/;
 /** A `--check-scopes` probe's name. */
 export const PROBE_NAME = /^cairn-gate-probe-\d+$/;
 /** The address records that count as a record left on the bare address or `www`. */
 const ADDRESS_TYPES = ['A', 'AAAA', 'CNAME'];
+/** The record types Email Sending adds. */
+const MAIL_TYPES = ['MX', 'TXT'];
+/** The most items Cloudflare returns in one page of tokens. */
+const TOKEN_PAGE = 50;
+/** The permission group that can make and delete the account's tokens, as the API names it. */
+const TOKEN_MANAGER_GROUP = 'Account API Tokens Write';
+/** The cleanroom token's own name, the one standing token the gate itself needs. */
+const CLEANROOM_TOKEN_NAME = 'ws-cairn-cleanroom';
+/**
+ * The account's other standing token names, one per line. The list stays out of this public
+ * repository, and a missing file names none.
+ */
+export const STANDING_TOKENS_FILE = path.join(homedir(), '.local/state/cairn-gate/standing-tokens');
 
 /**
  * @typedef {object} Answer
@@ -132,6 +155,7 @@ export function groupReads(accountId, zoneId) {
     { group: 'D1', route: `/accounts/${accountId}/d1/database?per_page=1` },
     { group: 'Workers R2 Storage', route: `/accounts/${accountId}/r2/buckets?per_page=1` },
     { group: 'Account Settings', route: `/accounts/${accountId}` },
+    { group: 'Account API Tokens', route: `/accounts/${accountId}/tokens?per_page=5` },
     { group: 'Zone', route: `/zones/${zoneId}` },
     { group: 'DNS', route: `/zones/${zoneId}/dns_records?per_page=1` },
     { group: 'Email Sending', route: `/zones/${zoneId}/email/sending/subdomains` },
@@ -159,16 +183,20 @@ export async function findZone({ cf }) {
  * @property {string[]} apps the machine account's GitHub Apps, by slug
  * @property {Array<{ type: string, name: string, content: string }>} records the bare address's and
  *  `www`'s address records
+ * @property {Array<{ id: string, name: string }>} tokens the account's API tokens, never a value
+ * @property {Array<{ tag: string, name: string }>} mailHosts the zone's Email Sending subdomains
+ * @property {Array<{ id: string, type: string, name: string }>} mailRecords the zone's MX and TXT records
  */
 
 /**
  * Read everything the sweep might act on, unfiltered.
  * @param {Clients} clients the API clients
  * @param {() => Promise<string[]>} listApps lists the Apps through the settings page
- * @param {{ records?: boolean }} [options] `records: false` skips the DNS read
+ * @param {{ probeKindsOnly?: boolean }} [options] `probeKindsOnly` skips the DNS, mail, and token
+ *  reads, which hold nothing a `--check-scopes` probe makes
  * @returns {Promise<Inventory>}
  */
-export async function inventory(clients, listApps, { records: withRecords = true } = {}) {
+export async function inventory(clients, listApps, { probeKindsOnly = false } = {}) {
   const { cf, gh, accountId } = clients;
   const zoneId = await findZone(clients);
   const workers = cfResult(await cf('GET', `/accounts/${accountId}/workers/scripts`), 'the Workers list').map((/** @type {{ id: string }} */ w) => w.id);
@@ -201,17 +229,33 @@ export async function inventory(clients, listApps, { records: withRecords = true
     if (items.length < 100) break;
   }
   const apps = await listApps();
+  /** @type {Inventory['tokens']} */
+  const tokens = [];
+  /** @type {Inventory['mailHosts']} */
+  const mailHosts = [];
   /** @type {Inventory['records']} */
   const records = [];
-  for (let page = 1; withRecords; page++) {
-    const items = cfResult(await cf('GET', `/zones/${zoneId}/dns_records?page=${page}&per_page=100`), 'the DNS records read');
-    for (const record of items) {
-      const onAddress = record.name === TEST_DOMAIN || record.name === `www.${TEST_DOMAIN}`;
-      if (onAddress && ADDRESS_TYPES.includes(record.type)) records.push({ type: record.type, name: record.name, content: record.content });
+  /** @type {Inventory['mailRecords']} */
+  const mailRecords = [];
+  if (!probeKindsOnly) {
+    for (let page = 1; ; page++) {
+      const items = cfResult(await cf('GET', `/accounts/${accountId}/tokens?page=${page}&per_page=${TOKEN_PAGE}`), 'the token list');
+      tokens.push(...items.map((/** @type {{ id: string, name: string }} */ t) => ({ id: t.id, name: t.name })));
+      if (items.length < TOKEN_PAGE) break;
     }
-    if (items.length < 100) break;
+    const hosts = cfResult(await cf('GET', `/zones/${zoneId}/email/sending/subdomains`), 'the mail subdomains list');
+    mailHosts.push(...hosts.map((/** @type {{ tag: string, name: string }} */ h) => ({ tag: h.tag, name: h.name })));
+    for (let page = 1; ; page++) {
+      const items = cfResult(await cf('GET', `/zones/${zoneId}/dns_records?page=${page}&per_page=100`), 'the DNS records read');
+      for (const record of items) {
+        const onAddress = record.name === TEST_DOMAIN || record.name === `www.${TEST_DOMAIN}`;
+        if (onAddress && ADDRESS_TYPES.includes(record.type)) records.push({ type: record.type, name: record.name, content: record.content });
+        if (MAIL_TYPES.includes(record.type)) mailRecords.push({ id: record.id, type: record.type, name: record.name });
+      }
+      if (items.length < 100) break;
+    }
   }
-  return { workers, domains, databases, buckets, repos, apps, records };
+  return { workers, domains, databases, buckets, repos, apps, records, tokens, mailHosts, mailRecords };
 }
 
 /**
@@ -222,17 +266,32 @@ export async function inventory(clients, listApps, { records: withRecords = true
  * @property {Array<{ uuid: string, name: string }>} databases
  * @property {string[]} buckets
  * @property {string[]} apps
+ * @property {Array<{ id: string, name: string }>} tokens
+ * @property {Array<{ tag: string, name: string }>} mailHosts
+ * @property {Array<{ id: string, type: string, name: string }>} mailRecords
  */
+
+/**
+ * The patterns a selection uses. A kind left out picks nothing.
+ * @typedef {object} Patterns
+ * @property {RegExp} names matches a repository, Worker, database, or bucket name
+ * @property {RegExp} [apps] matches an App slug
+ * @property {RegExp} [tokens] matches an account token's name
+ * @property {RegExp} [mailHosts] matches a mail subdomain
+ * @property {RegExp} [mailRecords] matches an MX or TXT record's name
+ */
+
+/** @type {Patterns} */
+export const RUN_PATTERNS = { names: GATE_NAME, apps: APP_NAME, tokens: DEPLOY_TOKEN_NAME, mailHosts: MAIL_HOST, mailRecords: MAIL_RECORD };
 
 /**
  * Pick the inventory entries a name pattern matches, whole name only. A custom domain is picked
  * only when its `service` names a picked Worker.
  * @param {Inventory} inv the inventory
- * @param {RegExp} names matches a repository, Worker, database, or bucket name
- * @param {RegExp | null} apps matches an App slug, or null for none
+ * @param {Patterns} patterns
  * @returns {Targets}
  */
-export function select(inv, names, apps) {
+export function select(inv, { names, apps, tokens, mailHosts, mailRecords }) {
   const workers = inv.workers.filter((name) => names.test(name));
   return {
     repos: inv.repos.filter((repo) => names.test(repo.name)),
@@ -240,8 +299,40 @@ export function select(inv, names, apps) {
     workers,
     databases: inv.databases.filter((db) => names.test(db.name)),
     buckets: inv.buckets.filter((name) => names.test(name)),
-    apps: apps ? inv.apps.filter((slug) => apps.test(slug)) : [],
+    apps: inv.apps.filter((slug) => apps?.test(slug)),
+    tokens: inv.tokens.filter((token) => tokens?.test(token.name)),
+    mailHosts: inv.mailHosts.filter((host) => mailHosts?.test(host.name)),
+    mailRecords: inv.mailRecords.filter((record) => mailRecords?.test(record.name)),
   };
+}
+
+/**
+ * @param {string} [file] the list, one name per line
+ * @returns {string[]} the names in it, none when there is no file
+ */
+export function readStandingTokens(file = STANDING_TOKENS_FILE) {
+  try {
+    return readFileSync(file, 'utf8').split('\n').map((line) => line.trim()).filter(Boolean);
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return [];
+    throw error;
+  }
+}
+
+/**
+ * Print each account token that is neither a run's deploy token nor a standing one. An agent under
+ * test holds a token that can make others, so an unexpected name may be one that outlives its run.
+ * The sweep never deletes it.
+ * @param {Inventory} inv
+ * @param {Run} run
+ * @returns {number} how many it printed
+ */
+function reportUnnamedTokens(inv, { log, standingTokens = readStandingTokens }) {
+  const known = new Set([CLEANROOM_TOKEN_NAME, ...standingTokens()]);
+  const unnamed = inv.tokens.filter((token) => !DEPLOY_TOKEN_NAME.test(token.name) && !known.has(token.name));
+  // Quoted, so a name with a line break in it can't pass for another line of the report.
+  for (const token of unnamed) log(`TOKEN    ${JSON.stringify(token.name)} is no run's deploy token and no standing token`);
+  return unnamed.length;
 }
 
 /**
@@ -261,8 +352,7 @@ export function oldGateLeftovers(inv) {
 }
 
 /** @param {Targets} targets @returns {number} */
-export const countTargets = (targets) =>
-  targets.repos.length + targets.domains.length + targets.workers.length + targets.databases.length + targets.buckets.length + targets.apps.length;
+export const countTargets = (targets) => Object.values(targets).reduce((count, kind) => count + kind.length, 0);
 
 /**
  * @typedef {object} Run
@@ -271,6 +361,7 @@ export const countTargets = (targets) =>
  * @property {(slug: string) => Promise<'deleted' | 'absent'>} deleteApp deletes one App in the browser
  * @property {(line: string) => void} log prints a line and records it in the run directory
  * @property {() => number} [now] the clock for the probe names
+ * @property {() => string[]} [standingTokens] the account's standing token names
  */
 
 /**
@@ -313,8 +404,9 @@ async function cancelRuns({ gh }, repo) {
 
 /**
  * Delete targets in the order that keeps a deploy from bringing a Worker back: each repository
- * (its runs cancelled first), then the domains, Workers, databases, buckets, and Apps. A target
- * already gone is skipped, and one that fails is recorded while the rest go on.
+ * (its runs cancelled first), then the deploy tokens, domains, Workers, databases, buckets, mail
+ * subdomains, mail records, and Apps. A target already gone is skipped, and one that fails is
+ * recorded while the rest go on.
  * @param {Targets} targets
  * @param {Run} run
  * @returns {Promise<string[]>} the targets that failed, each with its reason
@@ -353,6 +445,9 @@ export async function deleteTargets(targets, { clients, deleteApp, log }) {
       return settled(await gh('DELETE', `/repos/${repo.owner}/${repo.name}`), 'the repository delete');
     });
   }
+  for (const token of targets.tokens) {
+    await attempt(`token ${token.name}`, async () => settled(await cf('DELETE', `/accounts/${accountId}/tokens/${token.id}`), 'the token delete'));
+  }
   for (const domain of targets.domains) {
     await attempt(`custom domain ${domain.hostname}`, async () => settled(await cf('DELETE', `/accounts/${accountId}/workers/domains/${domain.id}`), 'the domain delete'));
   }
@@ -368,6 +463,18 @@ export async function deleteTargets(targets, { clients, deleteApp, log }) {
       return settled(await cf('DELETE', `/accounts/${accountId}/r2/buckets/${name}`), 'the bucket delete');
     });
   }
+  /** @type {Promise<string> | undefined} */
+  let zone;
+  // Read inside each step, so a failed zone read is recorded and the rest go on.
+  const zoneId = () => (zone ??= findZone(clients));
+  for (const host of targets.mailHosts) {
+    await attempt(`mail subdomain ${host.name}`, async () => settled(await cf('DELETE', `/zones/${await zoneId()}/email/sending/subdomains/${host.tag}`), 'the mail subdomain delete'));
+  }
+  // Cloudflare locks a subdomain's records while it manages them, and removes all but the DMARC one
+  // with the subdomain, so the rest are usually gone by now.
+  for (const record of targets.mailRecords) {
+    await attempt(`mail record ${record.type} ${record.name}`, async () => settled(await cf('DELETE', `/zones/${await zoneId()}/dns_records/${record.id}`), 'the record delete'));
+  }
   for (const slug of targets.apps) {
     await attempt(`app ${slug}`, async () => ((await deleteApp(slug)) === 'absent' ? 'gone' : 'deleted'));
   }
@@ -380,22 +487,27 @@ export async function deleteTargets(targets, { clients, deleteApp, log }) {
  */
 function printTargets(targets, log) {
   for (const repo of targets.repos) log(`delete repository ${repo.name}`);
+  for (const token of targets.tokens) log(`delete token ${token.name}`);
   for (const domain of targets.domains) log(`delete custom domain ${domain.hostname}`);
   for (const name of targets.workers) log(`delete worker ${name}`);
   for (const db of targets.databases) log(`delete database ${db.name}`);
   for (const name of targets.buckets) log(`delete bucket ${name}`);
+  for (const host of targets.mailHosts) log(`delete mail subdomain ${host.name}`);
+  for (const record of targets.mailRecords) log(`delete mail record ${record.type} ${record.name}`);
   for (const slug of targets.apps) log(`delete app ${slug}`);
 }
 
 /**
- * The sweep's dry run: list the delete list, the old gate's names, and any address record left.
+ * The sweep's dry run: list the delete list, the old gate's names, any address record left, and any
+ * account token it can't name.
  * @param {Run} run
- * @returns {Promise<number>} 0, or 1 when an address record remains that no listed domain explains
+ * @returns {Promise<number>} 0, or 1 when an address record remains that no listed domain explains or
+ *  a token has no known name
  */
 export async function dryRun(run) {
   const { log } = run;
   const inv = await inventory(run.clients, run.listApps);
-  const targets = select(inv, GATE_NAME, APP_NAME);
+  const targets = select(inv, RUN_PATTERNS);
   printTargets(targets, log);
   const old = oldGateLeftovers(inv);
   log(`old gate (cairn-e2e-gate-) leftovers: ${old.length}`);
@@ -404,34 +516,39 @@ export async function dryRun(run) {
   const explained = new Set(targets.domains.map((domain) => domain.hostname));
   const left = inv.records.filter((record) => !explained.has(record.name));
   for (const record of left) log(`RECORD   ${record.type} ${record.name} -> ${record.content}`);
-  log(`sweep: ${countTargets(targets)} target(s) to delete, ${old.length} old gate name(s), ${left.length} record(s) on the address`);
-  return left.length > 0 ? 1 : 0;
+  const unnamed = reportUnnamedTokens(inv, run);
+  log(`sweep: ${countTargets(targets)} target(s) to delete, ${old.length} old gate name(s), ${left.length} record(s) on the address, ${unnamed} token(s) it cannot name`);
+  return left.length > 0 || unnamed > 0 ? 1 : 0;
 }
 
 /**
- * The sweep's apply: check the token, delete the delete list, then read the address records again.
+ * The sweep's apply: check the token, delete the delete list, then read the address records and the
+ * account's tokens again.
  * @param {Run} run
- * @returns {Promise<number>} 0 when every target is gone and no address record remains
+ * @returns {Promise<number>} 0 when every target is gone, no address record remains, and every token
+ *  has a known name
  */
 export async function apply(run) {
   const { clients, log } = run;
   const verified = cfResult(await clients.cf('GET', `/accounts/${clients.accountId}/tokens/verify`), 'tokens/verify');
   if (verified.status !== 'active') throw new Error(`the cleanroom token is ${verified.status}, not active`);
   const inv = await inventory(clients, run.listApps);
-  const targets = select(inv, GATE_NAME, APP_NAME);
+  const targets = select(inv, RUN_PATTERNS);
   printTargets(targets, log);
   const failed = await deleteTargets(targets, run);
   const after = await inventory(clients, run.listApps);
   for (const record of after.records) log(`RECORD   ${record.type} ${record.name} -> ${record.content}`);
-  log(`sweep: ${countTargets(targets)} target(s), ${failed.length} failed, ${after.records.length} record(s) left on the address`);
-  return failed.length > 0 || after.records.length > 0 ? 1 : 0;
+  const unnamed = reportUnnamedTokens(after, run);
+  log(`sweep: ${countTargets(targets)} target(s), ${failed.length} failed, ${after.records.length} record(s) left on the address, ${unnamed} token(s) it cannot name`);
+  return failed.length > 0 || after.records.length > 0 || unnamed > 0 ? 1 : 0;
 }
 
 /**
  * Prove each permission group, naming one that is missing. Probe leftovers from an earlier run go
  * first. Each Cloudflare family then creates and deletes one `cairn-gate-probe-<time>` resource, a
- * family whose create is refused is reported and its delete never runs, and the Apps family is the
- * settings page listing with sudo passing.
+ * family whose create is refused is reported and its delete never runs. The right to manage account
+ * tokens is read from the cleanroom token's own policies, so no token is made to prove it. The Apps
+ * family is the settings page listing with sudo passing.
  * @param {Run} run
  * @returns {Promise<number>} 0 when every group works
  */
@@ -441,12 +558,15 @@ export async function checkScopes(run) {
   const now = run.now ?? Date.now;
   /** @type {string[]} */
   const missing = [];
+  /** @type {Set<string>} */
+  const probed = new Set();
   /**
    * @param {string} family
    * @param {() => Promise<string>} step returns the detail; a throw names the family as missing
    * @returns {Promise<boolean>}
    */
   const family = async (family, step) => {
+    probed.add(family);
     try {
       log(`ok       ${family}: ${await step()}`);
       return true;
@@ -457,7 +577,7 @@ export async function checkScopes(run) {
     }
   };
 
-  const before = select(await inventory(clients, async () => [], { records: false }), PROBE_NAME, null);
+  const before = select(await inventory(clients, async () => [], { probeKindsOnly: true }), { names: PROBE_NAME });
   if (countTargets(before) > 0) log(`removing ${countTargets(before)} probe leftover(s)`);
   const leftovers = await deleteTargets(before, run);
   if (leftovers.length > 0) throw new Error(`a probe leftover would not delete: ${leftovers.join('; ')}`);
@@ -507,8 +627,18 @@ export async function checkScopes(run) {
     ghBody(await gh('DELETE', `/repos/${login}/${probe}`), 'the repository delete');
     return `created and deleted ${probe}`;
   });
+  await family('Account API Tokens', async () => {
+    const { id } = cfResult(await cf('GET', `/accounts/${accountId}/tokens/verify`), 'tokens/verify');
+    const token = cfResult(await cf('GET', `/accounts/${accountId}/tokens/${id}`), "the token's own read");
+    /** @type {Array<{ effect: string, permission_groups?: Array<{ name: string }> }>} */
+    const policies = token.policies ?? [];
+    const naming = policies.filter((policy) => policy.permission_groups?.some((group) => group.name === TOKEN_MANAGER_GROUP));
+    // One deny outweighs any allow.
+    if (naming.length === 0 || naming.some((policy) => policy.effect !== 'allow')) throw new Error(`the token does not hold ${TOKEN_MANAGER_GROUP}`);
+    return `the token holds ${TOKEN_MANAGER_GROUP}`;
+  });
   for (const read of groupReads(accountId, zoneId)) {
-    if (['Workers Scripts', 'D1', 'Workers R2 Storage'].includes(read.group)) continue;
+    if (probed.has(read.group)) continue;
     await family(read.group, async () => {
       cfResult(await cf('GET', read.route), `the ${read.group} read`);
       return 'read answered';

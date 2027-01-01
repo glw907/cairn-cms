@@ -1,15 +1,24 @@
 // The sweep against an in-memory stand-in for the Cloudflare and GitHub APIs: what it lists, what it
 // never lists, the order it deletes in, and what --check-scopes creates and removes.
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
+import { deriveNames } from '../../lib/cli/setup/names.js';
 import {
   APP_NAME,
+  DEPLOY_TOKEN_NAME,
   GATE_ACCOUNT_ID,
   GATE_NAME,
+  MAIL_HOST,
+  MAIL_RECORD,
   PROBE_NAME,
+  RUN_PATTERNS,
   apply,
   checkScopes,
   dryRun,
   inventory,
+  readStandingTokens,
   select,
   type Clients,
 } from '../../../scripts/gate/sweep.mjs';
@@ -20,7 +29,7 @@ const ZONE = 'zone1';
 const OWNER = 'machine';
 
 type Repo = { name: string; runs: Array<{ id: number; status: string }> };
-type Record_ = { type: string; name: string; content: string };
+type Record_ = { id?: string; type: string; name: string; content: string };
 
 interface World {
   workers: string[];
@@ -30,6 +39,12 @@ interface World {
   repos: Repo[];
   records: Record_[];
   apps: string[];
+  tokens: Array<{ id: string; name: string }>;
+  mailHosts: Array<{ tag: string; name: string }>;
+  /** The permission groups the cleanroom token's own policy allows. */
+  tokenGroups: string[];
+  /** The permission groups a second policy of that token denies. */
+  deniedGroups: string[];
   /** `METHOD path-prefix` entries that answer 403. */
   refuse: string[];
   /** Names whose delete answers 404, as if a partial run already removed them. */
@@ -45,6 +60,10 @@ const emptyWorld = (): World => ({
   repos: [],
   records: [],
   apps: [],
+  tokens: [],
+  mailHosts: [],
+  tokenGroups: ['Workers Scripts Write', 'Account API Tokens Write'],
+  deniedGroups: [],
   refuse: [],
   gone: [],
   tokenStatus: 'active',
@@ -63,13 +82,27 @@ function stand(world: World) {
     const key = `${method} ${path}`;
     calls.push(key);
     if (world.refuse.some((prefix) => key.startsWith(prefix))) return forbidden();
+    const query = new URL(route, 'http://x').searchParams;
+    const size = Number(query.get('per_page') ?? 100);
+    const paged = <T>(items: T[]) => items.slice((Number(query.get('page') ?? 1) - 1) * size).slice(0, size);
     const last = decodeURIComponent(path.split('/').at(-1) ?? '');
     if (key === `GET /zones`) return ok([{ id: ZONE }]);
     if (key === `GET ${acct}/tokens/verify`) return ok({ id: 't', status: world.tokenStatus });
+    if (key === `GET ${acct}/tokens`) return ok(paged(world.tokens));
+    if (key === `GET ${acct}/tokens/t`) {
+const groups = (names: string[]) => names.map((name) => ({ id: name, name }));
+      return ok({
+        id: 't',
+        policies: [
+          { effect: 'allow', permission_groups: groups(world.tokenGroups) },
+          { effect: 'deny', permission_groups: groups(world.deniedGroups) },
+        ],
+      });
+    }
     if (key === `GET ${acct}`) return ok({ id: GATE_ACCOUNT_ID });
     if (key === `GET /zones/${ZONE}`) return ok({ id: ZONE });
-    if (key === `GET /zones/${ZONE}/dns_records`) return ok(world.records);
-    if (key === `GET /zones/${ZONE}/email/sending/subdomains`) return ok([]);
+    if (key === `GET /zones/${ZONE}/dns_records`) return ok(paged(world.records));
+    if (key === `GET /zones/${ZONE}/email/sending/subdomains`) return ok(world.mailHosts);
     if (key === `GET /zones/${ZONE}/workers/routes`) return ok([]);
     if (key === `GET ${acct}/workers/scripts`) return ok(world.workers.map((id) => ({ id })));
     if (key === `GET ${acct}/workers/domains`) return ok(world.domains);
@@ -105,6 +138,17 @@ function stand(world: World) {
         // The real API answers a domain delete with 204 and no body.
         world.domains = world.domains.filter((d) => d.id !== last);
         return status(204, null);
+      }
+      if (path.includes('/tokens/')) world.tokens = world.tokens.filter((t) => t.id !== last);
+      if (path.includes('/email/sending/subdomains/')) {
+        const host = world.mailHosts.find((h) => h.tag === last)?.name;
+        world.mailHosts = world.mailHosts.filter((h) => h.tag !== last);
+        // Cloudflare keeps the DMARC record when it removes the rest.
+        world.records = world.records.filter((r) => r.type === 'A' || (r.name !== `cf-bounce.${host}` && r.name !== `cf-bounce._domainkey.${host}`));
+      }
+      if (path.includes('/dns_records/')) {
+        if (!world.records.some((r) => r.id === last)) return status(404, { success: false, errors: [{ code: 81044, message: 'Record does not exist.' }] });
+        world.records = world.records.filter((r) => r.id !== last);
       }
       if (path.includes('/d1/database/')) world.d1 = world.d1.filter((d) => d.uuid !== last);
       if (path.includes('/r2/buckets/')) {
@@ -169,6 +213,7 @@ function runner(world: World, probeTime = 1700000000000) {
       },
       log: (line: string) => lines.push(line),
       now: () => probeTime,
+      standingTokens: () => ['standing-one'],
     },
   };
 }
@@ -192,15 +237,33 @@ function crowded(): World {
     { name: 'cairn-e2e-gate-0990rc3-a-030905', runs: [] },
     { name: `x-${base}`, runs: [] },
   ];
-  world.apps = [`cairn-${base}`, 'cairn-e2e-gate-0990rc3-a-030905', `cairn-${base}-extra`];
+  world.apps = [base, 'cairn-e2e-gate-0990rc3-a-030905', `${base}-extra`];
   world.records = [{ type: 'MX', name: 'carin-test.org', content: 'mx.example' }];
   return world;
 }
 
+/** The records Email Sending adds for `host`. */
+const mailRecordsOf = (host: string): Record_[] => [
+  { id: `mx1-${host}`, type: 'MX', name: `cf-bounce.${host}`, content: 'mx1' },
+  { id: `mx2-${host}`, type: 'MX', name: `cf-bounce.${host}`, content: 'mx2' },
+  { id: `spf-${host}`, type: 'TXT', name: `cf-bounce.${host}`, content: 'v=spf1' },
+  { id: `dkim-${host}`, type: 'TXT', name: `cf-bounce._domainkey.${host}`, content: 'v=DKIM1' },
+  { id: `dmarc-${host}`, type: 'TXT', name: `_dmarc.${host}`, content: 'v=DMARC1' },
+];
+
 describe('the name matchers', () => {
+  it('match the App and deploy token names setup derives from a run\'s site name', () => {
+    const names = deriveNames(`cairn-gate-${ID}`);
+    expect(names.app).toMatch(APP_NAME);
+    expect(names.deployToken).toMatch(DEPLOY_TOKEN_NAME);
+  });
+
   it('pin the patterns as literals', () => {
     expect(GATE_NAME.source).toBe('^cairn-gate-\\d{10}(-[2-9])?(-auth|-media)?$');
-    expect(APP_NAME.source).toBe('^cairn-cairn-gate-\\d{10}$');
+    expect(APP_NAME.source).toBe('^cairn-gate-\\d{10}$');
+    expect(DEPLOY_TOKEN_NAME.source).toBe('^cairn-deploy-cairn-gate-\\d{10}$');
+    expect(MAIL_HOST.source).toBe('^(gate|cairn-gate-\\d{10}(-[2-9])?(-auth|-media)?)\\.carin-test\\.org$');
+    expect(MAIL_RECORD.source).toBe('^(_dmarc|cf-bounce|cf-bounce\\._domainkey)\\.(gate|cairn-gate-\\d{10}(-[2-9])?(-auth|-media)?)\\.carin-test\\.org$');
     expect(PROBE_NAME.source).toBe('^cairn-gate-probe-\\d+$');
   });
 
@@ -223,25 +286,25 @@ describe('the name matchers', () => {
 describe('select', () => {
   it('picks a custom domain only through its service naming a picked Worker', async () => {
     const { run } = runner(crowded());
-    const targets = select(await inventory(run.clients, run.listApps), GATE_NAME, APP_NAME);
+    const targets = select(await inventory(run.clients, run.listApps), RUN_PATTERNS);
     expect(targets.workers).toEqual([`cairn-gate-${ID}`, `cairn-gate-${ID}-auth`]);
     expect(targets.domains).toEqual([{ id: 'd-mine', hostname: 'carin-test.org' }]);
     expect(targets.repos.map((r) => r.name)).toEqual([`cairn-gate-${ID}`, `cairn-gate-${ID}-2`]);
     expect(targets.databases.map((d) => d.name)).toEqual([`cairn-gate-${ID}-auth`]);
     expect(targets.buckets).toEqual([`cairn-gate-${ID}-media`]);
-    expect(targets.apps).toEqual([`cairn-cairn-gate-${ID}`]);
+    expect(targets.apps).toEqual([`cairn-gate-${ID}`]);
   });
 });
 
 describe('the dry run', () => {
   it('deletes nothing, lists the targets, and reports the old gate without listing it', async () => {
     const world = crowded();
-    world.apps = [`cairn-cairn-gate-${ID}`, 'cairn-e2e-gate-0990rc3-a-030905'];
+    world.apps = [`cairn-gate-${ID}`, 'cairn-e2e-gate-0990rc3-a-030905'];
     const { run, calls, lines } = runner(world);
     expect(await dryRun(run)).toBe(0);
     expect(mutating(calls)).toEqual([]);
     expect(lines).toContain(`delete worker cairn-gate-${ID}`);
-    expect(lines).toContain(`delete app cairn-cairn-gate-${ID}`);
+    expect(lines).toContain(`delete app cairn-gate-${ID}`);
     expect(lines).toContain('delete custom domain carin-test.org');
     expect(lines.filter((l) => l.startsWith('delete ')).join('\n')).not.toMatch(/cairn-gate-x|e2e|live-/);
     expect(lines).toContain('  old gate worker cairn-e2e-gate-0990rc3-a-030905');
@@ -249,7 +312,7 @@ describe('the dry run', () => {
     expect(lines).toContain('  old gate app cairn-e2e-gate-0990rc3-a-030905');
   });
 
-  it('never lists a TXT, MX, or DKIM record, however it is named', async () => {
+  it('never lists a TXT, MX, or DKIM record of the standing address', async () => {
     const world = emptyWorld();
     world.records = [
       { type: 'TXT', name: 'carin-test.org', content: 'v=spf1' },
@@ -326,7 +389,7 @@ describe('--apply', () => {
     expect(lines).toContain(`gone  repository cairn-gate-${ID}`);
     expect(lines).toContain(`gone  worker cairn-gate-${ID}`);
     expect(lines).toContain(`deleted  bucket cairn-gate-${ID}-media`);
-    expect(lines).toContain(`deleted  app cairn-cairn-gate-${ID}`);
+    expect(lines).toContain(`deleted  app cairn-gate-${ID}`);
   });
 
   it('keeps going past a failed target, then exits 1 naming it', async () => {
@@ -338,7 +401,7 @@ describe('--apply', () => {
     expect(lines).toContain(`deleted  bucket cairn-gate-${ID}-media`);
   });
 
-  it('never deletes a DNS record, and reports one left on the address', async () => {
+  it('never deletes an address record, and reports one left on the address', async () => {
     const world = emptyWorld();
     world.records = [{ type: 'A', name: 'www.carin-test.org', content: '192.0.2.1' }];
     const { run, calls, lines } = runner(world);
@@ -355,11 +418,193 @@ describe('--apply', () => {
     expect(world.workers).toContain(`cairn-gate-${OTHER}-extra`);
     expect(world.workers).toContain('cairn-gate-x');
     expect(world.repos.map((r) => r.name)).toEqual(['cairn-e2e-gate-0990rc3-a-030905', `x-cairn-gate-${ID}`]);
-    expect(deletedApps).toEqual([`cairn-cairn-gate-${ID}`]);
+    expect(deletedApps).toEqual([`cairn-gate-${ID}`]);
+  });
+});
+
+describe('a run\'s app, token, and mail', () => {
+  const RUN = `cairn-gate-${ID}`;
+  const HOST = `${RUN}.carin-test.org`;
+  const FIXED_HOST = 'gate.carin-test.org';
+
+  // Repositories, Workers, databases, buckets, hosts, and the one GitHub App of the live cairn sites.
+  const LIVE_NAMES = [
+    '907-life', 'ecxc', 'ecxc-ski', 'cairn-pub', 'asc-site', 'aksailingclub-org', 'cairn-cms',
+    'cairn-demo-waymark', 'cairn-demo-pennant', 'cairn-demo-survey', 'cairn-demo-proving',
+    'cairn-907-auth', 'cairn-ecxc-auth', 'cairn-asc-auth', 'cairn-pub-auth', 'cairn-pub-app',
+    '907-life-media', 'ecxc-media', 'cairn-pub-media', 'asc-site-media', 'cairn-catalog',
+  ];
+  const LIVE_HOSTS = ['907.life', 'ecxc.ski', 'cairn.pub', 'aksailingclub.org', 'dev.aksailingclub.org', 'carin-test.org', 'www.carin-test.org'];
+  const NEAR_NAMES = [
+    'cairn-gate-261109120', 'cairn-gate-26110912000', 'cairn-gate-261109120x', `cairn-gat-${ID}`, `cairn-gates-${ID}`,
+    `cairn_gate-${ID}`, `Cairn-gate-${ID}`, `xcairn-gate-${ID}`, `cairn-gate-${ID}x`, `cairn-gate-${ID}-`, `cairn-gate-${ID}\n`,
+  ];
+  // Each is `gate` with one character added, dropped, or changed, or `gate` with a run name's ending.
+  const NEAR_LABELS = ['gat', 'ate', 'gates', 'agate', 'gatf', 'Gate', 'gate-', '-gate', 'gate1', 'gate-2', 'gate-auth', 'gate-media', 'gate.', 'gate\n', '', `gate-${ID}`, 'cairn-gate'];
+
+  it("it takes a run's app, deploy token, mail subdomain, and mail records, and nothing else (Revert proof)", async () => {
+    const world = emptyWorld();
+    world.apps = [RUN, 'cairn-pub'];
+    world.tokens = [
+      { id: 't1', name: `cairn-deploy-${RUN}` },
+      { id: 't2', name: `cairn-deploy-${RUN}` },
+      { id: 't3', name: 'ws-cairn-cleanroom' },
+      { id: 't4', name: 'standing-one' },
+    ];
+    world.mailHosts = [
+      { tag: 'm1', name: HOST },
+      { tag: 'm2', name: 'carin-test.org' },
+      { tag: 'm3', name: FIXED_HOST },
+    ];
+    const kept: Record_[] = [
+      ...mailRecordsOf('carin-test.org'),
+      { id: 'own-txt', type: 'TXT', name: HOST, content: 'x' },
+      { id: 'own-a', type: 'A', name: `cf-bounce.${HOST}`, content: '192.0.2.1' },
+      { id: 'fixed-txt', type: 'TXT', name: FIXED_HOST, content: 'x' },
+      { id: 'fixed-a', type: 'A', name: FIXED_HOST, content: '192.0.2.1' },
+      { id: 'fixed-bounce-a', type: 'A', name: `cf-bounce.${FIXED_HOST}`, content: '192.0.2.1' },
+    ];
+    world.records = [...mailRecordsOf(HOST), ...mailRecordsOf(FIXED_HOST), ...kept];
+    const listed = runner(world);
+    expect(await dryRun(listed.run)).toBe(0);
+    expect(listed.lines.filter((l) => l.startsWith('delete '))).toEqual([
+      `delete token cairn-deploy-${RUN}`,
+      `delete token cairn-deploy-${RUN}`,
+      `delete mail subdomain ${HOST}`,
+      `delete mail subdomain ${FIXED_HOST}`,
+      ...[HOST, FIXED_HOST].flatMap((host) => [
+        `delete mail record MX cf-bounce.${host}`,
+        `delete mail record MX cf-bounce.${host}`,
+        `delete mail record TXT cf-bounce.${host}`,
+        `delete mail record TXT cf-bounce._domainkey.${host}`,
+        `delete mail record TXT _dmarc.${host}`,
+      ]),
+      `delete app ${RUN}`,
+    ]);
+
+    const { run, lines, calls } = runner(world);
+    expect(await apply(run)).toBe(0);
+    expect(world.apps).toEqual(['cairn-pub']);
+    expect(world.tokens.map((t) => t.id)).toEqual(['t3', 't4']);
+    expect(world.mailHosts.map((h) => h.tag)).toEqual(['m2']);
+    expect(world.records).toEqual(kept);
+    // Cloudflare refuses a managed record's delete, so the subdomain goes before its records.
+    const order = mutating(calls);
+    for (const tag of ['m1', 'm3']) {
+      const at = order.indexOf(`DELETE /zones/${ZONE}/email/sending/subdomains/${tag}`);
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(at).toBeLessThan(order.findIndex((c) => c.includes('/dns_records/')));
+    }
+    for (const host of [HOST, FIXED_HOST]) {
+      expect(lines).toContain(`gone  mail record TXT cf-bounce.${host}`);
+      expect(lines).toContain(`deleted  mail record TXT _dmarc.${host}`);
+    }
+  });
+
+  it("a real site's names, and a name one character off, are never taken (Revert proof)", async () => {
+    // `gate` is a mail label only: no other kind of resource may take it as a run's name.
+    const names = [...LIVE_NAMES, ...NEAR_NAMES];
+    const others = [...names, 'gate'];
+    const hosts = [
+      ...LIVE_HOSTS,
+      ...names.map((name) => `${name}.carin-test.org`),
+      `${RUN}.carin-test.orgx`, `${RUN}.carin-testxorg`, `${RUN}.907.life`, `x.${HOST}`, `${RUN}..carin-test.org`,
+      ...NEAR_LABELS.map((label) => `${label}.carin-test.org`),
+      'gate.carin-test.orgx', 'gate.carin-test.or', 'gate.carin-test.org\n', 'gate.carin-testxorg', 'gatexcarin-test.org', 'gate.907.life', `x.${FIXED_HOST}`,
+    ];
+    const world = emptyWorld();
+    world.workers = [...others];
+    world.d1 = others.map((name) => ({ uuid: name, name }));
+    world.r2 = Object.fromEntries(others.map((name) => [name, []]));
+    world.repos = others.map((name) => ({ name, runs: [] }));
+    // The old doubled App name and a taken-name suffix are not an App setup makes.
+    world.apps = [...others, `cairn-${RUN}`, `${RUN}-2`];
+    world.tokens = [...others, RUN, `${RUN}-2`, ...others.map((n) => `cairn-deploy-${n}`), `cairn-deploy-${RUN}-2`, `xcairn-deploy-${RUN}`, `cairn-deplo-${RUN}`].map((name) => ({ id: name, name }));
+    world.mailHosts = hosts.map((name) => ({ tag: name, name }));
+    world.records = [
+      ...hosts.flatMap(mailRecordsOf),
+      ...[
+        `_dmarcs.${HOST}`, `xcf-bounce.${HOST}`, `cf-bounce.x.${HOST}`, `_domainkey.${HOST}`, `cf-bounce-_domainkey.${HOST}`, HOST,
+        `dmarc.${FIXED_HOST}`, `_dmarcs.${FIXED_HOST}`, `x_dmarc.${FIXED_HOST}`, `_dmarcx${FIXED_HOST}`, `cf-bounc.${FIXED_HOST}`, `xcf-bounce.${FIXED_HOST}`, `cf-bounce.x.${FIXED_HOST}`,
+        `_domainkey.${FIXED_HOST}`, `cf-bounce-_domainkey.${FIXED_HOST}`, `cf-bounce._domainkeys.${FIXED_HOST}`, `cf-bounce.domainkey.${FIXED_HOST}`, FIXED_HOST,
+      ].map((name) => ({ id: name, type: 'TXT', name, content: 'x' })),
+    ];
+    const { run } = runner(world);
+    const targets = select(await inventory(run.clients, run.listApps), RUN_PATTERNS);
+    expect(targets).toEqual({ repos: [], domains: [], workers: [], databases: [], buckets: [], apps: [], tokens: [], mailHosts: [], mailRecords: [] });
+  });
+
+  it('an account token it cannot name fails the sweep (Revert proof)', async () => {
+    const world = emptyWorld();
+    world.tokens = [{ id: 't1', name: 'ws-cairn-cleanroom' }, { id: 't2', name: 'standing-one' }];
+    expect(await dryRun(runner(world).run)).toBe(0);
+    expect(await apply(runner(world).run)).toBe(0);
+
+    world.tokens.push({ id: 't3', name: 'left\nsweep: 0 target(s)' });
+    for (const step of [dryRun, apply]) {
+      const { run, lines, calls } = runner(world);
+      expect(await step(run)).toBe(1);
+      expect(lines).toContain('TOKEN    "left\\nsweep: 0 target(s)" is no run\'s deploy token and no standing token');
+      expect(lines.at(-1)).toContain('1 token(s) it cannot name');
+      expect(mutating(calls)).toEqual([]);
+    }
+  });
+
+  it('goes on to the Apps when the zone read fails partway through', async () => {
+    const world = emptyWorld();
+    world.apps = [RUN];
+    world.mailHosts = [{ tag: 'm1', name: HOST }];
+    const { run, lines } = runner(world);
+    const { cf } = run.clients;
+    let zoneReads = 0;
+    run.clients.cf = async (method, route, body) => {
+      if (route.startsWith('/zones?') && ++zoneReads === 2) throw new Error('zone read down');
+      return cf(method, route, body);
+    };
+    expect(await apply(run)).toBe(1);
+    expect(world.apps).toEqual([]);
+    expect(lines.join('\n')).toContain('zone read down');
+  });
+
+  it('reads every page of the token list', async () => {
+    const world = emptyWorld();
+    world.tokens = Array.from({ length: 50 }, (_, i) => ({ id: `s${i}`, name: 'standing-one' }));
+    world.tokens.push({ id: 'last', name: 'on-page-two' });
+    const { run } = runner(world);
+    expect(await dryRun(run)).toBe(1);
+  });
+
+  it('reads the standing names one per line, and none from a missing file', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gate-standing-'));
+    try {
+      const file = join(dir, 'standing-tokens');
+      expect(readStandingTokens(file)).toEqual([]);
+      writeFileSync(file, 'one\n\n two \n');
+      expect(readStandingTokens(file)).toEqual(['one', 'two']);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 });
 
 describe('--check-scopes', () => {
+  it('--check-scopes asks for the right to manage account tokens', async () => {
+    const world = emptyWorld();
+    const held = runner(world);
+    expect(await checkScopes(held.run)).toBe(0);
+    expect(held.lines).toContain('ok       Account API Tokens: the token holds Account API Tokens Write');
+    // Proving the right makes no token.
+    expect(mutating(held.calls).some((c) => c.includes('/tokens'))).toBe(false);
+
+    world.tokenGroups = ['Account API Tokens Read'];
+    const readOnly = runner(world);
+    expect(await checkScopes(readOnly.run)).toBe(1);
+    expect(readOnly.lines.at(-1)).toBe('scopes: missing Account API Tokens');
+
+    world.tokenGroups = world.deniedGroups = ['Account API Tokens Write'];
+    expect(await checkScopes(runner(world).run)).toBe(1);
+  });
+
   it('removes probe leftovers, then creates and deletes only cairn-gate-probe resources', async () => {
     const world = crowded();
     world.workers.push('cairn-gate-probe-1600000000000');

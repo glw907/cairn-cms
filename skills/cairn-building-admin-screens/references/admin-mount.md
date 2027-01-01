@@ -74,8 +74,9 @@ export const prerender = false;
 - `CairnAdminError` renders a failure under `/admin` inside the admin shell. A 403 reads **You
   don't have access to this page.** with the role copy, except that a 403 whose message starts
   `No access rule` (the guard throws it on a dev-backend request) shows that message as written. A
-  404 reads **This page doesn't exist.**, and any other status shows the thrown message. A failure
-  in the admin layout's own load falls through to the root error page.
+  404 reads **This page doesn't exist.**, any other 4xx shows the thrown message, and a status of
+  500 or more shows **Try again, or go back to the dashboard.** A failure in the admin layout's own
+  load falls through to the root error page.
 - Keep `prerender = false` on both server shells. A site that prerenders by default would
   otherwise bake a build-time snapshot of a session-gated page. `check:route-reexports` fails a
   route file that re-exports `shellLoad`, `adminLoad`, `healthCheck`, or `previewPageLoad` without

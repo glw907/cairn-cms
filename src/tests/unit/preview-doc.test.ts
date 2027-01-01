@@ -100,6 +100,18 @@ describe('buildPreviewDoc', () => {
   });
 });
 
+describe('buildPreviewDoc language', () => {
+  it('declares the language it is given, escaped', () => {
+    expect(buildPreviewDoc('<p>hi</p>', preview, 'fr-CA')).toContain('<html data-cairn-preview lang="fr-CA">');
+    expect(buildPreviewDoc('<p>hi</p>', null, 'a"><b')).toContain('<html data-cairn-preview lang="a&quot;&gt;&lt;b">');
+  });
+
+  it('writes no lang attribute for an empty language', () => {
+    expect(buildPreviewDoc('<p>hi</p>', preview, '')).toContain('<html data-cairn-preview>');
+    expect(buildPreviewDoc('<p>hi</p>', preview)).toContain('<html data-cairn-preview>');
+  });
+});
+
 describe('PreviewConfig', () => {
   it('has no bodyClass, top-level or per concept', () => {
     const top: PreviewConfig = {

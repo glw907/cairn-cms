@@ -129,6 +129,10 @@ Pick the shape by whether the refusal can answer the request that raised it:
 - A small closed set (the publish-all outcomes) redirects with an engine-resolved
   `?error=` code; site code never writes or reads one.
 
+The admin's error page shows a thrown message for a 4xx other than 403 and 404, which carry fixed
+copy (a 403 starting `No access rule` also shows). A 5xx shows a fixed line. For text a person must
+read, return a `fail()` from an action. A `load` can't, so it returns the text as data.
+
 A site `handleError` replaces SvelteKit's default logging, so log the error first in it.
 
 An action with more than two outcomes returns a discriminated `outcome`, never a boolean.

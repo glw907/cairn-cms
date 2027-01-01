@@ -14,6 +14,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFile
 import { tmpdir } from 'node:os';
 import { basename, dirname, resolve } from 'node:path';
 import { parse } from 'yaml';
+import { MANIFESTS, PACKAGES } from '../../../scripts/release/packages.mjs';
 import { siteFiles } from '../../lib/scaffold/index.js';
 import type { SiteRecord } from '../../lib/site/record.js';
 
@@ -240,8 +241,7 @@ describe('publish.yml gates a candidate before it reaches next', () => {
   };
   const jobs = (loadWorkflow('publish.yml').jobs ?? {}) as Record<string, PublishJob>;
   const publishJobs = ['publish', 'publish-dev', 'publish-create'];
-  const PACKAGES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev', 'create-cairn-site'];
-  const MANIFESTS = ['package.json', 'packages/cairn-cms-dev/package.json', 'packages/create-cairn-site/package.json'];
+  const MANIFEST_PATHS = Object.values(MANIFESTS);
   const promoteScript = (jobs.promote?.steps ?? []).map((s) => s.run ?? '').find((run) => run.includes('dist-tag add')) ?? '';
 
   it('maps a prerelease to gate in each publish job and none to next', () => {
@@ -322,7 +322,7 @@ describe('publish.yml gates a candidate before it reaches next', () => {
 
   it('stamps and packs every published package', () => {
     const script = (needle: string) => (jobs.build.steps ?? []).find((s) => (s.run ?? '').includes(needle))?.run ?? '';
-    for (const dir of MANIFESTS.slice(1).map((path) => dirname(path))) {
+    for (const dir of MANIFEST_PATHS.slice(1).map((path) => dirname(path))) {
       expect(script('npm pkg set').split('\n')).toContain(`npm pkg set "version=$SNAPSHOT" --prefix ${dir}`);
       expect(script('npm pack')).toContain(`(cd ${dir} && npm pack `);
     }
@@ -471,7 +471,7 @@ describe('publish.yml gates a candidate before it reaches next', () => {
 
     function run(ref: string, versions: string[]): { status: number | null; out: string } {
       const dir = mkdtempSync(resolve(tmpdir(), 'build-ref-'));
-      MANIFESTS.forEach((path, at) => {
+      MANIFEST_PATHS.forEach((path, at) => {
         mkdirSync(dirname(resolve(dir, path)), { recursive: true });
         writeFileSync(resolve(dir, path), JSON.stringify({ version: versions[at] }));
       });
@@ -484,12 +484,12 @@ describe('publish.yml gates a candidate before it reaches next', () => {
     }
 
     it('passes when the tag is v plus the version in every manifest', () => {
-      expect(run('v0.99.0-rc.3', MANIFESTS.map(() => '0.99.0-rc.3')).status).toBe(0);
+      expect(run('v0.99.0-rc.3', MANIFEST_PATHS.map(() => '0.99.0-rc.3')).status).toBe(0);
     });
 
     it('fails when any one manifest disagrees with the tag', () => {
-      for (let at = 0; at < MANIFESTS.length; at += 1) {
-        const versions = MANIFESTS.map(() => '0.99.0-rc.3');
+      for (let at = 0; at < MANIFEST_PATHS.length; at += 1) {
+        const versions = MANIFEST_PATHS.map(() => '0.99.0-rc.3');
         versions[at] = '0.0.0';
         const r = run('v0.99.0-rc.3', versions);
         expect(r.status, `manifest ${at}`).not.toBe(0);

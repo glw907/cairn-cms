@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { withdraw } from '../../../scripts/release/withdraw.mjs';
 
-const NAMES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev'];
+const NAMES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev', 'create-cairn-site'];
 const V = '0.99.0-rc.3';
 const LOG = readFileSync(new URL('./fixtures/release-verify/promote-log.txt', import.meta.url), 'utf8');
 
@@ -23,12 +23,12 @@ function runner(published: string[], promoted = false) {
 }
 
 describe('release withdraw', () => {
-  it('prints two deprecations and the gate removals for a candidate on gate only', () => {
+  it('prints three deprecations and the gate removals for a candidate on gate only', () => {
     const { run, calls } = runner(NAMES);
     const r = withdraw(run, { version: V });
     expect(r.ok).toBe(true);
-    expect(r.commands.filter((c) => c.startsWith('npm deprecate'))).toHaveLength(2);
-    expect(r.commands.filter((c) => c.startsWith('npm dist-tag rm') && c.endsWith(' gate'))).toHaveLength(2);
+    expect(r.commands.filter((c) => c.startsWith('npm deprecate'))).toHaveLength(3);
+    expect(r.commands.filter((c) => c.startsWith('npm dist-tag rm') && c.endsWith(' gate'))).toHaveLength(3);
     expect(r.commands.some((c) => c.startsWith('npm dist-tag add'))).toBe(false);
     expect(calls.every(([cmd, verb]) => cmd === 'gh' || verb === 'view')).toBe(true);
   });
@@ -40,7 +40,8 @@ describe('release withdraw', () => {
     expect(r.commands).toEqual(
       expect.arrayContaining([
         'npm dist-tag add @glw907/cairn-cms@0.99.0-rc.2 next',
-        'npm dist-tag add @glw907/cairn-cms-dev@0.99.0-rc.2 next'
+        'npm dist-tag add @glw907/cairn-cms-dev@0.99.0-rc.2 next',
+        'npm dist-tag add create-cairn-site@0.99.0-rc.2 next'
       ])
     );
     expect(r.commands.filter((c) => c.includes(' latest'))).toHaveLength(0);
@@ -51,7 +52,7 @@ describe('release withdraw', () => {
     const r = withdraw(run, { version: V });
     const deprecated = r.commands.filter((c) => c.startsWith('npm deprecate'));
     expect(deprecated).toHaveLength(1);
-    expect(deprecated.join('\n')).not.toContain('cairn-cms-dev');
+    expect(deprecated.join('\n')).not.toMatch(/cairn-cms-dev|create-cairn-site/);
   });
 
   it('refuses a log it cannot read and a stable version, running no mutation', () => {

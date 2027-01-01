@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// cairn-cms: the post-publish verify. It checks that a dist-tag holds the version on both
-// packages and that each carries a provenance attestation. For a stable it also proves the
+// cairn-cms: the post-publish verify. It checks that a dist-tag holds the version on every
+// package and that each carries a provenance attestation. For a stable it also proves the
 // published stable is the final candidate's tarball plus only the cut's own edits: each package's
 // two tarballs are fetched, every file is diffed line by line, and `check-stable-source.mjs`'s
 // `RULES` judge each differing file by kind. `guidance-hashes.json` is judged by
@@ -13,8 +13,9 @@ import { spawnSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PACKAGES, RULES } from '../checks/check-stable-source.mjs';
+import { RULES } from '../checks/check-stable-source.mjs';
 import { repoRoot } from '../repo-root.mjs';
+import { MANIFESTS, PACKAGES } from './packages.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const REGISTRY = 'https://registry.npmjs.org';
@@ -22,14 +23,6 @@ const HASHES_FILE = 'guidance-hashes.json';
 
 /** @typedef {(cmd: string, args: string[]) => { status: number | null, stdout: string }} Runner */
 /** @typedef {{ removed: string[], added: string[] } | { status: 'added' | 'removed' | 'binary' | 'reordered' }} FileDiff */
-
-/**
- * Where a tarball path sits in the repository, for the paths whose location differs.
- * @type {Record<string, Record<string, string>>}
- */
-const REPO_PATHS = {
-  '@glw907/cairn-cms-dev': { 'package.json': 'packages/cairn-cms-dev/package.json' }
-};
 
 /**
  * Read a gzipped tar into a map of path to bytes. The leading `package/` segment is dropped, and a
@@ -136,7 +129,7 @@ export function judgeDiffs(pkg, diffs) {
       continue;
     }
     const rule = /** @type {Record<string, ((lines: { removed: string[], added: string[] }) => boolean) | undefined>} */ (RULES)[
-      REPO_PATHS[pkg]?.[path] ?? path
+      path === 'package.json' ? MANIFESTS[pkg] : path
     ];
     if (rule && rule(diff)) continue;
     const lines = [...diff.removed.map((l) => `-${l}`), ...diff.added.map((l) => `+${l}`)];

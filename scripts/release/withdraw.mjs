@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // cairn-cms: the candidate withdrawal. It prints the commands that retire a failed candidate and
 // never runs one: npm trusted publishing does not cover `npm deprecate`, so a person runs the
-// printed lines with their own login. It reads the registry to learn which of the two packages
+// printed lines with their own login. It reads the registry to learn which of the packages
 // published, so a half-published candidate is deprecated only where it landed. For a promoted
 // candidate, `--promote-run <id>` names the promote run whose log holds the `dist-tags before the
 // move:` listing, and the output moves `next` back to it.
@@ -11,8 +11,8 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PACKAGES } from '../checks/check-stable-source.mjs';
 import { repoRoot } from '../repo-root.mjs';
+import { PACKAGES } from './packages.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const PRERELEASE = /^\d+\.\d+\.\d+-[0-9A-Za-z.-]+$/;

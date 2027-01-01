@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// cairn-cms: the release bump. It turns the tree into the cut of one version: the two manifests,
+// cairn-cms: the release bump. It turns the tree into the cut of one version: the three manifests,
 // the lockfile's version lines, the CHANGELOG heading and its `Released` line, the MIGRATION-NOTES
-// heading and anchors. The five files are within the set `check-stable-source.mjs` allows. Every
+// heading and anchors. The six files are within the set `check-stable-source.mjs` allows. Every
 // new text is computed in memory and checked before any file is written.
 //
 // Interface: `node scripts/release/bump.mjs <version> [--date YYYY-MM-DD]`. Exit 0 or 1; the last
@@ -12,11 +12,12 @@ import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkVersion } from '../checks/check-version.mjs';
 import { repoRoot } from '../repo-root.mjs';
+import { MANIFESTS } from './packages.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
-const MANIFESTS = ['package.json', 'packages/cairn-cms-dev/package.json'];
-const WRITTEN = [...MANIFESTS, 'package-lock.json', 'CHANGELOG.md', 'MIGRATION-NOTES.md'];
+const MANIFEST_PATHS = Object.values(MANIFESTS);
+const WRITTEN = [...MANIFEST_PATHS, 'package-lock.json', 'CHANGELOG.md', 'MIGRATION-NOTES.md'];
 
 /** @typedef {(cmd: string, args: string[]) => { status: number | null, stdout: string }} Runner */
 
@@ -57,7 +58,7 @@ export function bump(run, { root, version, date }) {
   /** @type {Record<string, string>} */
   const next = {};
 
-  for (const path of MANIFESTS) {
+  for (const path of MANIFEST_PATHS) {
     const text = read(path);
     if (JSON.parse(text).version !== current) return fail(`${path} is not at ${current}`);
     next[path] = text.replace(/^(\s*"version": ")[^"]+(",?)$/m, `$1${version}$2`);
@@ -66,7 +67,9 @@ export function bump(run, { root, version, date }) {
   const lockLine = `"version": "${current}"`;
   const lock = read('package-lock.json');
   const lockCount = lock.split(lockLine).length - 1;
-  if (lockCount !== 3) return fail(`package-lock.json holds ${lockCount} lines at ${current}, expected 3`);
+  // The lockfile repeats the root version at its top level and in its root entry.
+  const lockWanted = MANIFEST_PATHS.length + 1;
+  if (lockCount !== lockWanted) return fail(`package-lock.json holds ${lockCount} lines at ${current}, expected ${lockWanted}`);
   next['package-lock.json'] = replaceAll(lock, lockLine, `"version": "${version}"`);
 
   const changelog = read('CHANGELOG.md');

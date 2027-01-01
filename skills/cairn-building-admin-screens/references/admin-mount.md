@@ -177,7 +177,7 @@ form POST with an absent, `null`, or foreign `Origin` gets SvelteKit's plain 403
 form submissions are forbidden`) with no cairn log record. The admin serves
 `Referrer-Policy: strict-origin` so that check passes. The guard then requires the double-submit
 token (`CsrfField`) on every unsafe form POST under `/admin`. Widening `csrf.trustedOrigins`
-widens `/admin` too; the `cairn` tool's `doctor` command flags `'*'` and `'null'`.
+widens `/admin` too; `npx cairn doctor` flags `'*'` and `'null'`.
 
 ## /healthz
 

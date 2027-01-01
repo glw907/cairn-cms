@@ -1,8 +1,6 @@
 # Credentials
 
-Setup, `npx cairn new`, uses a few credentials to create your site. This page says where setup keeps each one, when it deletes it, and how to remove what an unfinished run left behind. Once the site is live, the other `cairn` commands need no Cloudflare or GitHub token.
-
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page that start with `cairn` or `npx cairn` don't run until it ships.
+Setup, which `npm create cairn-site` starts, uses a few credentials to create your site. This page says where setup keeps each one, when it deletes it, and how to remove what an unfinished run left behind. Once the site is live, the other `cairn` commands need no Cloudflare or GitHub token.
 
 ## What setup holds
 
@@ -58,11 +56,9 @@ Remove a run's parts when you don't plan to continue it. Do this once for each s
 1. Open [your GitHub Apps](https://github.com/settings/apps), and confirm that the site's App isn't listed.
 2. In the Cloudflare dashboard, open the account's API tokens, and confirm that no token carries the site's name.
 
-## Set how cairn prints in a terminal
+## Set how setup looks in a terminal
 
-Four environment variables change how `cairn` prints in a terminal. None holds a credential, and none can make a command fail.
-
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and these variables have no effect until it ships.
+Four environment variables change how setup's screens look in a terminal. The other `cairn` commands don't read them. None holds a credential, and none can make setup fail.
 
 | Variable | Value | Effect |
 | --- | --- | --- |
@@ -81,7 +77,7 @@ The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and
 
 If no source gives the background, `cairn` uses colors that are legible on both dark and light backgrounds. If the terminal answers with a middle tone, where neither set of colors is legible, `cairn` prints without color.
 
-These variables don't change `--json` output or output to a pipe or a file. Body text uses your terminal's own foreground color, so it's legible on any background.
+These variables don't change the JSON that setup's options print. Body text uses your terminal's own foreground color, so it's legible on any background.
 
 ## See also
 

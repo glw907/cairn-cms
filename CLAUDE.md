@@ -2,8 +2,8 @@
 
 An embedded, magic-link, GitHub-committing CMS for SvelteKit and Cloudflare, published to npm as
 `@glw907/cairn-cms` (MIT). `examples/showcase` is a self-contained SvelteKit site that consumes the
-package through `file:../..` and proves every change. The `cairn` command is being rebuilt
-inside the package; its earlier Go implementation is deleted.
+package through `file:../..` and proves every change. The `cairn` command ships inside
+the package; its source is `src/lib/cli`.
 
 ## Scope: read before any scope-affecting change
 

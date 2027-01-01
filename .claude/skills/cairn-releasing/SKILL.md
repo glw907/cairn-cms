@@ -9,8 +9,6 @@ description: >
 
 # Releasing cairn
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands in this skill don't run until it ships.
-
 A cairn-cms release is a deliberate, occasional act. A finished task finalizes its `CHANGELOG.md` entry
 under `## Unreleased`, leaves `package.json` alone, and holds. `main` stays releasable, so completed work
 accumulates unpublished until a release is warranted, and this skill is that separate publish step. The
@@ -238,7 +236,7 @@ A candidate on `gate` is judged by three legs before anyone installs it, each pr
 owner meets it:
 
 - **`naive`**: an agent with no context sets up a site from the public docs while the session running the loop plays the
-  owner (`cairn-proving-setup`; `run-gate.sh naive`).
+  owner (`cairn-proving-setup`; `run-gate.sh naive --round <name>`).
 - **`scripted`**: a scripted human drives the interactive `cairn new` and the browser half
   (`run-gate.sh scripted`).
 - **`owner`**: Geoff installs a site in his own browser, with his own accounts, from the final
@@ -267,14 +265,15 @@ The standing answers when a leg fails:
 - A first deploy that fails on a provider outage gets one rerun after 15 minutes.
 - A GitHub page the harness cannot pass is never defeated: rerun once headed, and if it holds, ask
   Geoff once and file the fix.
-- A `naive` run that stalls, runs past its caps, or hits the budget stop (fifteen naive runs or $100) is
-  graded with `--end stall` or `--end budget` and follows `cairn-proving-setup`.
+- A `naive` run that stalls is graded with `--end stall --reason "<text>"`, and one that runs past its
+  60 minutes or its cost cutoff is graded as it stands. `run-gate.sh` allows five agent runs in a round
+  and fifteen in all, and `cairn-proving-setup` says what happens at a limit.
 
 **Standing rule (#349).** A task that changes `scripts/gate/` ends with one run against the current
 `gate` candidate, through each leg its change touches, so the harness and the new product code are
-proven together before anything publishes. Any unexpected failure is a harness gap, fixed before the
-next cut. The retired wizard's candidate cannot serve for the task that rebuilt the gate around `cairn
-new`, so that task's live proof is the first round of the setup-tooling loop.
+proven together before anything publishes. The scripted leg is always one of them. When the task's spec
+keeps it away from providers, the next proving task starts with that leg. Any unexpected failure is a
+harness gap, fixed before the next cut.
 
 ## 8. Promote a passed candidate
 

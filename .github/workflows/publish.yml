@@ -256,9 +256,9 @@ jobs:
   # The dev backend publishes alongside the engine: a scaffolded site's devDependency needs
   # @glw907/cairn-cms-dev on the registry at the version the scaffold pins. Its trusted publisher was configured at the
   # first publish (2026-08-16, done by hand because npm cannot bind a trusted publisher to a
-  # package that does not exist). The already-published guard exists because the two packages
+  # package that does not exist). The already-published guard exists because the packages
   # version in lockstep but can publish apart (that first cut published the dev backend
-  # manually); re-running a release must not fail on the half that already landed.
+  # manually); re-running a release must not fail on the part that already landed.
   publish-dev:
     needs: build
     if: github.event_name == 'release' || inputs.snapshot != ''

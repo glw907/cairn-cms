@@ -229,8 +229,14 @@ export async function inventory(clients, listApps, { probeKindsOnly = false } = 
     if (items.length < 100) break;
   }
   const apps = await listApps();
-  /** @type {Pick<Inventory, 'tokens' | 'mailHosts' | 'records' | 'mailRecords'>} */
-  const { tokens, mailHosts, records, mailRecords } = { tokens: [], mailHosts: [], records: [], mailRecords: [] };
+  /** @type {Inventory['tokens']} */
+  const tokens = [];
+  /** @type {Inventory['mailHosts']} */
+  const mailHosts = [];
+  /** @type {Inventory['records']} */
+  const records = [];
+  /** @type {Inventory['mailRecords']} */
+  const mailRecords = [];
   if (!probeKindsOnly) {
     for (let page = 1; ; page++) {
       const items = cfResult(await cf('GET', `/accounts/${accountId}/tokens?page=${page}&per_page=${TOKEN_PAGE}`), 'the token list');

@@ -72,8 +72,8 @@ the build resolves the engine from the registry.
 the clean room's user is alive. The refusal prints `cleanroom stop <room>` for each room it found.
 `naive` also refuses:
 
-- while the sweep's dry run lists any target, any old-gate name, or any address record (it never
-  deletes);
+- while the sweep's dry run lists any target, any old-gate name, any address record, or any token it
+  can't name (it never deletes);
 - without `--round`;
 - a sixth agent run in one round, and a sixteenth in all. The count reads the ledger, whatever a run
   cost. A probe, a scripted leg, and a start that never reached an agent don't count;
@@ -145,7 +145,7 @@ the rerun paths, which `RERUN_PATHS` in `record.mjs` names.
 
 - the cleanroom token at `/accounts/<id>/tokens/verify`;
 - one read per permission group, each failing by name: Workers Scripts, D1, Workers R2 Storage,
-  Account Settings, Zone, DNS, Email Sending, and Workers Routes;
+  Account Settings, Account API Tokens, Zone, DNS, Email Sending, and Workers Routes;
 - the machine account's `GET /user` (login and the `repo` and `delete_repo` scopes);
 - a TOTP code computes;
 - the mailbox answers over JMAP, and no method returns an error.
@@ -159,16 +159,26 @@ also writes the keys and types of the replies, never a value, to
 `sweep` lists what proving runs left, by anchored name and never a substring. `GATE_NAME` in
 `sweep.mjs` matches a repository, Worker, database, or bucket named for a run id, and `APP_NAME`
 matches its GitHub App. A custom domain is listed only when its `service` names a matched Worker.
+`DEPLOY_TOKEN_NAME` matches the run's deploy token, `cairn-deploy-cairn-gate-<run id>`. `MAIL_HOST`
+matches the mail subdomain `gate.carin-test.org`, or one whose label is a run's name, and
+`MAIL_RECORD` matches the MX and TXT records on `_dmarc`, `cf-bounce`, and `cf-bounce._domainkey`
+under that subdomain.
+
+An account token that is neither a run's deploy token nor a permanent one is printed on a `TOKEN`
+line and never deleted. The permanent names are `ws-cairn-cleanroom` and those in
+`~/.local/state/cairn-gate/standing-tokens`, one per line. That list stays out of this public
+repository.
 
 | Mode | What it does |
 |---|---|
-| `sweep` | A dry run: prints the delete list, the retired gate's `cairn-e2e-gate-` names in a report section, and any address record (A, AAAA, or CNAME) left on `carin-test.org` or `www` that no listed domain explains. Deletes nothing. Exits 1 when a record is named. |
-| `sweep --apply` | Checks `tokens/verify`, then deletes in order: each repository (its queued and in-progress Actions runs cancelled first, so no deploy brings a Worker back), the custom domains, Workers, databases, buckets (emptied first), and Apps. A target already gone is skipped, and each step is logged to `sweep.log` in the run directory. It first removes run folders over 30 days old, here and in the clean room, except one that a ledger row names for the engine version now on the `gate` dist-tag. |
-| `sweep --check-scopes` | Removes probe leftovers, then creates and deletes one `cairn-gate-probe-<time>` resource per family (Worker, custom domain, D1, R2, repository), reads one endpoint per other group, and checks the Apps family by the settings page listing Apps with sudo passing. A missing scope fails it naming the family. |
+| `sweep` | A dry run: prints the delete list, the retired gate's `cairn-e2e-gate-` names in a report section, and any address record (A, AAAA, or CNAME) left on `carin-test.org` or `www` that no listed domain explains. Deletes nothing. Exits 1 when a record or a token is named. |
+| `sweep --apply` | Checks `tokens/verify`, then deletes in order: each repository (its queued and in-progress Actions runs cancelled first, so no deploy brings a Worker back), the deploy tokens, custom domains, Workers, databases, buckets (emptied first), mail subdomains, mail records, and Apps. It then reads the address records and the tokens again, and exits 1 when one is named or a delete failed. A target already gone is skipped, and each step is logged to `sweep.log` in the run directory. It first removes run folders over 30 days old, here and in the clean room, except one that a ledger row names for the engine version now on the `gate` dist-tag. |
+| `sweep --check-scopes` | Removes probe leftovers, then creates and deletes one `cairn-gate-probe-<time>` resource per family (Worker, custom domain, D1, R2, repository), reads one endpoint per other group, checks that the cleanroom token's own policies hold Account API Tokens Write, and checks the Apps family by the settings page listing Apps with sudo passing. A missing scope fails it naming the family. |
 
-The sweep deletes no DNS record: setup only reads records, and Cloudflare removes a custom domain's
-record with the domain. The zone's Email Sending records are never candidates. Run
-`--check-scopes` after any token change.
+The only DNS records the sweep deletes are those mail records. Cloudflare removes most of them with the
+subdomain and leaves the `_dmarc` one. It removes a custom domain's record with the domain. The
+mail records of the bare `carin-test.org` are never candidates. Run `--check-scopes` after any token
+change.
 
 ## The parts
 

@@ -262,8 +262,8 @@ describe('the name matchers', () => {
     expect(GATE_NAME.source).toBe('^cairn-gate-\\d{10}(-[2-9])?(-auth|-media)?$');
     expect(APP_NAME.source).toBe('^cairn-gate-\\d{10}$');
     expect(DEPLOY_TOKEN_NAME.source).toBe('^cairn-deploy-cairn-gate-\\d{10}$');
-    expect(MAIL_HOST.source).toBe('^cairn-gate-\\d{10}(-[2-9])?(-auth|-media)?\\.carin-test\\.org$');
-    expect(MAIL_RECORD.source).toBe('^(_dmarc|cf-bounce|cf-bounce\\._domainkey)\\.cairn-gate-\\d{10}(-[2-9])?(-auth|-media)?\\.carin-test\\.org$');
+    expect(MAIL_HOST.source).toBe('^(gate|cairn-gate-\\d{10}(-[2-9])?(-auth|-media)?)\\.carin-test\\.org$');
+    expect(MAIL_RECORD.source).toBe('^(_dmarc|cf-bounce|cf-bounce\\._domainkey)\\.(gate|cairn-gate-\\d{10}(-[2-9])?(-auth|-media)?)\\.carin-test\\.org$');
     expect(PROBE_NAME.source).toBe('^cairn-gate-probe-\\d+$');
   });
 
@@ -425,6 +425,7 @@ describe('--apply', () => {
 describe('a run\'s app, token, and mail', () => {
   const RUN = `cairn-gate-${ID}`;
   const HOST = `${RUN}.carin-test.org`;
+  const FIXED_HOST = 'gate.carin-test.org';
 
   // Repositories, Workers, databases, buckets, hosts, and the one GitHub App of the live cairn sites.
   const LIVE_NAMES = [
@@ -438,6 +439,8 @@ describe('a run\'s app, token, and mail', () => {
     'cairn-gate-261109120', 'cairn-gate-26110912000', 'cairn-gate-261109120x', `cairn-gat-${ID}`, `cairn-gates-${ID}`,
     `cairn_gate-${ID}`, `Cairn-gate-${ID}`, `xcairn-gate-${ID}`, `cairn-gate-${ID}x`, `cairn-gate-${ID}-`, `cairn-gate-${ID}\n`,
   ];
+  // Each is `gate` with one character added, dropped, or changed, or `gate` with a run name's ending.
+  const NEAR_LABELS = ['gat', 'ate', 'gates', 'agate', 'gatf', 'Gate', 'gate-', '-gate', 'gate1', 'gate-2', 'gate-auth', 'gate-media', 'gate.', 'gate\n', '', `gate-${ID}`, 'cairn-gate'];
 
   it("it takes a run's app, deploy token, mail subdomain, and mail records, and nothing else (Revert proof)", async () => {
     const world = emptyWorld();
@@ -451,24 +454,31 @@ describe('a run\'s app, token, and mail', () => {
     world.mailHosts = [
       { tag: 'm1', name: HOST },
       { tag: 'm2', name: 'carin-test.org' },
+      { tag: 'm3', name: FIXED_HOST },
     ];
     const kept: Record_[] = [
       ...mailRecordsOf('carin-test.org'),
       { id: 'own-txt', type: 'TXT', name: HOST, content: 'x' },
       { id: 'own-a', type: 'A', name: `cf-bounce.${HOST}`, content: '192.0.2.1' },
+      { id: 'fixed-txt', type: 'TXT', name: FIXED_HOST, content: 'x' },
+      { id: 'fixed-a', type: 'A', name: FIXED_HOST, content: '192.0.2.1' },
+      { id: 'fixed-bounce-a', type: 'A', name: `cf-bounce.${FIXED_HOST}`, content: '192.0.2.1' },
     ];
-    world.records = [...mailRecordsOf(HOST), ...kept];
+    world.records = [...mailRecordsOf(HOST), ...mailRecordsOf(FIXED_HOST), ...kept];
     const listed = runner(world);
     expect(await dryRun(listed.run)).toBe(0);
     expect(listed.lines.filter((l) => l.startsWith('delete '))).toEqual([
       `delete token cairn-deploy-${RUN}`,
       `delete token cairn-deploy-${RUN}`,
       `delete mail subdomain ${HOST}`,
-      `delete mail record MX cf-bounce.${HOST}`,
-      `delete mail record MX cf-bounce.${HOST}`,
-      `delete mail record TXT cf-bounce.${HOST}`,
-      `delete mail record TXT cf-bounce._domainkey.${HOST}`,
-      `delete mail record TXT _dmarc.${HOST}`,
+      `delete mail subdomain ${FIXED_HOST}`,
+      ...[HOST, FIXED_HOST].flatMap((host) => [
+        `delete mail record MX cf-bounce.${host}`,
+        `delete mail record MX cf-bounce.${host}`,
+        `delete mail record TXT cf-bounce.${host}`,
+        `delete mail record TXT cf-bounce._domainkey.${host}`,
+        `delete mail record TXT _dmarc.${host}`,
+      ]),
       `delete app ${RUN}`,
     ]);
 
@@ -480,30 +490,44 @@ describe('a run\'s app, token, and mail', () => {
     expect(world.records).toEqual(kept);
     // Cloudflare refuses a managed record's delete, so the subdomain goes before its records.
     const order = mutating(calls);
-    expect(order.indexOf(`DELETE /zones/${ZONE}/email/sending/subdomains/m1`)).toBeLessThan(order.findIndex((c) => c.includes('/dns_records/')));
-    expect(lines).toContain(`gone  mail record TXT cf-bounce.${HOST}`);
-    expect(lines).toContain(`deleted  mail record TXT _dmarc.${HOST}`);
+    for (const tag of ['m1', 'm3']) {
+      const at = order.indexOf(`DELETE /zones/${ZONE}/email/sending/subdomains/${tag}`);
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(at).toBeLessThan(order.findIndex((c) => c.includes('/dns_records/')));
+    }
+    for (const host of [HOST, FIXED_HOST]) {
+      expect(lines).toContain(`gone  mail record TXT cf-bounce.${host}`);
+      expect(lines).toContain(`deleted  mail record TXT _dmarc.${host}`);
+    }
   });
 
   it("a real site's names, and a name one character off, are never taken (Revert proof)", async () => {
+    // `gate` is a mail label only: no other kind of resource may take it as a run's name.
     const names = [...LIVE_NAMES, ...NEAR_NAMES];
+    const others = [...names, 'gate'];
     const hosts = [
       ...LIVE_HOSTS,
       ...names.map((name) => `${name}.carin-test.org`),
       `${RUN}.carin-test.orgx`, `${RUN}.carin-testxorg`, `${RUN}.907.life`, `x.${HOST}`, `${RUN}..carin-test.org`,
+      ...NEAR_LABELS.map((label) => `${label}.carin-test.org`),
+      'gate.carin-test.orgx', 'gate.carin-test.or', 'gate.carin-test.org\n', 'gate.carin-testxorg', 'gatexcarin-test.org', 'gate.907.life', `x.${FIXED_HOST}`,
     ];
     const world = emptyWorld();
-    world.workers = [...names];
-    world.d1 = names.map((name) => ({ uuid: name, name }));
-    world.r2 = Object.fromEntries(names.map((name) => [name, []]));
-    world.repos = names.map((name) => ({ name, runs: [] }));
+    world.workers = [...others];
+    world.d1 = others.map((name) => ({ uuid: name, name }));
+    world.r2 = Object.fromEntries(others.map((name) => [name, []]));
+    world.repos = others.map((name) => ({ name, runs: [] }));
     // The old doubled App name and a taken-name suffix are not an App setup makes.
-    world.apps = [...names, `cairn-${RUN}`, `${RUN}-2`];
-    world.tokens = [...names, RUN, `${RUN}-2`, ...names.map((n) => `cairn-deploy-${n}`), `cairn-deploy-${RUN}-2`, `xcairn-deploy-${RUN}`, `cairn-deplo-${RUN}`].map((name) => ({ id: name, name }));
+    world.apps = [...others, `cairn-${RUN}`, `${RUN}-2`];
+    world.tokens = [...others, RUN, `${RUN}-2`, ...others.map((n) => `cairn-deploy-${n}`), `cairn-deploy-${RUN}-2`, `xcairn-deploy-${RUN}`, `cairn-deplo-${RUN}`].map((name) => ({ id: name, name }));
     world.mailHosts = hosts.map((name) => ({ tag: name, name }));
     world.records = [
       ...hosts.flatMap(mailRecordsOf),
-      ...[`_dmarcs.${HOST}`, `xcf-bounce.${HOST}`, `cf-bounce.x.${HOST}`, `_domainkey.${HOST}`, `cf-bounce-_domainkey.${HOST}`, HOST].map((name) => ({ id: name, type: 'TXT', name, content: 'x' })),
+      ...[
+        `_dmarcs.${HOST}`, `xcf-bounce.${HOST}`, `cf-bounce.x.${HOST}`, `_domainkey.${HOST}`, `cf-bounce-_domainkey.${HOST}`, HOST,
+        `dmarc.${FIXED_HOST}`, `_dmarcs.${FIXED_HOST}`, `x_dmarc.${FIXED_HOST}`, `_dmarcx${FIXED_HOST}`, `cf-bounc.${FIXED_HOST}`, `xcf-bounce.${FIXED_HOST}`, `cf-bounce.x.${FIXED_HOST}`,
+        `_domainkey.${FIXED_HOST}`, `cf-bounce-_domainkey.${FIXED_HOST}`, `cf-bounce._domainkeys.${FIXED_HOST}`, `cf-bounce.domainkey.${FIXED_HOST}`, FIXED_HOST,
+      ].map((name) => ({ id: name, type: 'TXT', name, content: 'x' })),
     ];
     const { run } = runner(world);
     const targets = select(await inventory(run.clients, run.listApps), RUN_PATTERNS);

@@ -19,10 +19,13 @@ export const GATE_NAME = /^cairn-gate-\d{10}(-[2-9])?(-auth|-media)?$/;
 export const APP_NAME = /^cairn-gate-\d{10}$/;
 /** The deploy token's name setup derives from a run's site name. */
 export const DEPLOY_TOKEN_NAME = /^cairn-deploy-cairn-gate-\d{10}$/;
-/** A run's mail subdomain: `GATE_NAME` as the one label under the test domain. */
-export const MAIL_HOST = /^cairn-gate-\d{10}(-[2-9])?(-auth|-media)?\.carin-test\.org$/;
-/** The three names Email Sending adds records on for a run's mail subdomain. */
-export const MAIL_RECORD = /^(_dmarc|cf-bounce|cf-bounce\._domainkey)\.cairn-gate-\d{10}(-[2-9])?(-auth|-media)?\.carin-test\.org$/;
+/**
+ * A run's mail subdomain. The one label under the test domain is `gate`, the address every run sets
+ * up, or a whole `GATE_NAME`.
+ */
+export const MAIL_HOST = /^(gate|cairn-gate-\d{10}(-[2-9])?(-auth|-media)?)\.carin-test\.org$/;
+/** The three names Email Sending adds records on for a `MAIL_HOST`. */
+export const MAIL_RECORD = /^(_dmarc|cf-bounce|cf-bounce\._domainkey)\.(gate|cairn-gate-\d{10}(-[2-9])?(-auth|-media)?)\.carin-test\.org$/;
 /** The retired gate's resource names, reported and never deleted. */
 export const OLD_GATE_NAME = /^cairn-e2e-gate-/;
 /** A `--check-scopes` probe's name. */

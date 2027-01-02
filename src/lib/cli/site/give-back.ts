@@ -10,8 +10,8 @@ import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import { siteFiles } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
-import { findThemePage } from '../../scaffold/shell.js';
-import { droppedPaths, importedPages, isSameRoute, offFeature, UNUSED_HEADING } from './dropped-files.js';
+import { findThemePage, whenOff } from '../../scaffold/shell.js';
+import { droppedPaths, importedPages, isSameRoute, isTurnedOff, UNUSED_HEADING } from './dropped-files.js';
 import { removeEmptyFolders } from './saved-files.js';
 import { copyPaths, guardStockFiles, hashText, loadStockIndex, readFileState, STOCK_DIR, writeShells, writeStockIndex, type StockIndex } from './stock-index.js';
 import { pageShells, requireCopiedPage, requireTakenOver } from './take-over.js';
@@ -31,7 +31,7 @@ export interface GiveBackReport {
   /** The files deleted from routes of a feature the site has off. */
   readonly unused: readonly string[];
   /** The feature the view belongs to, when the site has it off. */
-  readonly off?: string;
+  readonly off: string | undefined;
 }
 
 /**
@@ -109,8 +109,7 @@ export async function giveBackPage(
   const { copy, pristine } = copyPaths(name);
   await rm(join(root, copy), { force: true });
   await rm(join(root, pristine), { force: true });
-  const unused = dropped.filter((path) => offFeature(path, record) !== undefined);
-  const feature = findThemePage(record, name)?.feature;
+  const unused = dropped.filter((path) => isTurnedOff(path, record));
   return {
     name,
     copy,
@@ -118,7 +117,7 @@ export async function giveBackPage(
     shells: page.routes,
     dropped: dropped.filter((path) => !unused.includes(path)),
     unused,
-    ...(feature !== undefined && !record.features.includes(feature) && { off: feature }),
+    off: whenOff(findThemePage(record, name)?.feature, record),
   };
 }
 

@@ -105,6 +105,16 @@ export function findThemePage(record: ShellRecord, name: string): OwnedPage | un
 }
 
 /**
+ * The feature that keeps a shell or a view off a site.
+ * @param feature - the feature the shell or view belongs to, or `undefined` for one every site has
+ * @param record - the site's record
+ * @returns the feature's id, or `undefined` when the site has the shell or view
+ */
+export function whenOff(feature: string | undefined, record: ShellRecord): string | undefined {
+  return isOn(feature, record) ? undefined : feature;
+}
+
+/**
  * What a shell is written with beyond the site's record.
  * @beta
  */
@@ -469,13 +479,11 @@ export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>, optio
     }
     return buildThemeFile(record.theme, file);
   }
-  const added = FEATURE_SHELLS.get(route);
-  const shell = PAGE_SHELLS.get(route) ?? (added !== undefined && 'view' in added ? added : undefined);
-  if (shell !== undefined) {
-    if (!THEMES.has(record.theme)) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
-    return shell.build(drawn(record.theme, shell.view, takenOver));
-  }
-  const text = STOCK_SHELLS.get(route) ?? (added !== undefined && 'text' in added ? added.text : undefined);
-  if (text === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);
-  return text;
+  const stock = STOCK_SHELLS.get(route);
+  if (stock !== undefined) return stock;
+  const shell = PAGE_SHELLS.get(route) ?? FEATURE_SHELLS.get(route);
+  if (shell === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);
+  if ('text' in shell) return shell.text;
+  if (!THEMES.has(record.theme)) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
+  return shell.build(drawn(record.theme, shell.view, takenOver));
 }

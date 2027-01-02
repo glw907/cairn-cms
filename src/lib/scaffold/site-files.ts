@@ -74,8 +74,8 @@ const SET_MANIFEST = 'cairn-set.json';
 
 /**
  * Every file cairn writes for a site, each path once: the shells `shellPaths` lists for the
- * record's theme and features, the generated files every site shares, then the owner's files and the starter
- * set's files.
+ * record's theme and features, the generated files every site shares, then the owner's files and
+ * the starter set's files.
  * @param record - the site's record, whose `theme` and `features` pick the shells and whose `kind` names the set
  * @param options - the Cloudflare resources, the starter set, and the names taken over, when the site has them
  * @returns the files, shells first, in a fixed order

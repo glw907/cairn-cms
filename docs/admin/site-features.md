@@ -39,7 +39,7 @@ cairn accepts all three ids, but it doesn't include pages for any of them yet. U
    npx cairn update 1.0.0
    ```
 
-5. Read the report. It lists each file that the command added, deleted, or left alone.
+5. Read the report. It lists each file that the command added or deleted, and each file it kept because of something you changed.
 6. Commit the changes, then push.
 
 If you skip the update, the build fails for a feature that has no page at its address. The error names the feature, the address, and `npx cairn update`.
@@ -55,6 +55,6 @@ To use cairn's page instead, delete or move your route, commit, and run the upda
 When you take a feature out of the list, `cairn update` deletes the route files it wrote for that feature. The report lists them under "Deleted, because the site no longer uses them." Two kinds of files stay:
 
 - **A route file you edited.** The report names it, along with any file beside it in the same route. The page stays on your site until you delete those files.
-- **A view you took over.** `cairn take-over` copied it into `src/theme/`, and the copy stays there. No page uses it while the feature is off. Turn the feature on and run the update again, and the site uses your copy.
+- **A view you took over.** `cairn take-over` copied it into `src/theme/`, and the copy stays there. No page uses it while the feature is off, unless you edited the route file that draws it. Turn the feature on and run the update again, and the site uses your copy.
 
-To delete a copy you no longer want, run `npx cairn give-back` with the view's name.
+To delete a copy you no longer want, run `npx cairn give-back` with the view's name. If you edited the copy, add `--force`.

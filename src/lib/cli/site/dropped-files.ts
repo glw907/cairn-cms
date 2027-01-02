@@ -4,7 +4,7 @@
 // `cairn give-back` deletes those when the copy goes. Both read the same three facts here.
 import { readFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
-import { shellFeature } from '../../scaffold/shell.js';
+import { shellFeature, whenOff } from '../../scaffold/shell.js';
 import type { SiteRecord } from '../../site/record.js';
 import type { StockIndex } from './stock-index.js';
 
@@ -12,14 +12,12 @@ import type { StockIndex } from './stock-index.js';
 export const UNUSED_HEADING = 'because the site no longer uses them:';
 
 /**
- * The feature that explains a dropped path: the one it belongs to, when the site has it off.
+ * Whether a dropped path belongs to a feature the site has off, as against one the version dropped.
  * @param path - a path {@link droppedPaths} lists
  * @param record - the site's record
- * @returns the feature's id, or `undefined` for a path the version dropped
  */
-export function offFeature(path: string, record: Pick<SiteRecord, 'features'>): string | undefined {
-  const feature = shellFeature(path);
-  return feature === undefined || record.features.includes(feature) ? undefined : feature;
+export function isTurnedOff(path: string, record: SiteRecord): boolean {
+  return whenOff(shellFeature(path), record) !== undefined;
 }
 
 /**

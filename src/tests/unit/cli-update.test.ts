@@ -13,6 +13,7 @@ import type { FileLedger } from '../../lib/cli/site/saved-files.js';
 import { hashText } from '../../lib/cli/site/stock-index.js';
 import { applyFileChanges, planSiteFiles, type FileChange } from '../../lib/cli/site/update-files.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
+import type { SiteRecord } from '../../lib/site/record.js';
 
 // No shipped feature adds a route yet, so the running version has a sample one.
 vi.mock('../../lib/scaffold/feature-shells.js', () => ({
@@ -552,7 +553,7 @@ describe('applyFileChanges', () => {
     const files = Object.fromEntries([ROBOTS, SITEMAP].map((path) => [path, { kind: 'shell' as const, sha256: hashText(stock(path)) }]));
     const added = 'src/routes/security.txt/+server.ts';
     const next = [SITEMAP, added].map((path) => ({ path, kind: 'shell' as const, text: '// new\n' }));
-    const plan = await planSiteFiles({ root: site, index: { engine: '1.0.0', files, takenOver: {} }, next, from: '1.0.0', to: '2.0.0' });
+    const plan = await planSiteFiles({ root: site, record: JSON.parse(RECORD_TEXT) as SiteRecord, index: { engine: '1.0.0', files, takenOver: {} }, next, from: '1.0.0', to: '2.0.0' });
     expect(plan.changes.map((change) => change.kind).sort()).toEqual(['added', 'deleted', 'rewritten']);
     for (const path of [ROBOTS, SITEMAP, added]) put(path, '// typed just now\n');
     const ledger: FileLedger = { saved: new Map(), written: new Map() };

@@ -11,11 +11,11 @@ import { dirname, join, posix } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { GENERATED_FILES } from '../../scaffold/generated.js';
 import { filesAtAddress, readRouteFiles, routeAddress } from '../../scaffold/route-files.js';
-import { findThemePage } from '../../scaffold/shell.js';
+import { findThemePage, whenOff } from '../../scaffold/shell.js';
 import type { SiteFile } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
 import { childOutput, runChild } from './child.js';
-import { droppedPaths, importedPages, isSameRoute, offFeature, UNUSED_HEADING } from './dropped-files.js';
+import { droppedPaths, importedPages, isSameRoute, isTurnedOff, UNUSED_HEADING } from './dropped-files.js';
 import { removeEmptyFolders, saveFile, type FileLedger } from './saved-files.js';
 import { diffStockText } from './stock-diff.js';
 import { copyPaths, hashText, readFileState, readStockState, type StockIndex } from './stock-index.js';
@@ -203,10 +203,10 @@ function featureRoutes(next: readonly SiteFile[]): FeatureRoute[] {
 async function ownersFile({ root, index }: PlanInput, files: readonly SiteFile[], answering: readonly string[]): Promise<string | undefined> {
   const own = new Map(files.map((file) => [file.path, file.text]));
   for (const path of new Set([...own.keys(), ...answering])) {
-    const written = index.files[path]?.sha256;
-    if (written !== undefined && own.has(path)) continue;
     const text = own.get(path);
-    const expected = written ?? (text === undefined ? undefined : hashText(text));
+    const written = index.files[path]?.sha256;
+    if (text !== undefined && written !== undefined) continue;
+    const expected = text === undefined ? written : hashText(text);
     if (expected === undefined || (await readFileState(root, path, expected)) === 'edited') return path;
   }
   return undefined;
@@ -229,13 +229,15 @@ async function planFeatureRoutes(plan: FilesPlan, input: PlanInput): Promise<Rea
     const occupier = await ownersFile(input, files, answering);
     if (occupier !== undefined) {
       plan.kept.push({ path: occupier, why: `this file answers ${address}, so the ${feature} feature's files for ${address} were not written` });
-    } else if (answering.length > 0) continue;
+      for (const { path } of files) decided.add(path);
+      continue;
+    }
+    if (answering.length > 0) continue;
     for (const { path, kind, text } of files) {
       if (kind === 'owner') continue;
-      if (occupier === undefined) {
-        if ((await readFileState(input.root, path, hashText(text))) !== 'missing') continue;
-        plan.changes.push({ kind: 'added', path, text, entry: { kind, sha256: hashText(text) } });
-      }
+      const sha256 = hashText(text);
+      if ((await readFileState(input.root, path, sha256)) !== 'missing') continue;
+      plan.changes.push({ kind: 'added', path, text, entry: { kind, sha256 } });
       decided.add(path);
     }
   }
@@ -245,9 +247,8 @@ async function planFeatureRoutes(plan: FilesPlan, input: PlanInput): Promise<Rea
 /** Names each copy that only a turned-off feature's deleted files drew. */
 function reportUnusedCopies(plan: FilesPlan, record: SiteRecord, names: ReadonlySet<string>): void {
   for (const name of names) {
-    const feature = findThemePage(record, name)?.feature;
-    if (feature === undefined || record.features.includes(feature)) continue;
-    plan.kept.push({ path: copyPaths(name).copy, why: `your copy of ${name}; no page uses it while the ${feature} feature is off` });
+    const feature = whenOff(findThemePage(record, name)?.feature, record);
+    if (feature !== undefined) plan.kept.push({ path: copyPaths(name).copy, why: `your copy of ${name}; no page uses it while the ${feature} feature is off` });
   }
 }
 
@@ -257,7 +258,7 @@ function reportUnusedCopies(plan: FilesPlan, record: SiteRecord, names: Readonly
  * and the copy stays for the day the feature is on again.
  */
 async function planDropped(plan: FilesPlan, { root, record, index, next }: PlanInput): Promise<void> {
-  const present: string[] = [];
+  const present = new Map<string, { readonly off: boolean; readonly copies: readonly string[] }>();
   const unused = new Set<string>();
   // Why a file stays on its own account, worded to follow `it`.
   const reasons = new Map(plan.kept.filter(({ why }) => why === EDITED).map(({ path }) => [path, 'was edited']));
@@ -267,21 +268,20 @@ async function planDropped(plan: FilesPlan, { root, record, index, next }: PlanI
       delete plan.files[path];
       continue;
     }
-    present.push(path);
-    const off = offFeature(path, record) !== undefined;
-    const copies = off ? [] : (await importedPages(root, index, path)).map((name) => copyPaths(name).copy);
-    if (copies.length > 0) reasons.set(path, `uses ${copies.join(' and ')}`);
+    const off = isTurnedOff(path, record);
+    const copies = await importedPages(root, index, path);
+    present.set(path, { off, copies });
+    if (!off && copies.length > 0) reasons.set(path, `uses ${copies.map((name) => copyPaths(name).copy).join(' and ')}`);
     else if (state === 'edited') reasons.set(path, 'was edited');
   }
-  for (const path of present) {
+  for (const [path, { off, copies }] of present) {
     const own = reasons.get(path);
     const why = own === undefined ? besideKept(path, reasons) : `it ${own}`;
-    const off = offFeature(path, record) !== undefined;
     if (why === undefined) {
       plan.changes.push({ kind: 'deleted', path, was: index.files[path].sha256, ...(off && { unused: true }) });
-      if (off) for (const name of await importedPages(root, index, path)) unused.add(name);
+      if (off) for (const name of copies) unused.add(name);
     } else {
-      plan.kept.push({ path, why: `${off ? 'the site' : 'cairn'} no longer ${off ? 'uses' : 'writes'} it; kept because ${why}` });
+      plan.kept.push({ path, why: `${off ? 'the site no longer uses it' : 'cairn no longer writes it'}; kept because ${why}` });
     }
   }
   reportUnusedCopies(plan, record, unused);

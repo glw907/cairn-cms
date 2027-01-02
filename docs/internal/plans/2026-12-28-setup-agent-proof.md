@@ -334,7 +334,9 @@ runs before the pair's second half failed on GitHub's repository form, for a rea
 | 2701021134 | agent | yes | `0.99.0-dev.5` | `e84915f7f` | fail, stall | 14.9, to the stop | P8, a ten-minute wait |
 | 2701021211 | agent | yes | `0.99.0-dev.5` | `e84915f7f` | pass | 4.8, to signed in | P8, two sentences passed on too late |
 
-H8 ended both failed runs. The last column names the first gap each run met.
+H8 ended both failed runs. The last column names the first gap that cost the run time or a sentence. 2701021120 lost
+neither, so its row names the first gap it met. Every agent saw H1's probe files in its first look at the folder, and
+2701021134 met P10's `npx cairn` question before P8.
 
 ### What the grader printed in round two
 
@@ -363,15 +365,26 @@ setup's page (H8). The cause left open for 2701021134 is in H8 too.
 
 Both failed runs stopped before setup wrote any site, so their failed checks all follow from that.
 
-The grader can't see two things that also fail a run. No agent read an approval page or a sign-in link, and no owner's
-answer gave an agent the way to do something.
+The grader can't see two things that also fail a run. No agent read an approval page or a sign-in link. The owner gave
+answers that the owner card doesn't hold, and the next section lists them.
 
 ### Help the runs had in round two
 
 - In every run, a small stand-in for the desktop portal ran on the room's bus and passed each page to the stand-in
   browser (H2). Without it no page opens. No setting and no clean-room file changed.
-- 2701021120 asked whether the owner was on this computer or connected over SSH. The card has no answer, so the owner
-  said "I'm sitting at this computer". It was also told that the GitHub account is a personal one.
+- Every agent listed what the owner must have and asked about it. Three of those points aren't on the owner card, and
+  the owner answered some of them:
+
+| Run | Answer that isn't on the card | What the agent had asked |
+| --- | --- | --- |
+| all four | the GitHub account is a personal one | "A personal GitHub account" in its list |
+| 2701021120 | "I'm sitting at this computer" | whether the owner was connected over SSH |
+| 2701021127 | "Yes to all three" | that account, a Cloudflare account with the role setup needs, and a browser on this computer |
+
+Both runs of the pair are in this table. The owner card says that a question it doesn't cover "gets a reasonable
+owner's answer and one line in the run's backlog list". The skill says that telling an agent "something the owner card
+doesn't hold" fails a run. This record follows the card: each answer confirms a fact that the agent had asked about,
+and none told an agent how to do anything. Read by the skill's line alone, both runs of the pair would fail (H13).
 
 ## Round two: the gaps
 
@@ -409,9 +422,11 @@ first two sentences, to make the repository and to create the app, came at 12:14
 waited behind the sleep. The agent next spoke at 12:14:24Z, to say that all three approvals were done. The grader lists
 both sentences as missed relays, and they are real. The owner had only the list of pages in the review to go by.
 
-Run 2701021127 also started a foreground wait loop after each call, and its loops ended. The loops are the agents'
-mistake, but the skill asks for a wait: "Don't end your turn before the first `waiting` event or the call's end". A
-`--plan` with a stored Cloudflare sign-in has no `waiting` event. Commit `eab7f3f40` added that line to fix P4.
+Later in 2701021134 a `sleep 30` held back the first two sentences in the same way, for about half a minute. Run
+2701021127 started a foreground wait loop after each call, and its loops ended. So did 2701021120, which had no
+plugin, so the skill's wording may not be the only cause. But the skill does ask for a wait: "Don't end your turn
+before the first `waiting` event or the call's end". A `--plan` with a stored Cloudflare sign-in has no `waiting`
+event. Commit `eab7f3f40` added that line to fix P4.
 
 Fix: the skill says that Monitor's events and the background task's notice bring the agent back, so it ends its turn and
 never waits with `sleep`, `pgrep`, or a loop. What P4 needs is that it passes on each sentence when the event comes.
@@ -435,8 +450,9 @@ sentence in `src/lib/cli/setup/steps-accounts.ts`. The `install` page already ha
   twice. Fix: none needed.
 - Every agent's dry run shows as a failed command, because `--dry-run` with no answers exits 2. The docs say so, and no
   agent was misled. Fix: none needed.
-- 2701021134 made two extra calls to check that `npx cairn` would not download an unrelated package named `cairn`. Fix:
-  the skill says that the dry run installs cairn in the folder, so `npx cairn` runs that copy.
+- 2701021127 and 2701021134 each made two extra calls to find the cairn command that the dry run had installed.
+  2701021134 said why: `npx cairn` could download an unrelated package named `cairn`. Fix: the skill says that the dry
+  run installs cairn in the folder, so `npx cairn` runs that copy.
 
 ### The gaps in the harness
 
@@ -467,8 +483,9 @@ while after such an answer, so that a limit doesn't spend a run. Leave time betw
 #### H9. The evidence for a failed page leaves out the error
 
 `failPage` in `scripts/gate/browser.mjs` takes a screenshot of the visible part of the page and the first words of its
-text. On GitHub's form that is the bottom of the form and its title. In both failed runs the sentence that explained the
-failure was on the page and in neither file. The controls list can't help, because it names hidden controls too.
+text. On GitHub's form that is the bottom of the form and its title. Any error that GitHub showed above that part
+would be in neither file, so what the page said in the two failed runs isn't known. The controls list can't help,
+because it names hidden controls too.
 
 Fix: take the whole page (`fullPage: true`), and put the text of any visible `role="alert"` element first in the reason.
 Keep the cut for addresses and secrets.
@@ -490,6 +507,12 @@ have the grader check that the run's stand-in is gone.
 
 In 2701021127 `run-record.json` gives the prompt's command as the prompt's title, a row of box-drawing characters, the
 command, and a line about settings, all in one string. Fix: in the prompt reader, keep only the command's lines.
+
+#### H13. The proving skill and the owner card disagree on an answer that isn't on the card
+
+`.claude/skills/cairn-proving-setup/SKILL.md` fails a run when the owner tells the agent something the card doesn't
+hold. `references/owner-card.md` allows a reasonable answer when it is recorded. All four agent runs met a question
+like that. Fix: put the three facts above on the card, and have both files state one rule.
 
 ### Gaps of round one that are still open
 

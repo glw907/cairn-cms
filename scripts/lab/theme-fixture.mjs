@@ -29,20 +29,16 @@
 // arm's registry dependencies. The template arm installs a full site under `os.tmpdir()`, which
 // needs several hundred megabytes free: when `/tmp` is a small tmpfs, set `TMPDIR` to a directory
 // on disk (`TMPDIR=$HOME/.cache/cairn-tmp`) before the run.
-import { createHash } from 'node:crypto';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  openSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -50,6 +46,7 @@ import { chromium } from 'playwright';
 import { repoRoot } from '../repo-root.mjs';
 import { walk } from '../walk-files.mjs';
 import { layTheme } from '../theme/roots.mjs';
+import { HarnessFailure, pack, removeOnExit, run, startServer, stop, verifyInstalled } from './harness.mjs';
 import { writeMadeSite } from './made-site.mjs';
 import { makeShowcaseCopy } from './theme-fixture-copy.mjs';
 
@@ -84,107 +81,27 @@ const SENTINEL_FILE = 'zz-fixture-sentinel.svelte';
  */
 const PAGES = ['/', '/posts/every-element-on-this-site'];
 
-/** Every child process a run started that still runs, killed on exit. @type {Set<import('node:child_process').ChildProcess>} */
-const servers = new Set();
-/** Directories outside the repository the run made, removed on exit. @type {string[]} */
-const scratch = [];
-
-process.on('exit', () => {
-  for (const server of servers) stop(server);
-  for (const dir of scratch.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
-for (const signal of /** @type {const} */ (['SIGINT', 'SIGTERM', 'SIGHUP'])) {
-  process.on(signal, () => process.exit(1));
-}
-
-/** A failure the report names; thrown so the cleanup still runs. */
-class HarnessFailure extends Error {}
-
-/**
- * Stop a preview server and everything it started.
- * @param {import('node:child_process').ChildProcess} server
- */
-function stop(server) {
-  servers.delete(server);
-  if (server.pid === undefined || server.exitCode !== null) return;
-  try {
-    process.kill(-server.pid, 'SIGTERM');
-  } catch {
-    // The group is already gone.
-  }
-}
-
-/**
- * Run a command to completion, failing with its output when it exits nonzero.
- * @param {string} command
- * @param {string[]} args
- * @param {{ cwd: string, env?: NodeJS.ProcessEnv }} options
- * @returns {string} stdout
- */
-function run(command, args, { cwd, env = process.env }) {
-  const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  if (result.status !== 0) {
-    throw new HarnessFailure(
-      `${command} ${args.join(' ')} failed (exit ${result.status}) in ${cwd}:\n${result.stdout}\n${result.stderr}`,
-    );
-  }
-  return result.stdout;
-}
-
-/**
- * Whether something already accepts connections on the port.
- * @param {number} port
- * @returns {Promise<boolean>}
- */
-function listening(port) {
-  return new Promise((done) => {
-    const socket = net.connect({ port, host: 'localhost' });
-    socket.once('connect', () => {
-      socket.destroy();
-      done(true);
-    });
-    socket.once('error', () => done(false));
-  });
-}
-
 /**
  * Serve a built site through its `preview` script (`vite preview`) on the harness port, with the
  * dev backend on over its seeded fixtures, and wait until the admin answers. Workerd can't read a
  * working tree, so the dev backend's default content would refuse there. The build declared the
  * switches and the origin as secrets, and `vite preview` fills a declared secret from its process
- * environment. `--strictPort` makes a taken port fail the serve, and the pre-check names the port
- * before that. The readiness probe wants a 200 from `/admin/posts` without following a redirect: a
+ * environment. The readiness probe wants a 200 from `/admin/posts` without following a redirect: a
  * serve that lost the flag answers that path with a redirect to login, which a followed fetch would
  * count as up.
  * @param {string} cwd
  * @returns {Promise<import('node:child_process').ChildProcess>}
  */
-async function serve(cwd) {
-  if (await listening(PORT)) throw new HarnessFailure(`port ${PORT} already has a listener; stop it or set THEME_FIXTURE_PORT`);
-  const log = openSync(join(cwd, 'preview.log'), 'w');
-  const args = ['run', 'preview', '--', '--port', String(PORT), '--strictPort'];
-  const env = {
-    ...process.env,
-    CAIRN_DEV_BACKEND: '1',
-    CAIRN_DEV_CONTENT: 'fixtures',
-    PUBLIC_ORIGIN: ORIGIN,
-  };
-  const server = spawn('npm', args, { cwd, env, detached: true, stdio: ['ignore', log, log] });
-  servers.add(server);
-  const deadline = Date.now() + 90_000;
-  while (Date.now() < deadline) {
-    if (server.exitCode !== null) {
-      throw new HarnessFailure(`the preview server exited early (${server.exitCode}):\n${readFileSync(join(cwd, 'preview.log'), 'utf8')}`);
-    }
-    try {
-      const response = await fetch(`${ORIGIN}/admin/posts`, { redirect: 'manual' });
-      if (response.status === 200) return server;
-    } catch {
-      // Not listening yet.
-    }
-    await new Promise((done) => setTimeout(done, 500));
-  }
-  throw new HarnessFailure(`the preview server did not answer 200 at /admin/posts on port ${PORT} within 90s`);
+function serve(cwd) {
+  return startServer({
+    cwd,
+    script: 'preview',
+    port: PORT,
+    portVariable: 'THEME_FIXTURE_PORT',
+    env: { ...process.env, CAIRN_DEV_BACKEND: '1', CAIRN_DEV_CONTENT: 'fixtures', PUBLIC_ORIGIN: ORIGIN },
+    ready: async (signal) => (await fetch(`${ORIGIN}/admin/posts`, { redirect: 'manual', signal })).status === 200,
+    until: 'answer 200 at /admin/posts',
+  });
 }
 
 /**
@@ -222,56 +139,6 @@ async function showcaseArm({ themeFile, buildOnly }) {
     copy.remove();
     console.log(`the temporary copy was removed and the preview server on port ${PORT} was stopped`);
   }
-}
-
-/**
- * The SHA-256 of a file.
- * @param {string} path
- * @returns {string}
- */
-function hash(path) {
-  return createHash('sha256').update(readFileSync(path)).digest('hex');
-}
-
-/**
- * Pack a workspace into a directory under a name carrying its content digest, so npm's
- * content-addressed cache cannot serve an older build of the same version.
- * @param {string} packageDir
- * @param {string} into
- * @returns {string} the tarball path
- */
-function pack(packageDir, into) {
-  const name = run('npm', ['pack', '--pack-destination', into, '--silent', '--ignore-scripts'], { cwd: packageDir })
-    .trim()
-    .split('\n')
-    .pop();
-  const packed = join(into, /** @type {string} */ (name));
-  const renamed = join(into, `${hash(packed).slice(0, 12)}-${name}`);
-  renameSync(packed, renamed);
-  return renamed;
-}
-
-/**
- * Confirm an installed package is byte-for-byte the tarball just packed.
- * @param {string} tarball
- * @param {string} installed the package's directory under the install's node_modules
- * @param {string} into a directory to extract into
- * @returns {number} how many files matched
- */
-function verifyInstalled(tarball, installed, into) {
-  mkdirSync(into, { recursive: true });
-  run('tar', ['xzf', tarball, '-C', into], { cwd: into });
-  const packed = join(into, 'package');
-  let compared = 0;
-  for (const file of walk(packed, () => true)) {
-    const counterpart = join(installed, relative(packed, file));
-    if (!existsSync(counterpart)) throw new HarnessFailure(`${relative(packed, file)} is in the pack but missing from the install`);
-    if (hash(counterpart) !== hash(file)) {
-      throw new HarnessFailure(`${relative(packed, file)} differs between the pack and the install (a stale cached build)`);
-    }
-    compared += 1;
-  }
-  return compared;
 }
 
 /**
@@ -337,7 +204,7 @@ function templateBuilds(themeFile) {
 async function templateArm({ themeFile, probe }) {
   console.log('\n== theme-fixture: template arm ==');
   const tmp = mkdtempSync(join(tmpdir(), 'cairn-theme-fixture-template-'));
-  scratch.push(tmp);
+  removeOnExit(tmp);
   try {
     const packs = join(tmp, 'packs');
     mkdirSync(packs);

@@ -172,7 +172,7 @@ function defaultContentDirs(root) {
  * runner, 2026-11-09), so the viewer runs its children as an interactive workstation session would.
  * @returns {NodeJS.ProcessEnv}
  */
-function childEnv() {
+export function childEnv() {
   const env = { ...process.env, WRANGLER_SEND_METRICS: 'false' };
   delete env.CI;
   // The catalog publish job holds these; a site build and its dependencies never need them.

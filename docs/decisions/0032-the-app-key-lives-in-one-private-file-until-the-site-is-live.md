@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Replaced by 0049, which adds a second key to the file. The choice of place and mode stands.
 
 ## Context
 

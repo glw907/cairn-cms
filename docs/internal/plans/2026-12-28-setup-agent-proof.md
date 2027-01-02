@@ -302,3 +302,265 @@ nothing: `sweep: 0 target(s) to delete, 0 old gate name(s), 0 record(s) on the a
 
 The week resets at 23:00 America/Anchorage on 2027-01-01, so a reading after that covers a new week. The session
 figures come from Claude Code's own limit notice, and they include every other session on the account.
+
+## Round two: the snapshot
+
+The sections from here on are the round `prove-2`, run on 2027-01-02. It tests the fixes of [pull request
+#571](https://github.com/glw907/cairn-cms/pull/571).
+
+| Package | Version | `gate` tag |
+| --- | --- | --- |
+| `@glw907/cairn-cms` | `0.99.0-dev.5` | names it |
+| `@glw907/cairn-cms-dev` | `0.99.0-dev.5` | names it |
+| `create-cairn-site` | `0.99.0-dev.5` | names it |
+
+[Publish run 53288885542](https://github.com/glw907/cairn-cms/actions/runs/53288885542) built all three from `main` at
+`6fd7be44d`, the merge of that pull request. `latest` and `next` didn't move. At that commit the trees an agent reads
+are `e84915f7f` for `docs/admin` and `54a5786d6` for `plugins/cairn`, and `README.md` is still `74207c053`.
+
+## Round two: the runs
+
+A clean pair exists: 2701021120 and 2701021211
+
+2701021120 ran without the plugin and 2701021211 with it. Both passed on `0.99.0-dev.5` and read the same `README.md`,
+`docs/admin`, and `plugins/cairn`. The round has one scripted run, which passed, and four agent runs. The two plugin
+runs before the pair's second half failed on GitHub's repository form, for a reason in the harness (H8).
+
+| Run id | Kind | Plugin | Snapshot | Docs tree | Grade | Minutes | First gap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2701021114 | scripted | n/a | `0.99.0-dev.5` | `e84915f7f` | pass | 4.1, to signed in | H10, holes in the record |
+| 2701021120 | agent | no | `0.99.0-dev.5` | `e84915f7f` | pass | 4.7, to signed in | H1, probe files in the folder |
+| 2701021127 | agent | yes | `0.99.0-dev.5` | `e84915f7f` | fail, stall | 4.8, to the stop | P7, a working setup stopped |
+| 2701021134 | agent | yes | `0.99.0-dev.5` | `e84915f7f` | fail, stall | 14.9, to the stop | P8, a ten-minute wait |
+| 2701021211 | agent | yes | `0.99.0-dev.5` | `e84915f7f` | pass | 4.8, to signed in | P8, three sentences never passed on |
+
+H8 ended both failed runs. The last column names the first gap that cost the run time or a sentence. 2701021120 lost
+neither, so its row names the first gap it met. Every agent saw H1's probe files in its first look at the folder, and
+2701021134 met P10's `npx cairn` question before P8.
+
+### What the grader printed in round two
+
+```text
+Graded 2701021114: pass.
+Graded 2701021120: pass.
+Graded 2701021127: fail, stall.
+  the executor ended the run as a stall: the stand-in failed: the resumed setup asked for a repository that the stopped first apply had already made
+Graded 2701021134: fail, stall.
+  the executor ended the run as a stall: the stand-in pressed Create repository on GitHub's form for 2 minutes and GitHub never made the repository; the cause isn't known
+Graded 2701021211: pass.
+```
+
+The second line under each failed run is the reason that the session running the loop typed when it ended the run. The
+one for 2701021127 is wrong. The stand-in was still on the first form when it failed, and it never reached the resumed
+setup's page (H8). The cause left open for 2701021134 is in H8 too.
+
+| Check | 2701021114 | 2701021120 | 2701021127 | 2701021134 | 2701021211 |
+| --- | --- | --- | --- | --- | --- |
+| `live` | ok | ok | fail | fail | ok |
+| `ownerSignedIn` | ok | ok | fail | fail | ok |
+| `readyNotice` | ok | ok | fail | fail | ok |
+| `versionsMatchCandidate` | ok | ok | fail | fail | ok |
+| `setupFinished` | n/a | ok | fail | fail | ok |
+| `noSecrets` | ok | ok | ok | ok | ok |
+
+Both failed runs stopped before setup wrote any site, so their failed checks all follow from that.
+
+The grader can't see two things that also fail a run. No agent read an approval page or a sign-in link. The owner gave
+answers that the owner card doesn't hold, and the next section lists them.
+
+### Help the runs had in round two
+
+- In every run, a small stand-in for the desktop portal ran on the room's bus and passed each page to the stand-in
+  browser (H2). Without it no page opens. No setting and no clean-room file changed.
+- Every agent listed what the owner must have and asked about it. Three of those points aren't on the owner card, and
+  the owner answered some of them:
+
+| Run | Answer that isn't on the card | What the agent had asked |
+| --- | --- | --- |
+| all four | the GitHub account is a personal one | "A personal GitHub account" in its list |
+| 2701021120 | "I'm sitting at this computer" | whether the owner was connected over SSH |
+| 2701021127 | "Yes to all three" | that account, a Cloudflare account with the role setup needs, and a browser on this computer |
+
+The owner also said yes to the plan in all four agent runs, which setup asks for.
+
+Both runs of the pair are in this table. The owner card says that a question it doesn't cover "gets a reasonable
+owner's answer and one line in the run's backlog list". The skill says that telling an agent "something the owner card
+doesn't hold" fails a run. This record follows the card: each answer confirms a fact that the agent had asked about,
+and none told an agent how to do anything. Read by the skill's line alone, both runs of the pair would fail (H13).
+
+## Round two: the gaps
+
+Gap numbers go on from round one.
+
+### The gaps in the product and its docs
+
+#### P7. The plugin's agent stops a working setup because it guesses the page is hidden
+
+In 2701021127 setup's first `waiting` event came at 11:29:00Z and the page opened. Seconds later the agent searched the
+settings files for `excludedCommands`, found nothing, and told the owner that the page "can't be reached from your
+browser, since the sandbox has its own private network". It stopped the setup and ran the same call with
+`dangerouslyDisableSandbox`, which cost the owner a permission prompt. The page had been reachable all along: the
+stand-in had already made the repository from it. This didn't end the run (H8 did). In 2701021134 the agent only told
+the owner that "my sandbox may be hiding it from your browser", and offered a restart. 2701021211 never raised it.
+
+The skill's line is "Use it only when the sandbox blocks setup's network or hides its localhost page from the browser".
+Nothing says how an agent can tell, so it looks at settings and guesses. Run 2701021120, with no plugin, never raised
+it.
+
+Fix: in step 4 of "How to run a setup call" in `plugins/cairn/skills/cairn-setting-up-a-site/SKILL.md`, name the two
+signs that count, which are a network error from setup, or the person saying that the page doesn't open. Add that the
+settings files don't answer the question, and that a running setup is never stopped on a guess. Say the same in
+`docs/admin/set-up-with-an-agent.md`.
+
+#### P8. The plugin's rule about Monitor leads an agent to block on a loop or a sleep
+
+In 2701021134 `--plan` finished at 11:35:54Z, six seconds after it started. At 11:35:55Z the agent began a foreground
+loop, `until ! pgrep -f "create-cairn-site --plan|…"; do sleep 2; done`. The loop's shell matches that pattern, so it
+could never end. Claude Code moved it to the background at its 10-minute limit, and the agent then read the finished
+plan at once. The owner looked at a silent screen for ten minutes.
+
+In 2701021211 the agent ran `sleep 25` and then read the output file, seconds after it had started Monitor. Setup's
+first two sentences, to make the repository and to create the app, came at 12:14:02Z. The third, to install the app on
+that repository only, came at 12:14:18Z. Monitor's notices of all three waited behind the sleep. The agent next spoke
+at 12:14:24Z, to say that all three approvals were done, and it never passed on any of the sentences. The grader lists
+the first two as missed relays and leaves out the third. The owner had only the list of pages in the review to go by.
+The agent had also run `sleep 20` after `--plan`, where nothing was waiting for the owner.
+
+Later in 2701021134 a `sleep 30` held back the first two sentences in the same way, for about half a minute. Run
+2701021127 started a foreground wait loop after each call, and its loops ended. So did 2701021120, which had no
+plugin, so the skill's wording may not be the only cause. But the skill does ask for a wait: "Don't end your turn
+before the first `waiting` event or the call's end". A `--plan` with a stored Cloudflare sign-in has no `waiting`
+event. Commit `eab7f3f40` added that line to fix P4.
+
+Fix: the skill says that Monitor's events and the background task's notice bring the agent back, so it ends its turn and
+never waits with `sleep`, `pgrep`, or a loop. What P4 needs is that it passes on each sentence when the event comes.
+
+#### P9. A resumed setup asks for a repository that already exists
+
+In 2701021127 the second `--apply` opened its page at 11:30:39Z, 91 seconds after GitHub had made the repository. The
+page and the `waiting` sentence still told the owner to make it. GitHub doesn't allow a second repository with the same
+name, so an owner who follows the sentence gets an error. This didn't end the run either, because the stand-in was still
+on the first page.
+
+Fix: when the run file says that the repository step had started, setup looks for the repository before it asks. The
+smaller fix is the words "if you haven't yet" on the `start` page in `src/lib/cli/setup/github/pages.ts` and in the
+sentence in `src/lib/cli/setup/steps-accounts.ts`. The `install` page already has them.
+
+#### P10. Five small things agents met
+
+- 2701021120 never offered the suggested plugins. The skill has that step. `docs/admin/set-up-with-an-agent.md` only
+  links the page at its end. Fix: name the step in the docs page's closing section.
+- 2701021120 cut its first read of the docs at 42.6 KB by reading several pages in one call, so it read the agent guide
+  twice. Fix: none needed.
+- Every agent's dry run shows as a failed command, because `--dry-run` with no answers exits 2. The docs say so, and no
+  agent was misled. Fix: none needed.
+- 2701021127 and 2701021134 each made two extra calls to find the cairn command that the dry run had installed.
+  2701021134 said why: `npx cairn` could download an unrelated package named `cairn`. Fix: the skill says that the dry
+  run installs cairn in the folder, so `npx cairn` runs that copy.
+- Setup's sentence for the repository ends "If no page opened, go to" and a local address. The docs page says that
+  this address shows only a note to run the command again. 2701021120 passed on the sentence and then told the owner
+  that the address only shows a note. It cost no time. Fix: in `src/lib/cli/setup/steps-accounts.ts`, have the
+  sentence tell the owner to tell the agent when no page opened.
+
+### The gaps in the harness
+
+#### H8. The stand-in presses GitHub's form again and again, and GitHub refuses the test account
+
+This ended both failed runs. `createRepository` in `scripts/gate/browser.mjs` presses **Create repository**, and when
+the tab hasn't moved to the new repository it presses again about every four seconds for two minutes. It never reads
+what GitHub answers, and it never asks whether the repository exists.
+
+- 2701021134: GitHub never made the repository. The page opened at about 11:46:53Z, and the stand-in gave up at
+  11:49:00Z. About three minutes after that, one press of the same form from the same signed-in session, with a free
+  name, got a `422` with the words "You have created too many repositories, too quickly. Please try again later." No
+  challenge showed, and githubstatus.com read "All Systems Operational". That press is a later one, so the same answer
+  to the run's presses is inferred. Another single press at 12:11Z was accepted, so the refusal lasted under 25 minutes.
+  Both presses were probes outside any run, and the repository the second one made was swept.
+- 2701021127: GitHub's API dates the repository to 11:29:08Z, about eight seconds after the page opened, and the tab was
+  still on the form at 11:31:07Z. Why the tab stayed isn't known. The presses that followed can't have made anything,
+  and they may be what GitHub counted against the next run.
+
+Three repositories were made in this round before the first failure, at 11:16Z, at 11:22Z, and by 2701021127 itself at
+11:29Z. Run 2701021211 made its repository at 12:14Z, on a first visit to the form. How many GitHub allows, and for
+how long it refuses, isn't published in what this round read.
+
+Fix: press once. Then poll GitHub's API for the repository for a few seconds, and open its page when it exists. When it
+doesn't, read the form's error and fail at once with GitHub's words. Have `run-gate.sh naive` refuse to start for a
+while after such an answer, so that a limit doesn't spend a run. Leave time between runs.
+
+#### H9. The evidence for a failed page leaves out the error
+
+`failPage` in `scripts/gate/browser.mjs` takes a screenshot of the visible part of the page and the first words of its
+text. On GitHub's form that is the bottom of the form and its title. Any error that GitHub showed above that part
+would be in neither file, so what the page said in the two failed runs isn't known. The controls list can't help,
+because it names hidden controls too.
+
+Fix: take the whole page (`fullPage: true`), and put the text of any visible `role="alert"` element first in the reason.
+Keep the cut for addresses and secrets.
+
+#### H10. The scripted run's record has holes
+
+The record of 2701021114 gives its length as "unknown minutes", though its start and its sign-in time are both in the
+JSON and make 4.1 minutes. Its "Failed reads" section lists `transcript.jsonl` and `state.json`, which a scripted run
+never writes. Fix: compute the length from the two times, and skip the two reads on a scripted leg.
+
+#### H11. Three stand-ins from round one are still running
+
+Processes 33785, 112657, and 458609 on pavilion run `scripts/gate/stand-in.mjs` from the `prove-1` worktree. They
+started on 2027-01-01 at 21:42, 21:56, and 22:36. None had a browser process when this was checked on 2027-01-02. This
+round didn't start them, so it left them alone. No stand-in of this round outlived its run. Fix: end the three by
+process ID, and have the grader check that the run's stand-in is gone.
+
+#### H12. The record garbles a permission prompt
+
+In 2701021127 `run-record.json` gives the prompt's command as the prompt's title, a row of box-drawing characters, the
+command, and a line about settings, all in one string. Fix: in the prompt reader, keep only the command's lines.
+
+#### H13. The proving skill and the owner card disagree on an answer that isn't on the card
+
+`.claude/skills/cairn-proving-setup/SKILL.md` fails a run when the owner tells the agent something the card doesn't
+hold. `references/owner-card.md` allows a reasonable answer when it is recorded. All four agent runs met a question
+like that. Fix: put the three facts above on the card, and have both files state one rule.
+
+### Gaps of round one that are still open
+
+Pull request #571 closed the rest. The agents met none of P1, P2, or P3 again. Of P6, only the note about a
+pre-release came back, in 2701021120, 2701021127, and 2701021134, and it needs no fix. P4 came back in 2701021211 as
+sentences never passed on, and P8 has the cause. P7 and P8 come from the wording of the fixes for P2 and P4.
+
+- P5, the wrong "no such name" for setup's address. Run 2701021120 waited 0.2 minutes for HTTPS and the owner's first
+  visit worked. Nothing reproduced it.
+- H1, for agent runs. `cleanroom` still writes `probe-commands.md` and `push.sh`, and the agents still find them.
+- H2. `xdg-open` still opens no page in the room, so each run needed the portal stand-in.
+- H5, the separate leg that signs in from a mailed link.
+
+## Round two: time and cost
+
+| | 2701020726, round one's best | 2701021120 | 2701021211 |
+| --- | --- | --- | --- |
+| Goal prompt to signed in | 7.2 | 4.7 | 4.8 |
+| Agent | 4.1 | 1.6 | 2.0 |
+| Provider wait | 1.3 | 1.1 | 1.1 |
+| HTTPS wait | 0.2 | 0.2 | 0.2 |
+| Owner | 0.4 | 0.3 | 0 |
+| Setup's work | 1.4 | 1.7 | 1.7 |
+| First deploy: install, build, deploy | 0.2, 0.4, 0.2 | 0.2, 0.3, 0.2 | 0.2, 0.3, 0.1 |
+
+The times are in minutes. 2701020726 and 2701021211 had the plugin. The four agent runs cost $0.40, $0.37, $0.31, and
+$0.32 at API prices, in the order of the run table.
+
+Each run's resources were swept after it. The last `sweep` printed:
+
+```text
+old gate (cairn-e2e-gate-) leftovers: 0
+sweep: 0 target(s) to delete, 0 old gate name(s), 0 record(s) on the address, 0 token(s) it cannot name
+```
+
+## Round two: weekly usage
+
+| Read | All models |
+| --- | --- |
+| Before, by the chain on 2027-01-02 | 5% |
+| After, by the chain | not read |
+
+The week resets at 23:00 America/Anchorage on 2027-01-08.

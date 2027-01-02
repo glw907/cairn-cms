@@ -299,6 +299,6 @@ clearance_level deployed_via last_modified_via
 {"error":{"kind":"api","message":"Authentication error","status":403,"errors":[{"code":10000,"message":"Authentication error"}],"messages":[],"hint":"Check your API token permissions"}}
 ```
 
-`readFailure` in `run.ts` keeps the kind and the status and drops the code. The same token could list the account's widgets while `create` was refused, so a list that works doesn't show that setup may create one.
+`start` in `run.ts` keeps the kind and the status as the error's cause and drops the code, so `readFailure` can't return it. The kind and the status are enough to recognize this refusal. The same token could list the account's widgets while `create` was refused, so a list that works doesn't show that setup may create one.
 
-**Cleaned up.** `cf turnstile widgets list` showed no `cairn-probe` on its one page, and `cf auth list` printed `[]`.
+**Cleaned up.** `cf turnstile widgets list` showed no `cairn-probe` on its one page, and `cf auth list` printed `[]`, as it did before the probe.

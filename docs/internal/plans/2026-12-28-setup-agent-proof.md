@@ -566,3 +566,14 @@ sweep: 0 target(s) to delete, 0 old gate name(s), 0 record(s) on the address, 0 
 The week resets at 23:00 America/Anchorage on 2027-01-08.
 
 `fix-2` on 2027-01-02: A clean pair exists: 2701021120 and 2701021211
+
+`prove-3` on 2027-01-02: A clean pair exists: 2701021120 and 2701021211
+
+## Round three: weekly usage
+
+| Read | All models |
+| --- | --- |
+| Before, by the chain on 2027-01-02 | 9% |
+| After, by the chain | not read |
+
+The week resets at 23:00 America/Anchorage on 2027-01-08. This round started no run, so neither figure measures one.

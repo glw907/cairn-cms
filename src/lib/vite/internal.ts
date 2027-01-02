@@ -356,7 +356,8 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * site with no record skips the check.
  *
  * The plugin also serves `virtual:site-config`, only to a module at `stock/site.ts` (or its built
- * `stock/site.js`); any other importer fails with one line that names it. The module re-exports
+ * `stock/site.js`, or the copy Vite pre-bundles for the dev server); any other importer fails with
+ * one line that names it. The module re-exports
  * `cairn` and `siteConfig` from `configModule` and exports each top-level key of `cairn-site.json`
  * by name, `undefined` where the record leaves one out, so a chunk carries only the keys it imports.
  * The record check fills `theme` with `waymark` when the record leaves it out.
@@ -365,6 +366,7 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  */
 export function cairnManifest(opts: CairnManifestOptions): Plugin {
   let root = process.cwd();
+  let cacheDir: string | undefined;
   // Set only under `vite dev`: Vite calls configureServer for a dev server and never for a build.
   let devServer: ViteDevServer | undefined;
   // Set by the config hook when Vite serves and isn't previewing (`vite dev`, or Vitest loading
@@ -396,6 +398,7 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
     configResolved(config) {
       // Capture the resolved app root so the nested server loads the same config the build did.
       root = config.root;
+      cacheDir = config.cacheDir;
       // Every configureServer hook runs after this one, the adapter's platform proxy start among
       // them, so the copy is in place before the proxy reads its secrets file.
       if (devStart) copyRootDevVars(config);
@@ -407,7 +410,7 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
       if (id === WRITE_VIRTUAL_ID) return WRITE_RESOLVED_ID;
       if (id === SITE_CONFIG_ID) {
         // One module reads the site's config, so every stock loader shares one reading of it.
-        if (importer !== undefined && isStockSiteImporter(importer)) return SITE_CONFIG_RESOLVED_ID;
+        if (importer !== undefined && isStockSiteImporter(importer, cacheDir)) return SITE_CONFIG_RESOLVED_ID;
         this.error(`${SITE_CONFIG_ID}: only stock/site.ts may import it, not ${importer ?? 'an entry point'}`);
       }
     },
@@ -449,8 +452,16 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
   return plugin;
 }
 
-/** True for `stock/site.ts` or its built `stock/site.js`, with any query Vite appends. */
-function isStockSiteImporter(importer: string): boolean {
+/**
+ * True for `stock/site.ts` or its built `stock/site.js`, with any query Vite appends, and for any
+ * server dependency Vite pre-bundled into `cacheDir`.
+ *
+ * On an installed site, `vite dev` copies `stock/site.js` into a chunk there under a name that
+ * carries a hash, so the folder is all that identifies it. Another dependency in that folder that
+ * imports the id passes too. A build pre-bundles nothing and still refuses it.
+ */
+function isStockSiteImporter(importer: string, cacheDir: string | undefined): boolean {
+  if (cacheDir !== undefined && importer.startsWith(`${cacheDir}/deps_ssr/`)) return true;
   return /(^|[\\/])stock[\\/]site\.[jt]s$/.test(importer.replace(/\?.*$/, ''));
 }
 

@@ -707,6 +707,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **`vite dev` serves a site that installed cairn from npm.** Vite copies cairn's server code into its dependency cache, and the plugin refused to give that copy the site's config, so every page answered 500. The plugin now accepts a module in the cache's `deps_ssr` folder. No released version has the fault, and builds never had it.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

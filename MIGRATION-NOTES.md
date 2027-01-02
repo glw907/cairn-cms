@@ -388,6 +388,8 @@ A refused save or publish now returns the submitted fields as `frontmatter` on `
 
 A delete or a rename in the admin now refuses with a 409 when another change reaches the site's default branch while it runs. The editor reloads and tries again. A site that mounts the built-in admin changes nothing.
 
+`vite dev` serves a site that installed this version from npm. You change nothing. A build between 0.99.0-rc.4 and this version, such as a snapshot, answered 500 on every page under `vite dev` with "only stock/site.ts may import it". Move a site on such a build to this version.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

@@ -19,10 +19,12 @@ as the chassis does with `#site`; (2) the `cairnManifest()` plugin serves one vi
 `virtual:site-config`, and one stock module imports it. We pick 2.
 
 The plugin resolves `virtual:site-config` only for an importer whose path ends in `stock/site.ts` or
-`stock/site.js`, and fails with one line naming any other importer. The module re-exports `cairn` and
-`siteConfig` from the plugin's `configModule` and exports each top-level key of `cairn-site.json`
-by name, so a client chunk carries only the keys it imports. A site with no record fails with one
-line when the module loads. Every other stock module reads the site through `stock/site.ts`.
+`stock/site.js`, or for a server dependency that `vite dev` pre-bundled into its cache, where the
+copy of `stock/site.js` has another name. It fails with one line naming any other importer. The
+module re-exports `cairn` and `siteConfig` from the plugin's `configModule` and exports each
+top-level key of `cairn-site.json` by name, so a client chunk carries only the keys it imports. A
+site with no record fails with one line when the module loads. Every other stock module reads the
+site through `stock/site.ts`.
 
 The same plugin checks `cairn-site.json` against its schema when a build starts. Ajv runs only there,
 in the build, and never reaches a Worker bundle.

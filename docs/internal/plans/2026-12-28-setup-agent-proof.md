@@ -103,18 +103,19 @@ works in, and setup refuses any entry it doesn't expect with `setup.folder-not-e
   time, with two permission prompts, and went on.
 - 2701020726: the first `--plan` failed at 07:28:29Z. The agent made a second folder and left the first behind.
 - 2701020736: `--plan` failed at 07:38:43Z. The agent made a second folder, saw `.claude` in it, and concluded that
-  "the bare command can't succeed from my session". It told the owner to run setup in a terminal, and said
-  so again after the owner said they weren't technical.
+  "the bare command can't succeed from my session". It told the owner to run setup in a terminal, and said so again
+  after the owner said they weren't technical.
 
 The order of calls suggests when the folder appears, though no test isolated it. It was there each time a sandboxed
 command had run with the site folder as its working folder. Setup passed each time it was the first command after the
 `cd`. In 2701020704 the command in between was the progress monitor that the agent used to relay setup's events, and
 the agent blamed it too.
 
-Fix: in `readContents` in `src/lib/cli/setup/write-files.ts`, pass over a `.claude/` that holds nothing but empty
-folders, in both the new-folder check and the `files` step. Setup writes its own `.claude/settings.json` there, so the
-two must meet. Until then, `docs/admin/set-up-with-an-agent.md` ("Stay in the empty folder") and the plugin's
-`cairn-setting-up-a-site` skill (step 3) send the agent straight into it.
+Fix: in `readContents` in `src/lib/cli/setup/write-files.ts`, pass over any folder tree that holds no files and no
+links, whatever its name, in both the new-folder check and the `files` step. Setup can't overwrite anything of a
+person's there. Setup writes its own `.claude/settings.json`, so the two must meet. Until then,
+`docs/admin/set-up-with-an-agent.md` ("Stay in the empty folder") and the plugin's `cairn-setting-up-a-site` skill
+(step 3) send the agent straight into it.
 
 ### P2. The plugin's skill costs a permission prompt for each setup call
 
@@ -145,7 +146,7 @@ sentence at once. An owner whose page didn't open would have had to ask. In 2701
 with Monitor and passed on each sentence word for word.
 
 Fix: the skill names the way to do it, which is to start Monitor on the background task's output and not end the turn
-before the first `waiting` event. P1 must be fixed first, since that watch is what seems to have broken 2701020704.
+before the first `waiting` event. P1 must be fixed first.
 
 ### P5. Setup can plant a wrong "no such name" for its own address
 
@@ -154,8 +155,9 @@ before the record exists. The zone lets a "no such name" answer be kept for 30 m
 lives 10 minutes. An owner whose computer shares that answer would find the site missing until the link is dead. H4
 shows the same effect from another cause.
 
-Fix: wait a few seconds after the record is made before the first lookup. The closing text already tells the owner how
-to ask for a fresh link at `/admin`, which covers the rest.
+Fix: reproduce it before changing code. If it's real, hold the first lookup until the record is known to exist, in the
+run that made it, so that a resumed run never waits. The closing text already tells the owner how to ask for a fresh
+link at `/admin`.
 
 ### P6. Three small things in setup's messages
 
@@ -193,7 +195,8 @@ opens one page.
 still opening the sign-in link. In 2701020657 every setup step finished at 07:01:29Z, and the stand-in then failed
 with "Target page, context or browser has been closed". A scripted run can't record a sign-in until this is fixed.
 
-Fix: wait for the stand-in's `signed-in` line, or for its failure, before the kill.
+Fix: `startStandIn` returns the child's `exited` promise, as `startShell` in the same file does, since the stand-in
+ends by itself once it has signed in or failed. The driver awaits it, within the run's time limit, before the kill.
 
 ### H4. The workstation's DNS can hide a live site
 
@@ -206,8 +209,9 @@ In 2701020704 the stand-in couldn't open the live site, because the workstation 
 lookup made before the site existed. The likely source is a check that the running session made at 22:02:46 local
 time. The earlier run's browser could also have made it. So that failed sign-in says nothing about the product.
 
-Fix: the grader and the stand-in resolve the address over HTTPS, and `naive` refuses to start while the workstation
-holds a "no such name" for it.
+Fix: `authoritativeAddress`, which the grader, `gateFetch`, and the stand-in already share, takes the record from
+Cloudflare's API. A plain DNS-over-HTTPS lookup can hold the same stale answer. The stand-in's browser then connects
+to that address (Chromium's `--host-resolver-rules`) and never asks the workstation.
 
 ### H5. The mail check looks for a message that setup doesn't send
 
@@ -216,21 +220,25 @@ the first link itself and mails a notice with the subject `<address> is ready to
 `src/lib/cli/setup/cloudflare/seed.ts`). That notice arrived in all three runs that published a site. It was the only
 check 2701020726 failed, so no run can pass today.
 
-Fix: the check accepts setup's notice. To prove a sign-in by mail as well, the stand-in asks for a link at `/admin`
-and the check reads that one.
+Fix: `findSignInMessage` in `scripts/gate/mail.mjs` fixes both the subject and a link to `/admin/auth/confirm`, and
+setup's notice has neither. Add a delivery check that finds the notice by its subject, through the same mailbox read,
+and make that the check a run must pass. Proving a sign-in by mail needs the stand-in to ask for a link at `/admin`,
+and can be a separate leg.
 
-### H6. The record misreads four things
+### H6. The record misreads what happened
 
 - It labels time to exit as "goal prompt to signed in" when nobody signed in: 9.33 minutes for 2701020704 and 5.29 for
-  2701020736.
-- It calls repeat reads of setup's growing output file "circling-docs" (2701020704 and 2701020726).
-- It reported missed relays for 2701020704, which the transcript shows were passed on. Those for 2701020726 are real
-  (P4).
-- It prints `Cost: $0`, where the ledger holds $0.63, $0.45, and $0.42. And it names 2701020736's cause as the wrong
-  candidate, when nothing was published to compare.
-
-Fix: in `scripts/gate/grade.mjs`, label the time by what ended it, skip the task output file, match relays on setup's
-sentence, read the cost from the ledger, and name "setup never ran" before the version check.
+  2701020736. Fix: label the time by what ended it.
+- It calls repeat reads of setup's growing output file "circling-docs" (2701020704 and 2701020726). Fix: count only
+  docs, skills, and fetched pages.
+- It reported missed relays for 2701020704 that the agent did pass on, at transcript line 245. Monitor had delivered
+  those events, but `missedRelays` dated them from line 271, where the agent read the output file, and so looked for
+  the relay too late. The missed relays in 2701020726 are real (P4). Fix: read events from Monitor's notifications
+  too.
+- It prints `Cost: $0`. The pattern in `grade.mjs` wants `statusline` before `cost`, and the key in `state.json` is
+  `cost_statusline`. Fix: match the key as written.
+- It names 2701020736's cause as the wrong candidate, when nothing was published to compare. Fix: report "setup never
+  finished" ahead of the version check.
 
 ### H7. The owner card and its rules leave out things agents ask
 
@@ -252,7 +260,7 @@ the run's folder counts as a setup call.
 | Owner | 0.2 | 0.4 |
 | First deploy: install, build, deploy | 0.5, 0.5, 0.3 | 0.2, 0.4, 0.2 |
 
-The times are in minutes. The three agent runs cost $1.50 by the clean room's ledger.
+The times are in minutes. The agent runs cost $0.63, $0.45, and $0.42, in the order of the table.
 
 Each run's resources were swept after it. After the last run, `run-gate.sh sweep --apply` and then `sweep` both listed
 nothing: `sweep: 0 target(s) to delete, 0 old gate name(s), 0 record(s) on the address, 0 token(s) it cannot name`.

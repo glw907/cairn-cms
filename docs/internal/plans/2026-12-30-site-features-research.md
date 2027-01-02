@@ -183,11 +183,11 @@ Both starter sets' `contact.md` print an email address as the way to write, and 
 
 `src/lib/cli/setup/steps-accounts.ts` writes `features: []` today. `SCOPES` in `cloudflare/session.ts` has no Turnstile entry.
 
-- **Permission.** cf 1.4.0 lists the scope `challenge-widgets.write`. Cloudflare's API page asks for "Turnstile Sites Write" to create a widget. No one has seen a real sign-in grant it. A supplied token carries no list of scopes, so setup doesn't read one. It tries to create the widget, and a refusal for lack of permission turns the form off, whichever way setup signed in. The scope is asked for only when the form is chosen.
+- **Permission.** cf 1.4.0 lists the scope `challenge-widgets.write`. Cloudflare's API page asks for "Turnstile Sites Write" to create a widget. A real sign-in grants it (section 15). A supplied token carries no list of scopes, so setup doesn't read one. It tries to create the widget, and a refusal for lack of permission turns the form off, whichever way setup signed in. The scope is asked for only when the form is chosen.
 - **When.** The widget step runs before the site's files are written, because `steps-accounts.ts` refuses changed inputs after that. Its result goes in the run file and is final for the run. It is the thirteenth step, and `create-your-site.md`, `setup-recovery.md`, the plugin, and the step tests say twelve today.
 - **Menu.** `siteConfigYaml` in `owner.ts` adds a Contact line when the form is on.
 - **Harness.** `scripts/gate/scripted.mjs` fails on a screen it doesn't know, so the new question needs its answer there.
-- **Widget.** `cf turnstile widgets create --name <name> --domains <host> --widget-mode managed`. Names aren't unique, so setup reuses one by the sitekey in its run file, or by name and host together. `cf turnstile widgets get <sitekey>` calls an endpoint whose documented reply holds `secret`. Whether cf prints that field is unproven. If it doesn't, `rotate-secret` returns a new one.
+- **Widget.** `cf turnstile widgets create --name <name> --domains <host> --widget-mode managed`. Names aren't unique, so setup reuses one by the sitekey in its run file, or by name and host together. `cf turnstile widgets get <sitekey>` calls an endpoint whose documented reply holds `secret`. cf prints that field, on `create` too (section 15), so `rotate-secret` isn't needed.
 - **Secret.** A first deploy with a declared secret unset is refused (decision 0036 and the setup-live research). The deploy already passes `--secrets-file .cairn/app-key.json`, a private file with one key. `key-file.ts` gains the second key, and the cleanup step deletes the file as today. The file is opened with `wx` and refuses an existing one, so the second key goes in by writing a new private file and renaming it over the first. The scrubber learns the secret before any later command can print it. The secret is never in the run file, an argument, or a log.
 - **Not granted.** Setup goes on without the form, writes the record without `contact`, and prints where the by-hand steps are.
 - **By hand.** Create the widget on Cloudflare's dashboard. Set the secret with the `cf workers secrets bulk-edit --file` steps that `tidy-and-ai-posture.md` already gives for another secret. Add the lines to `cloudflare.config.ts`, add `contact` to the record, and run `cairn update`. The secret goes first, because a deploy refuses a declared secret that isn't set.
@@ -245,9 +245,7 @@ In the probe copy, `check:layers`, `check:errors`, `check:surface`, `check:docs`
 
 ## 12. What was not verified
 
-- That a sign-in grants `challenge-widgets.write`, that cf prints the widget's secret, and what a refusal looks like. `sign-in-probe` records all three.
 - That a deployed form's mail arrives with its reply-to address. `features-live` tries it, or `features-close` when the spam check holds the test browser.
-- That the clean-room token can make widgets. It can't until the permission is added in `sign-in-probe`.
 - The search pop-up with a screen reader. axe and the keyboard were checked.
 - Searching text in Chinese or Japanese. No probe ran it, and no check in the spec claims it.
 
@@ -270,3 +268,37 @@ A Search button, a tag link, a `/tags` or `/contact` route of cairn's, a request
 - **A person's check.** Cloudflare's live spam check may hold an automated browser. The rule in `cairn-releasing` applies: rerun once with a window, and if it still holds, ask Geoff once. No test key goes on a deployed site to get around it.
 - **The sweep.** `groupReads` in `scripts/gate/sweep.mjs` has no Turnstile group, and `checkScopes` doesn't probe one. Both need it before the first site is made, or its widget would be left behind.
 - **The harness run.** One `scripted` run. The naive and owner runs belong to the release round.
+
+## 15. What `sign-in-probe` found
+
+Run on 2027-01-02 with cf 1.4.0, in the environment that `cfEnv` in `cloudflare/run.ts` sets up. Each widget was named `cairn-probe`, for `gate.carin-test.org`.
+
+**Granted: yes.** After `cf auth create` with setup's ten `SCOPES` and `challenge-widgets.write`, `cf auth whoami --json` gave `"tokenValid": true` and these scopes:
+
+```text
+user:read offline_access account:read zone:read account_api_tokens:create workers_scripts:write
+workers_routes:write d1:write workers-r2.write dns_records:edit email_sending:write challenge-widgets.write
+```
+
+That sign-in then created, read, and deleted a widget. Whether the Turnstile permission starts on or off on Cloudflare's approval page wasn't recorded.
+
+**The secret: returned.** The replies to `cf turnstile widgets create` and `cf turnstile widgets get <sitekey>` hold the same 14 keys, at the top level with no `result` around them:
+
+```text
+sitekey secret modified_on created_on mode domains name bot_fight_mode region offlabel ephemeral_id
+clearance_level deployed_via last_modified_via
+```
+
+`secret` is a string in both, so `rotate-secret` wasn't run. The reply to `delete` holds `secret` too. Setup has to keep all three replies out of its output and its log.
+
+**The clean-room token: works.** With `Turnstile Sites Write` added, `ws-cairn-cleanroom` made a widget and deleted it. The dashboard calls that permission Turnstile, Edit.
+
+**A refusal: status 403, code 10000.** Before the permission was added, `create` with that token exited 1 and printed nothing to stdout. The last line on stderr was:
+
+```text
+{"error":{"kind":"api","message":"Authentication error","status":403,"errors":[{"code":10000,"message":"Authentication error"}],"messages":[],"hint":"Check your API token permissions"}}
+```
+
+`start` in `run.ts` keeps the kind and the status as the error's cause and drops the code, so `readFailure` can't return it. The kind and the status are enough to recognize this refusal. The same token could list the account's widgets while `create` was refused, so a list that works doesn't show that setup may create one.
+
+**Cleaned up.** `cf turnstile widgets list` showed no `cairn-probe` on its one page, and `cf auth list` printed `[]`, as it did before the probe.

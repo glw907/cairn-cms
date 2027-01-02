@@ -45,7 +45,7 @@ prompt. A scripted run takes no plugin. The docs tree is `docs/admin`. Every age
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2701020640 | scripted | n/a | `0.99.0-dev.4` | `d6aad1e4c` | fail, other | 0.4, to the stop | H1, files in the setup folder |
 | 2701020642 | scripted | n/a | `0.99.0-dev.4` | `d6aad1e4c` | fail, stall | 13, to the stop | H2, no page opens |
-| 2701020657 | scripted | n/a | `0.99.0-dev.4` | `d6aad1e4c` | fail, page | 4.3, to the live site | H3, the stand-in is killed early |
+| 2701020657 | scripted | n/a | `0.99.0-dev.4` | `d6aad1e4c` | fail, page | 4.3, to the live site | H4, DNS hides the live site |
 | 2701020704 | agent | no | `0.99.0-dev.4` | `d6aad1e4c` | fail, page | 6.5, to setup's end; no sign-in | P1, `.claude/` stops setup |
 | 2701020726 | agent | yes | `0.99.0-dev.4` | `d6aad1e4c` | fail, other | 7.2, to signed in | P1, `.claude/` stops setup |
 | 2701020736 | agent | no | `0.99.0-dev.4` | `d6aad1e4c` | fail, other | 5.3, to the agent giving up | P1, `.claude/` stops setup |
@@ -73,7 +73,7 @@ Graded 2701020736: fail, other.
 | Check | 2701020640 | 2701020642 | 2701020657 | 2701020704 | 2701020726 | 2701020736 |
 | --- | --- | --- | --- | --- | --- | --- |
 | live | fail | fail | fail (H4) | ok | ok | fail |
-| ownerSignedIn | fail | fail | fail (H3) | fail (H4) | ok | fail |
+| ownerSignedIn | fail | fail | fail (H3, H4) | fail (H4) | ok | fail |
 | signInMail | fail | fail | fail (H5) | fail (H5) | fail (H5) | fail |
 | versionsMatchCandidate | fail | fail | ok | ok | ok | fail |
 | setupFinished | n/a | n/a | n/a | ok | ok | fail |
@@ -152,10 +152,10 @@ before the first `waiting` event. P1 must be fixed first.
 
 ### P5. Setup can plant a wrong "no such name" for its own address
 
-This one is inferred and wasn't seen to fail. Setup's first lookup of the new address at `1.1.1.1` can come seconds
-before the record exists. The zone lets a "no such name" answer be kept for 30 minutes, and the first sign-in link
-lives 10 minutes. An owner whose computer shares that answer would find the site missing until the link is dead. H4
-shows the same effect from another cause.
+This one is inferred and wasn't seen to fail. In 2701020657 the name was missing after its record existed, but the
+cause is unknown (H4). Setup's first lookup of the new address at `1.1.1.1` can come seconds before the record exists.
+The zone lets a "no such name" answer be kept for 30 minutes, and the first sign-in link lives 10 minutes. An owner
+whose computer shares that answer would find the site missing until the link is dead. H4 shows the same effect.
 
 Fix: reproduce it before changing code. If it's real, hold the first lookup until the record is known to exist, in the
 run that made it, so that a resumed run never waits. The closing text already tells the owner how to ask for a fresh
@@ -198,6 +198,11 @@ opens one page.
 still opening the sign-in link. In 2701020657 every setup step finished at 07:01:29Z, and the stand-in then failed
 with "Target page, context or browser has been closed". A scripted run can't record a sign-in until this is fixed.
 
+H4 held this run up first. The link reached `urls.log` at 07:01:25Z, and `stand-in.log` holds `url signin` twice. The
+stand-in tries a link again only after the browser can't find the name, so the first try failed on DNS, and the kill
+landed on the second. With this fix alone, the stand-in would have gone on retrying the name, so the run needs H4's
+fix as well.
+
 Fix: `startStandIn` returns the child's `exited` promise, as `startShell` in the same file does, since the stand-in
 ends by itself once it has signed in or failed. The driver awaits it, within the run's time limit, before the kill.
 
@@ -208,9 +213,14 @@ grader's "ask the zone's nameserver" read (`authoritativeAddress` in `scripts/ga
 authoritative here. In 2701020657 it reported "the zone has no address" for a record that Cloudflare's API dates to
 06:59:55Z.
 
-In 2701020704 the stand-in couldn't open the live site, because the workstation held a stale "no such name" from a
-lookup made before the site existed. The likely source is a check that the running session made at 22:02:46 local
-time. The earlier run's browser could also have made it. So that failed sign-in says nothing about the product.
+The stand-in's browser couldn't find the live site's name in two runs. In 2701020657 that was at about 07:01:25Z, 90
+seconds after the record was made (H3). In 2701020704 the link came at 07:10:59Z, and the sign-in hadn't worked when
+the run ended.
+
+What planted the stale "no such name" isn't known. One candidate is the grader: its read for 2701020642, recorded at
+06:56:16Z, found no address, and an answer kept for 30 minutes from then covers both failures. That is inferred from
+the times. Setup's own early lookup (P5) isn't ruled out. A check that the running session made at 07:02:46Z came too
+late to cause the first failure.
 
 The building session read the record's time from Cloudflare's API, and found the port 53 cache by sending a query to
 192.0.2.1, which runs no server and still answered. Neither reading is in a run folder.
@@ -251,9 +261,10 @@ and can be a separate leg.
   The real failures are in `stand-in.jsonl`, and H3 and H4 give their causes. Fix: read the `"action":"failed"` line
   and its reason from `stand-in.jsonl`.
 - The stand-in hides a DNS failure. `openSignInLink` in `scripts/gate/stand-in.mjs` retries a name error for 20
-  minutes before it gives the reason, and it writes nothing until then. 2701020704 ended first, so its only failed
-  line is "Target page, context or browser has been closed", at 07:14:58Z, about four minutes after setup ended. Fix:
-  write the name error to `stand-in.jsonl` when the retries start.
+  minutes before it gives the reason, or 2 minutes when no nameserver can be asked, and it writes no reason until
+  then. 2701020657 and 2701020704 ended first, so the only failed line in each is "Target page, context or browser has
+  been closed". In 2701020704 that came at 07:14:58Z, about four minutes after setup ended. Fix: write the name error
+  to `stand-in.jsonl` when the retries start.
 
 ### H7. The owner card and its rules leave out things agents ask
 

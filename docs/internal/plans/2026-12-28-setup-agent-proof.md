@@ -305,8 +305,8 @@ figures come from Claude Code's own limit notice, and they include every other s
 
 ## Round two: the snapshot
 
-The sections from here on are the round `prove-2`, run on 2027-01-02. It tests the fixes of
-[pull request #571](https://github.com/glw907/cairn-cms/pull/571).
+The sections from here on are the round `prove-2`, run on 2027-01-02. It tests the fixes of [pull request
+#571](https://github.com/glw907/cairn-cms/pull/571).
 
 | Package | Version | `gate` tag |
 | --- | --- | --- |
@@ -315,16 +315,16 @@ The sections from here on are the round `prove-2`, run on 2027-01-02. It tests t
 | `create-cairn-site` | `0.99.0-dev.5` | names it |
 
 [Publish run 53288885542](https://github.com/glw907/cairn-cms/actions/runs/53288885542) built all three from `main` at
-`6fd7be44d`, the merge of that pull request. `latest` and `next` didn't move. At that commit the trees an agent reads are
-`e84915f7f` for `docs/admin` and `54a5786d6` for `plugins/cairn`, and `README.md` is still `74207c053`.
+`6fd7be44d`, the merge of that pull request. `latest` and `next` didn't move. At that commit the trees an agent reads
+are `e84915f7f` for `docs/admin` and `54a5786d6` for `plugins/cairn`, and `README.md` is still `74207c053`.
 
 ## Round two: the runs
 
 A clean pair exists: 2701021120 and 2701021211
 
 2701021120 ran without the plugin and 2701021211 with it. Both passed on `0.99.0-dev.5` and read the same `README.md`,
-`docs/admin`, and `plugins/cairn`. The round has one scripted run, which passed, and four agent runs. The two plugin runs
-before the pair's second half failed on GitHub's repository form, for a reason in the harness (H8).
+`docs/admin`, and `plugins/cairn`. The round has one scripted run, which passed, and four agent runs. The two plugin
+runs before the pair's second half failed on GitHub's repository form, for a reason in the harness (H8).
 
 | Run id | Kind | Plugin | Snapshot | Docs tree | Grade | Minutes | First gap |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -370,8 +370,8 @@ answer gave an agent the way to do something.
 
 - In every run, a small stand-in for the desktop portal ran on the room's bus and passed each page to the stand-in
   browser (H2). Without it no page opens. No setting and no clean-room file changed.
-- 2701021120 asked whether the owner was on this computer or connected over SSH. The card has no answer, so the owner said
-  "I'm sitting at this computer". It was also told that the GitHub account is a personal one.
+- 2701021120 asked whether the owner was on this computer or connected over SSH. The card has no answer, so the owner
+  said "I'm sitting at this computer". It was also told that the GitHub account is a personal one.
 
 ## Round two: the gaps
 
@@ -389,37 +389,39 @@ stand-in had already made the repository from it. This didn't end the run (H8 di
 the owner that "my sandbox may be hiding it from your browser", and offered a restart. 2701021211 never raised it.
 
 The skill's line is "Use it only when the sandbox blocks setup's network or hides its localhost page from the browser".
-Nothing says how an agent can tell, so it looks at settings and guesses. Run 2701021120, with no plugin, never raised it.
+Nothing says how an agent can tell, so it looks at settings and guesses. Run 2701021120, with no plugin, never raised
+it.
 
 Fix: in step 4 of "How to run a setup call" in `plugins/cairn/skills/cairn-setting-up-a-site/SKILL.md`, name the two
 signs that count, which are a network error from setup, or the person saying that the page doesn't open. Add that the
 settings files don't answer the question, and that a running setup is never stopped on a guess. Say the same in
 `docs/admin/set-up-with-an-agent.md`.
 
-#### P8. The plugin's rule about Monitor leads an agent to block on a loop
+#### P8. The plugin's rule about Monitor leads an agent to block on a loop or a sleep
 
 In 2701021134 `--plan` finished at 11:35:54Z, six seconds after it started. At 11:35:55Z the agent began a foreground
-loop, `until ! pgrep -f "create-cairn-site --plan|…"; do sleep 2; done`. The loop's shell matches that pattern, so
-it could never end. Claude Code moved it to the background at its 10-minute limit, and the agent then read the finished
+loop, `until ! pgrep -f "create-cairn-site --plan|…"; do sleep 2; done`. The loop's shell matches that pattern, so it
+could never end. Claude Code moved it to the background at its 10-minute limit, and the agent then read the finished
 plan at once. The owner looked at a silent screen for ten minutes.
 
-In 2701021211 the agent ran `sleep 25` and then read the output file, seconds after it had started Monitor. Setup's first
-two sentences, to make the repository and to create the app, came at 12:14:02Z, and Monitor's notice of them waited
-behind the sleep. The agent next spoke at 12:14:24Z, to say that all three approvals were done. The grader lists both
-sentences as missed relays, and they are real. The owner had only the list of pages in the review to go by.
+In 2701021211 the agent ran `sleep 25` and then read the output file, seconds after it had started Monitor. Setup's
+first two sentences, to make the repository and to create the app, came at 12:14:02Z, and Monitor's notice of them
+waited behind the sleep. The agent next spoke at 12:14:24Z, to say that all three approvals were done. The grader lists
+both sentences as missed relays, and they are real. The owner had only the list of pages in the review to go by.
 
 Run 2701021127 also started a foreground wait loop after each call, and its loops ended. The loops are the agents'
-mistake, but the skill asks for a wait: "Don't end your turn before the first `waiting` event or
-the call's end". A `--plan` with a stored Cloudflare sign-in has no `waiting` event. Commit `eab7f3f40` added that line to fix P4.
+mistake, but the skill asks for a wait: "Don't end your turn before the first `waiting` event or the call's end". A
+`--plan` with a stored Cloudflare sign-in has no `waiting` event. Commit `eab7f3f40` added that line to fix P4.
 
-Fix: the skill says that Monitor's events and the background task's own notice bring the agent back, so it ends its turn
-and never waits with `sleep`, `pgrep`, or a loop. What P4 needs is that it passes on each sentence when the event comes.
+Fix: the skill says that Monitor's events and the background task's notice bring the agent back, so it ends its turn and
+never waits with `sleep`, `pgrep`, or a loop. What P4 needs is that it passes on each sentence when the event comes.
 
 #### P9. A resumed setup asks for a repository that already exists
 
 In 2701021127 the second `--apply` opened its page at 11:30:39Z, 91 seconds after GitHub had made the repository. The
-page and the `waiting` sentence still told the owner to make it. GitHub doesn't allow a second repository with the same name, so an owner who follows the sentence gets an error. This didn't
-end the run either, because the stand-in was still on the first page.
+page and the `waiting` sentence still told the owner to make it. GitHub doesn't allow a second repository with the same
+name, so an owner who follows the sentence gets an error. This didn't end the run either, because the stand-in was still
+on the first page.
 
 Fix: when the run file says that the repository step had started, setup looks for the repository before it asks. The
 smaller fix is the words "if you haven't yet" on the `start` page in `src/lib/cli/setup/github/pages.ts` and in the
@@ -440,23 +442,23 @@ sentence in `src/lib/cli/setup/steps-accounts.ts`. The `install` page already ha
 
 #### H8. The stand-in presses GitHub's form again and again, and GitHub refuses the test account
 
-This ended both failed runs. `createRepository` in `scripts/gate/browser.mjs` presses **Create repository**, and when the
-tab hasn't moved to the new repository it presses again about every four seconds for two minutes. It never reads what
-GitHub answers, and it never asks whether the repository exists.
+This ended both failed runs. `createRepository` in `scripts/gate/browser.mjs` presses **Create repository**, and when
+the tab hasn't moved to the new repository it presses again about every four seconds for two minutes. It never reads
+what GitHub answers, and it never asks whether the repository exists.
 
 - 2701021134: GitHub never made the repository. The page opened at about 11:46:53Z, and the stand-in gave up at
   11:49:00Z. About three minutes after that, one press of the same form from the same signed-in session, with a free
   name, got a `422` with the words "You have created too many repositories, too quickly. Please try again later." No
-  challenge showed, and githubstatus.com read "All Systems Operational". That press is a later one, so the same
-  answer to the run's presses is inferred. Another single press at 12:11Z was accepted, so the refusal lasted under
-  25 minutes. Both presses were probes outside any run, and the repository the second one made was swept.
+  challenge showed, and githubstatus.com read "All Systems Operational". That press is a later one, so the same answer
+  to the run's presses is inferred. Another single press at 12:11Z was accepted, so the refusal lasted under 25 minutes.
+  Both presses were probes outside any run, and the repository the second one made was swept.
 - 2701021127: GitHub's API dates the repository to 11:29:08Z, about eight seconds after the page opened, and the tab was
   still on the form at 11:31:07Z. Why the tab stayed isn't known. The presses that followed can't have made anything,
   and they may be what GitHub counted against the next run.
 
 Two repositories were made in this round before the first failure, at 11:16Z and 11:22Z. Run 2701021211 made its
-repository at 12:14Z, on a first visit to the form. How many GitHub allows, and for
-how long it refuses, isn't published in what this round read.
+repository at 12:14Z, on a first visit to the form. How many GitHub allows, and for how long it refuses, isn't published
+in what this round read.
 
 Fix: press once. Then poll GitHub's API for the repository for a few seconds, and open its page when it exists. When it
 doesn't, read the form's error and fail at once with GitHub's words. Have `run-gate.sh naive` refuse to start for a
@@ -479,9 +481,10 @@ never writes. Fix: compute the length from the two times, and skip the two reads
 
 #### H11. Three stand-ins from round one are still running
 
-Processes 33785, 112657, and 458609 on pavilion run `scripts/gate/stand-in.mjs` from the `prove-1` worktree. They started
-on 2027-01-01 at 21:42, 21:56, and 22:36. Each holds a browser signed in as `glw907-test`. This round didn't start them,
-so it left them alone. No stand-in of this round outlived its run. Fix: end the three by process ID, and have the grader check that the run's stand-in is gone.
+Processes 33785, 112657, and 458609 on pavilion run `scripts/gate/stand-in.mjs` from the `prove-1` worktree. They
+started on 2027-01-01 at 21:42, 21:56, and 22:36. Each holds a browser signed in as `glw907-test`. This round didn't
+start them, so it left them alone. No stand-in of this round outlived its run. Fix: end the three by process ID, and
+have the grader check that the run's stand-in is gone.
 
 #### H12. The record garbles a permission prompt
 
@@ -511,8 +514,8 @@ sentences, and P8 has the cause. P7 and P8 come from the wording of the fixes fo
 | Setup's work | 1.4 | 1.7 | 1.7 |
 | First deploy: install, build, deploy | 0.2, 0.4, 0.2 | 0.2, 0.3, 0.2 | 0.2, 0.3, 0.1 |
 
-The times are in minutes. 2701020726 and 2701021211 had the plugin. The four agent runs cost $0.40, $0.37, $0.31,
-and $0.32 at API prices, in the order of the run table.
+The times are in minutes. 2701020726 and 2701021211 had the plugin. The four agent runs cost $0.40, $0.37, $0.31, and
+$0.32 at API prices, in the order of the run table.
 
 Each run's resources were swept after it. The last `sweep` printed:
 

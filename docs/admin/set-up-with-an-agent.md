@@ -12,7 +12,7 @@ The owner needs each of these before you start, and [Before you start](./before-
 - A Cloudflare account that has a domain and the Workers Paid plan, where the owner has the Super Administrator or API Token Provisioning role
 - A computer with a desktop, a browser, Git, a keychain, and Node.js 24 or later
 
-Run every command on that computer. Setup opens pages in its browser, so it can't create a site over SSH. It also serves one page from a local port, so run it outside any sandbox that blocks the network or hides local ports from the browser.
+Run every command on that computer. Setup opens pages in its browser, so it can't create a site over SSH. It also serves one page from a local port. Setup can't work in a sandbox that blocks the network or hides local ports from the browser. Try the command with your usual settings first, because they may already run it outside the sandbox.
 
 ## Know which steps are the owner's
 
@@ -47,9 +47,9 @@ Ask for everything in one message, and don't choose for the owner. Say that setu
 
 The plan call needs the owner at the computer, because it can wait for them to sign in to Cloudflare. It creates nothing in their accounts.
 
-1. Stay in the empty folder. Setup writes the site there, and accepts only what npm and an earlier plan put there.
+1. Stay in the same folder. Setup writes the site there, and accepts only the files that npm and an earlier plan put there. Empty folders, such as the `.claude` folder that Claude Code can leave, don't stop it.
 2. Tell the owner that a Cloudflare page is about to open.
-3. Run the plan with the owner's answers. For example:
+3. Run the plan in the background, with the owner's answers. Run the command by itself, with no `cd`, `env`, pipe, or redirect, because the background task keeps the output. For example:
 
    ```bash
    npm create cairn-site -- --plan --name "Juniper Creek Trails" --kind organization --theme pennant --theme-option colors=navy --address www.example.com --email owner@example.com --ai decline
@@ -67,7 +67,7 @@ To change an answer, run `--plan` again with the new one. Don't edit the plan fi
 
 ## Create the site
 
-Run this call in the background, with the longest time limit you can set, and read each line as it arrives:
+Run this call in the background too, by itself and with the longest time limit you can set. Read each line as it arrives:
 
 ```bash
 npm create cairn-site -- --apply <plan>

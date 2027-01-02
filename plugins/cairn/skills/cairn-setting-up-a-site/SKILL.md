@@ -7,17 +7,22 @@ description: Sets up a new cairn site with `npm create cairn-site`. Use when a p
 
 `npm create cairn-site` publishes a site from the person's GitHub repository and Cloudflare account, and opens its admin in their browser. You make two calls: `--plan` checks the answers and creates nothing, and `--apply` creates the site. Setup is tested on Linux only.
 
-After the first call has installed cairn in the folder, `npx cairn help agents` prints the full guide there. Read it before `--plan`. `--help` lists the options.
+After the first call, `npx cairn help agents` prints the full guide. Read it before `--plan`. `--help` lists the options.
 
 ## Before the first call
 
 1. Check that the person has a personal GitHub account, and a Cloudflare account with a domain and the Workers Paid plan. [Before you start](https://github.com/glw907/cairn-cms/blob/main/docs/admin/before-you-start.md) has the costs and what the computer needs.
 2. Work on the computer whose browser the person uses. Setup refuses to run over SSH.
-3. Make a new, empty folder and change to it in a separate call. Don't work inside a clone of cairn-cms, where npm finds the local package instead.
+3. Make a new, empty folder, outside any clone of cairn-cms, and change to it in a separate call.
 4. Run `npm create cairn-site -- --dry-run`. It exits 2 and lists every kind, theme, and theme choice on stderr.
-5. Ask the person in one message for the name, kind, theme, theme choices, address, sign-in email, and whether AI companies can train on the content. The address must be on a domain in their Cloudflare account. Choose nothing for them. Setup needs about ten minutes of their attention.
+5. Ask the person in one message for the name, kind, theme, theme choices, address, sign-in email, and whether AI companies can train on the content. The address must be on a domain in their Cloudflare account. Choose nothing for them. Setup needs about ten minutes of their time.
 
-Run setup outside the Bash sandbox. It serves a page on a local port, and a sandboxed command's localhost is private. Use the Bash tool's `dangerouslyDisableSandbox` parameter. If the person switched it off, ask them to add `npm create cairn-site *` to `sandbox.excludedCommands` ([Claude Code sandboxing](https://code.claude.com/docs/en/sandboxing)).
+## How to run a setup call
+
+- Run the call by itself, with no `cd`, `env`, pipe, or redirect.
+- Use `run_in_background` and the longest limit you can set. The background task keeps the output.
+- Start Monitor on that output at once. Don't end your turn before the first `waiting` event or the call's end.
+- Run it without `dangerouslyDisableSandbox` first. Use it only when the sandbox blocks setup's network or hides its localhost page from the browser. If the person switched it off, ask them to add `npm create cairn-site *` to `sandbox.excludedCommands` ([sandboxing](https://code.claude.com/docs/en/sandboxing)).
 
 ## Plan
 
@@ -36,8 +41,6 @@ npm create cairn-site -- --plan --name "Juniper Creek Trails" --kind organizatio
 npm create cairn-site -- --apply .cairn/plan.json
 ```
 
-Run both calls with `run_in_background` and the longest limit you can set, because a foreground call ends at ten minutes and a run can take longer. Read the output as it arrives.
-
 Each event is one JSON object per line on stdout. Skip any line that isn't JSON.
 
 | `kind` | What to do |
@@ -49,7 +52,7 @@ Each event is one JSON object per line on stdout. Skip any line that isn't JSON.
 
 The waits are `approve-cloudflare` (about 5 minutes for each code, up to three codes), `approve-create-repository` and `approve-create-app` (15 minutes together), and `approve-install-repo` (15 more). Show the newest Cloudflare code.
 
-A quiet run isn't stuck. Setup can wait 15 minutes for the address to answer, then 10 for GitHub's first deploy, with no `waiting` event. Don't open, `curl`, or `dig` the address before `summary`: the computer can remember that it had no answer, and the person's first visit then fails.
+A quiet run isn't stuck. Setup can wait 15 minutes for the address to answer, then 10 for GitHub's first deploy, with no `waiting` event. Don't open, `curl`, or `dig` the address before `summary`: the computer can remember the missing answer and fail the person's first visit.
 
 ## When it stops
 
@@ -64,11 +67,11 @@ A quiet run isn't stuck. Setup can wait 15 minutes for the address to answer, th
 - Never type a password, a code, or a token for the person, and never open or click a page that's waiting for them.
 - Never look for the sign-in link. Setup opens it in the person's browser.
 - Never run `--apply` before the person says yes to the `review`.
-- If `CAIRN_CF_SETUP_TOKEN` is set, setup uses that Cloudflare token instead of the sign-in. Keep it set, and never print it.
+- Don't check whether `CAIRN_CF_SETUP_TOKEN` or `SSH_CONNECTION` is set. Setup reads both, and uses a token it finds in place of the sign-in. Never print it.
 
 ## When it finishes
 
-1. Pass on the stderr lines just before `summary`. They list what needs attention and what stays in place.
+1. Pass on the stderr lines just before `summary`, which list what needs attention and what stays.
 2. Show the person the `sentence` in `summary`.
 3. Run `npx cairn doctor` and report the results.
 4. Offer the [suggested plugins](https://github.com/glw907/cairn-cms/blob/main/docs/admin/suggested-plugins.md) that the site's `.claude/settings.json` names.

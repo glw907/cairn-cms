@@ -99,7 +99,7 @@ function serve(cwd) {
     port: PORT,
     portVariable: 'THEME_FIXTURE_PORT',
     env: { ...process.env, CAIRN_DEV_BACKEND: '1', CAIRN_DEV_CONTENT: 'fixtures', PUBLIC_ORIGIN: ORIGIN },
-    ready: async () => (await fetch(`${ORIGIN}/admin/posts`, { redirect: 'manual' })).status === 200,
+    ready: async (signal) => (await fetch(`${ORIGIN}/admin/posts`, { redirect: 'manual', signal })).status === 200,
     until: 'answer 200 at /admin/posts',
   });
 }

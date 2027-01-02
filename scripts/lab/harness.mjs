@@ -105,7 +105,9 @@ export const serverLog = (cwd, script) => readFileSync(logPath(cwd, script), 'ut
  * @param {number} options.port
  * @param {string} options.portVariable the environment variable that moves the port, named when it is taken
  * @param {NodeJS.ProcessEnv} [options.env]
- * @param {() => Promise<boolean>} options.ready whether the server is up, asked twice a second; a throw counts as no
+ * @param {(signal: AbortSignal) => Promise<boolean>} options.ready whether the server is up, asked
+ *   again half a second after each no; a throw counts as no. It passes the signal to its request, so
+ *   that a server that accepts a request and never answers still runs out of time
  * @param {string} options.until what `ready` waits for, as the timeout message names it
  * @returns {Promise<import('node:child_process').ChildProcess>}
  */
@@ -121,12 +123,14 @@ export async function startServer({ cwd, script, port, portVariable, env = proce
       throw new HarnessFailure(`the ${script} server exited early (${server.exitCode}):\n${serverLog(cwd, script)}`);
     }
     try {
-      if (await ready()) return server;
+      if (await ready(AbortSignal.timeout(Math.max(1, deadline - Date.now())))) return server;
     } catch {
-      // Not listening yet.
+      // Not listening yet, or out of time.
     }
     await new Promise((done) => setTimeout(done, 500));
   }
+  // A running child would keep this process from exiting.
+  stop(server);
   throw new HarnessFailure(`the ${script} server did not ${until} on port ${port} within 90s:\n${serverLog(cwd, script)}`);
 }
 

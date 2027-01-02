@@ -44,13 +44,22 @@ function refuseLink(installed) {
 }
 
 /**
+ * Request one path without following a redirect, and fail if the answer takes over 90 seconds.
+ * @param {string} path
+ * @returns {Promise<Response>}
+ */
+function ask(path) {
+  return fetch(`${ORIGIN}${path}`, { redirect: 'manual', signal: AbortSignal.timeout(90_000) });
+}
+
+/**
  * Ask the running dev server for both pages, and fail naming each answer that is wrong.
  * @returns {Promise<void>}
  */
 async function checkPages() {
   const wrong = [];
 
-  const home = await fetch(`${ORIGIN}/`, { redirect: 'manual' });
+  const home = await ask('/');
   const body = await home.text();
   const headings = [...body.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map((match) => match[1].trim());
   console.log(`GET / -> ${home.status}, h1: ${headings.join(' | ') || 'none'}`);
@@ -58,7 +67,7 @@ async function checkPages() {
     wrong.push(`/ answered ${home.status} without the heading "${HEADING}":\n${body.slice(0, 1000)}`);
   }
 
-  const admin = await fetch(`${ORIGIN}/admin`, { redirect: 'manual' });
+  const admin = await ask('/admin');
   const location = admin.headers.get('location');
   console.log(`GET /admin -> ${admin.status}, location: ${location ?? 'none'}`);
   if (admin.status !== 303 || location === null || new URL(location, ORIGIN).pathname !== '/admin/login') {
@@ -98,7 +107,7 @@ async function main() {
     portVariable: 'SITE_DEV_PORT',
     env: childEnv(),
     // Any answer means the server is up, and `checkPages` judges what it says.
-    ready: () => fetch(`${ORIGIN}/`, { redirect: 'manual' }).then(() => true),
+    ready: (signal) => fetch(`${ORIGIN}/`, { redirect: 'manual', signal }).then(() => true),
     until: 'answer',
   });
   try {

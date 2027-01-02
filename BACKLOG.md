@@ -12,11 +12,17 @@
 
 Live defects, worked before the next milestone.
 
-- [ ] **#854** Stop an entry delete or rename from overwriting a change published at the same moment `#bug` `#cairn-cms` *(2026-12-26)*
-  `src/lib/sveltekit/content-routes-entry-destructive.ts:252,509` commit with no `expectedHead`, so `commitFiles` (`src/lib/github/repo.ts`) retries on the new head. The commit then writes the manifest, and for a rename the entry text, as they were read before that change landed. Publish, settings, and media deletes pass the head and refuse instead. File reads name the branch and not the head commit (`src/lib/github/repo.ts:60`), so check that a stale read can't pass the guard. Read in the code, not reproduced. Write the failing test first.
+- [ ] **#918** Read `main` at the noted head in every admin save that guards a commit `#bug` `#cairn-cms` *(2027-01-02)*
+  Nav (`src/lib/sveltekit/nav-routes.ts:198`), settings (`content-routes-settings.ts:411,540`), the dictionary (`content-routes-dictionary.ts:55`), media delete (`content-routes-media-delete.ts:133`), media details (`content-routes-media-metadata.ts:193`), and media upload (`content-routes-media-ingest.ts:232`) note the head of `main`, then read the file by branch name. If GitHub answers that read with an older copy, the guard passes and the commit overwrites a newer change. Entry delete and rename already read at the head. Nav, settings, and media upload also commit with `head ?? undefined`, so a null head turns the guard off. Read in the code, not reproduced. Write the failing test first. Found by pull request 545.
   Placement: now.
-- [ ] **#833** Teach the proving-run grader that a deploy installs with `npm ci` `#bug` `#cairn-cms` *(2026-12-24)*
-  `scripts/gate/grade.mjs:54` finds the install step of a deploy by the words `npm install`, so it now reports the step missing and fails the run. Its fixtures in `gate-grade.test.ts` and its README need the same edit, and the change needs a live run. Fix before the next proving run. Found by pull request 481.
+- [ ] **#919** Hide drafts an editor can't open from the media screens `#bug` `#cairn-cms` `#security` *(2027-01-02)*
+  The media library (`src/lib/sveltekit/content-routes-media-library.ts:117`) and the media delete refusal (`content-routes-media-delete.ts:177`) list every entry and draft that uses an image, with no `canReach` check. An editor whose role is denied a concept still sees its entry names, unpublished ones included. Found by pull request 545.
+  Placement: now.
+- [ ] **#920** List an entry once in the refusal that blocks a delete `#bug` `#cairn-cms` *(2027-01-02)*
+  `deleteEntry` (`src/lib/sveltekit/content-routes-entry-destructive.ts:304`) passes one row for each place that refers to the entry. An entry that refers to it on `main` and in a draft is listed twice, and `ConceptList.svelte:427` and `EditNotices.svelte:84` key the list by concept and id, so the repeated key can crash the page in place of showing the refusal. Found by pull request 545.
+  Placement: now.
+- [ ] **#921** Stop setup from repeating a refused answer that could be a token `#bug` `#cairn-cms` `#security` *(2027-01-02)*
+  `src/lib/cli/setup/answers.ts:57,129,130,143` and the choice check below it print the refused value of `--kind`, `--theme`, `--ai`, and `--theme-option`. A token pasted there by mistake is shown again and kept in an agent's transcript. Name the flag and the choices, and leave the value out, as the file does for its other answers. Found by pull request 553.
   Placement: now.
 
 ## Milestones
@@ -53,9 +59,6 @@ starts (Geoff, 2026-12-20).
 - [ ] **#792** Keep the shell from overriding the GitHub key on a made site's first deploy `#bug` `#cairn-cms` *(2026-12-19)* *(swept 2026-12-20)*
   `cf deploy --prebuilt --secrets-file <file>` uploads a declared secret's value from the process environment when the environment holds the name, and the file's value is dropped ("What else the runs showed", item 1, of `docs/internal/plans/2026-12-17-cf-account-proof.md`). A first deploy run where `GITHUB_APP_PRIVATE_KEY_B64` is already exported, as `cf-account` met with `~/.local/secrets`, ships the wrong key with no warning. Setup's first deploy should run with the name unset, and the deploy docs should say so. Found by `cf-account`.
   Placement: milestone setup design.
-- [ ] **#560** The gate harness still drives the deleted `create-cairn-site` launcher for `naive` and `scripted` `#improvement` `#cairn-cms` *(2026-11-17)* *(swept 2026-12-20)*
-  `scripts/gate/run-gate.sh:270` requires `create-cairn-site@gate`, and `grade.mjs:427,581` read and run the published launcher, which nothing in this repo builds now. `scripts/gate/README.md:40-41` says both runs wait for the rebuilt command, and :16 lists `--cairn-bin`, but nothing enforces the wait. A `naive` or `scripted` row recorded now would pass for a tool that no longer matches the repo. Make `run-gate.sh` refuse those two legs with one line until `cairn new` ships, since a `cairn` bin without `new` exists after round `command`, and say in the README what `--cairn-bin` hands the driver (`run-gate.sh:339-346`, `scripted.mjs:33`). Found by the closing reads of PR #260.
-  Placement: milestone setup design.
 - [ ] **#553** The Cloudflare sign-in's redirect address is fixed at port 49152, so tests need a way to avoid sharing it `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16)* *(swept 2026-12-20)*
   The sign-in's redirect address is fixed at port 49152, so two worktrees whose gates run its loopback tests at once fail with `port-in-use`. The rebuilt command's tests need a way to avoid sharing the port, such as binding port 0 where the provider allows it, or a gate that serializes them. Met repeatedly in round `foundation` pass 3.
   Placement: milestone setup design.
@@ -69,20 +72,8 @@ starts (Geoff, 2026-12-20).
 - [ ] **#463** The App name doubles when the site name starts with "Cairn" `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-10)* *(swept 2026-12-20)*
   Setup names the GitHub App `cairn-<site name>`, so a site named "Cairn gate 2611110552" gets the App `cairn-cairn-gate-2611110552`. Cosmetic: the App name is a label the owner can change on the Create page.
   Placement: milestone setup design.
-- [ ] **#453** A scripted run's grade has no HTTPS-wait time `#improvement` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2026-11-10)* *(swept 2026-12-20)*
-  A scripted leg writes no setup events, so `grade` reports "the HTTPS wait is missing: no finished domains step in setup events". The interval from the `watch` screen to the `done` screen in `scripted.jsonl` covers setup's whole "Setting up" step, the first deploy and the HTTPS wait together, so reporting it as the wait would mislabel it, and the deploy phases are read separately from GitHub, so subtracting them would be a guess.
-  Placement: milestone setup design.
 - [ ] **#405** The rebuilt `cairn new` tells the owner when a finished run left a credential behind or a step undone `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-08)* *(swept 2026-12-20)*
   The deleted Go runner (a96deb40b) recorded two things no screen showed: a keyring entry it couldn't delete (`KeysKept`) and a failed `npm install` (`Done.InstallFailed`). Its status listing named entries only for unfinished runs, so the owner never learned of either. `docs/admin/credentials.md:29` still promises that setup deletes all four keyring entries, and `:49` lists entries only under an unfinished run. The rebuilt command's finished-run output, its status listing, and its agent-lane summary each name any credential left in place, with its removal step, and any step that failed after the site went live. Absorbs #401.
-  Placement: milestone setup design.
-- [ ] **#355** Set a retention rule for gate run directories `#improvement` `#cairn-cms` *(2026-11-07)* *(swept 2026-12-20)*
-  `run-gate.sh` keeps every run directory under `~/.local/state/cairn-gate/runs/` indefinitely (`scripts/gate/run-gate.sh:300,379`). A run's cleanroom directory `/var/tmp/cleanroom/<id>/run` keeps its `urls.log`, transcripts, and captures too. Prune both past an age or a count, keeping any directory a gate row still names. Found by the release-gate-a close reviews (#195).
-  Placement: milestone setup design.
-- [ ] **#356** Pass `--headed` to the stand-in's browser `#bug` `#cairn-cms` *(2026-11-07)* *(swept 2026-12-20)*
-  The sweep honors `--headed` (`scripts/gate/gate.mjs:239`). The stand-in reads the flag too (`scripts/gate/stand-in.mjs:373`), but neither launcher passes it: `run-gate.sh naive` (`scripts/gate/run-gate.sh:289`) and the scripted leg's spawn (`scripts/gate/scripted.mjs:378`). The browser that drives a run's GitHub and sign-in pages is therefore always headless, and `cairn-releasing`'s "rerun once headed" for a stuck GitHub page cannot work. Have `naive` and `scripted` accept `--headed` and pass it to the stand-in. Found by the release-gate-a close reviews (#195).
-  Placement: milestone setup design.
-- [ ] **#349** Run a scripted leg on the current `gate` snapshot when a pass changes the gate harness `#improvement` `#cairn-cms` *(2026-11-03)* *(swept 2026-12-20)*
-  The first three live gate runs on `0.99.0-rc.3` each met a new harness surprise (a stale npx cache, then a GitHub button label), and each cost a fix and a rerun while the release waited. Dev snapshots on `gate` now give a throwaway candidate (`cairn-releasing` SKILL.md:168-174). Nothing yet runs the gate when `scripts/gate/**` changes, because it is not a rerun path (`scripts/gate/record.mjs:31-44`), so a harness break still surfaces at the release's own scripted leg. Add the standing trigger: a pass that changes `scripts/gate/**` runs `run-gate.sh scripted` on the current snapshot before it merges.
   Placement: milestone setup design.
 - [ ] **#400** Setup's failure sentences come from one table `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-08)* *(swept 2026-12-20)*
   Setup fills each failure's what happened, what it did, what to do, and the prerequisite link from the table entry for its reason, never from strings at the call site, so the two can't drift. Found by P3.
@@ -92,9 +83,6 @@ starts (Geoff, 2026-12-20).
   Placement: milestone setup design.
 - [ ] **#408** Remove a GitHub App's secrets from a retired wizard record `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-09)* *(swept 2026-12-20)*
   The retired JavaScript wizard kept the App's private key, client secret, webhook secret, and Cloudflare token in plaintext in `~/.config/cairn/sites/*.json`. The Go `cairn new` that read those records is deleted (a96deb40b), so nothing finds or scrubs them, and `MIGRATION-NOTES.md` still asks the operator to delete a record by hand. Geoff's ruling stands (2026-11-09, Approval Queue item 20261109T022112-3127080): `cairn` finds old wizard records and removes their secrets, and a migration note alone is not enough. The rebuilt command carries it, and `docs/admin/credentials.md:54` names where the records live. Found by P6's security review.
-  Placement: milestone setup design.
-- [ ] **#469** The rebuilt `cairn new --plan` stream must not end with an event an agent can read as a finished run `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-13)* *(swept 2026-12-20)*
-  The deleted Go `--plan` (a96deb40b) ended with a `summary` event identical to `--apply`'s. The docs disagree with that: `docs/admin/set-up-with-an-agent.md:80` says the plan "stops where the summary would appear", `:147` says `summary` means "The run finished", and `:120` says to leave the address alone "until the `summary` event arrives". Naive run 2611140542 read the plan's event as apply's, looked the address up early, and poisoned the resolver (#470). `schema/cairn-setup-event.schema.json:13` still gives a plan no kind of its own. The rebuilt plan stream either ends with no `summary`, as `:80` says, or ends with its own kind or a `plan: true` field disclosed in the schema.
   Placement: milestone setup design.
 - [ ] **#470** The rebuilt setup's HTTPS wait must not trust a system resolver an early lookup has poisoned `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-13)* *(swept 2026-12-20)*
   The deleted Go `domains` wait (a96deb40b) polled the site through the system resolver for 15 minutes after the zone's nameserver held each address. A lookup before the record exists caches "no such host" for the zone's 1800-second negative TTL. Run 2611140542 waited 11.4 minutes for a site that a `curl --resolve` reached within the first few. `docs/admin/set-up-with-an-agent.md:120` warns the owner, but the wait itself must not depend on that cache. The rebuilt command dials the address the authoritative nameserver returned, with the site's host as the TLS server name, so the wait proves the certificate and the Worker. It keeps the owner-facing note that their own browser may lag.
@@ -160,23 +148,11 @@ support, and naming terms, and `check:version` changes to match it.
 - [ ] **#855** Rehearse a first site from the public docs alone before the beta cut `#improvement` `#cairn-cms` *(2026-12-26)*
   A fresh machine or account, no project knowledge, and only the public docs, through to a deployed site with a working admin. An agent runs the steps that need no account, and Geoff sits in for the Cloudflare and GitHub ones.
   Placement: milestone release.
-- [ ] **#897** Make `cairn doctor` and `cairn audit` the first commands to run when something is wrong `#docs` `#cairn-cms` *(2026-12-26)*
-  Geoff, 2026-08-01, before the beta. The packaged agent brief (`claude/CLAUDE.md`) names neither. Confirm that `cairn audit` runs cleanly from a consumer site, then name both in the brief and the docs.
-  Placement: milestone release.
-- [ ] **#856** Publish the package under the unscoped name `cairn-cms` on beta day `#improvement` `#cairn-cms` *(2026-12-26)*
-  Ruling `beta-terms` names it. The name was free on npm on 2026-12-26, and Geoff publishes a placeholder first, since npm sign-in needs a passkey. The rename reaches every import in the docs, skills, showcase, and generated sites.
-  Placement: milestone release.
 - [ ] **#857** Check that a stranger can act on every engine error message `#improvement` `#cairn-cms` *(2026-12-26)*
   One pass over each `throw` and `fail(...)` string in `src/lib` (Geoff, 2026-08-01). It pairs with the dress rehearsal.
   Placement: milestone release.
-- [ ] **#858** Prove that a new site runs locally with no accounts, then open the tutorial with it `#improvement` `#cairn-cms` *(2026-12-26)*
-  The dev backend already runs without a GitHub App. Check scaffold, local admin, edit, and preview with no GitHub, Cloudflare, or email account, then teach that path first (Geoff, 2026-08-01).
-  Placement: milestone release.
-- [ ] **#863** Read the front door as a stranger, and show the product in the README `#improvement` `#cairn-cms` *(2026-12-26)*
-  A reader with no project knowledge goes from the README to a first deploy and lists what the pages assume. The README shows no picture of the admin today (Geoff, 2026-08-01).
-  Placement: milestone release.
-- [ ] **#805** Retire the dropped `cairn doctor` checks from the report page `#improvement` `#cairn-cms` *(2026-12-21)*
-  `docs/admin/is-it-working.md` still credits `cairn doctor` with checks the rebuilt doctor folded or dropped (`src/lib/cli/doctor/checks.ts:12-19` runs six). The "Find a check by its title" table says it checks Media bucket binding and PUBLIC_ORIGIN, which now fail under its site record check, and AI posture and Custom /admin mount, which rulings `doctor-drop-ai-posture-effective` and `doctor-drop-admin-mount-shape` dropped. Line 67 says it fetches `robots.txt`, and the `auth.role-wiring-missing` section describes a SKIP on a dropped check. A reader follows a table row to a check no report prints. The page is bannered and waits for round `release-1`. Found by `cf-docs-admin`'s fact-check.
+- [ ] **#858** Give a new site a command that makes it on a computer with no accounts `#improvement` `#cairn-cms` *(2026-12-26)*
+  `docs/admin/create-your-site.md` teaches the local path first, with the example site (pull request 561). No command makes the owner's own new site without Cloudflare and GitHub accounts, so a person who wants to try cairn on their own content must first do the whole setup. Decide whether `cairn new` should offer it (Geoff, 2026-08-01, asked for the local path first).
   Placement: milestone release.
 - [ ] **#368** Make `bump.mjs` read the version when `--date` is absent `#bug` `#cairn-cms` `#tooling` *(2026-11-07)* *(swept 2026-11-13)*
   `scripts/release/bump.mjs:112-114`: with no `--date`, `dateAt` is -1, so `i !== dateAt + 1` excludes index 0 and `version` reads as `''`, which is the positional version. `node scripts/release/bump.mjs 0.99.0-rc.4` therefore fails unless `--date` is passed. Left alone, every cut that omits the flag fails its first step. Fix: test `dateAt >= 0 && i === dateAt + 1`. Source: rc.4 release retro.
@@ -188,13 +164,10 @@ support, and naming terms, and `check:version` changes to match it.
 - [ ] **#168** Hand cairn.pub its routing contract with the release `#improvement` `#cairn-cms` *(2026-10-31)* *(swept 2026-12-20)*
   cairn.pub renders the doc arms from the installed engine, so the release owes it a routing contract. The source is the 2026-09-22 handoff, kept at the `pre-agent-first` tag (`https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-09-22-cairn-pub-docs-handoff.md`).
   - Keep the extension-free `https://cairn.pub/docs/<arm>/<page>` shape, and redirect rather than move. Redirect every retired path to its successor, from the final page set.
-  - Before the rebuilt `cairn` command ships, confirm that every URL it prints resolves on the deployed site: each `https://cairn.pub/docs/admin/is-it-working#<anchor>` in a failure block, plus `https://cairn.pub/start`, `https://cairn.pub/deploys`, and `https://cairn.pub/docs`.
-  - Serve `https://cairn.pub/schema/` from the nine `schema/*.schema.json` files whose `$id` sits under it (`cairn-auth-check`, `cairn-doctor`, `cairn-health`, `cairn-health-summary`, `cairn-logs`, `cairn-pages`, `cairn-setup-event`, `cairn-stock-index`, and `cairn-theme-check`), since each file's `$id` names that address (for example `schema/cairn-doctor.schema.json:3`).
+  - Confirm that the `cairn.pub` address the package itself uses resolves on the deployed site: `https://cairn.pub/help`, the default support contact (`src/lib/site/compose.ts:24`). The failure links of the `cairn` command go to GitHub since pull request 559 (`src/lib/diagnostics/conditions.ts:615`).
+  - Serve `https://cairn.pub/schema/` from the six `schema/*.schema.json` files whose `$id` sits under it (`cairn-doctor`, `cairn-pages`, `cairn-setup-event`, `cairn-setup-plan`, `cairn-stock-index`, and `cairn-theme-check`), since each file's `$id` names that address (for example `schema/cairn-doctor.schema.json:3`).
   - The theme, catalog, set, and site schemas sit under `https://cairn.pub/schemas/`, which #482 owns.
   - The `0.98.0` pin ceiling stays until that release.
-  Placement: milestone release.
-- [ ] **#706** Retire the docs' last references to the deleted launcher and the setup-reference generator `#improvement` `#cairn-cms` *(2026-12-09)*
-  `docs/admin/README.md:33` says the setup reference is "generated from the code", and `set-up-with-an-agent.md:7` calls it "the generated setup reference", though no generator exists (#559). `set-up-with-an-agent.md:7,41,45`, `create-your-site.md:5`, `setup-recovery.md:17`, and `README.md:5` present `npm create cairn-site` and `npx create-cairn-site` as live paths, though the launcher is deleted. Found by `fixes-docs` (#353).
   Placement: milestone release.
 - [ ] **#549** The `doctor` output the docs quote must come from a recorded transcript, and a check must hold the two together `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16)* *(swept 2026-11-17)*
   The docs quote a `doctor` report from a recorded transcript, and a check holds the quoted blocks and the recording together. The rebuilt command needs both again: a fresh recording that includes the `config.site-record` check, and a check that fails when the quoted blocks and the recording differ. Found in round `foundation` pass 3 (plan Decisions 16).
@@ -238,6 +211,75 @@ Nothing is filed yet.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#925** Refuse an IP address and invisible characters in setup's answers `#bug` `#cairn-cms` *(2027-01-02)*
+  `readHostName` (`src/lib/cli/setup/address.ts:16`) accepts an IP address, which only the later domain check refuses, with a less useful message. `NOT_ON_A_LINE` (`src/lib/cli/term/text-field.ts:16`) leaves out invisible format characters, so a pasted site name can carry one into the site and its repository. Found by pull request 549.
+  Placement: on touch `src/lib/cli/setup/`.
+- [ ] **#926** Escape control characters in an unknown option or command `#bug` `#cairn-cms` *(2027-01-02)*
+  `src/lib/cli/frame.ts:51,75` print the unknown name as typed, so an escape sequence in it reaches the terminal. Found by pull request 549.
+  Placement: on touch `src/lib/cli/frame.ts`.
+- [ ] **#928** Run the built-command tests when a command's help changes `#bug` `#cairn-cms` `#tooling` *(2027-01-02)*
+  `scripts/checks/gate-tier.mjs:681` adds the dist-spawn project only for `src/lib/internal.ts`, so the fast lane skips `cli-dist-spawn.test.ts` when help text under `src/lib/cli` changes. CI then fails on the recorded text. Found by pull request 555.
+  Placement: on touch `scripts/checks/gate-tier.mjs`.
+- [ ] **#929** Retire the role check note above `createAuthGuard` `#improvement` `#cairn-cms` *(2027-01-02)*
+  The `WATCH` comment at `src/lib/sveltekit/guard.ts:239` waits for an `auth.role-wiring` check that a ruling retired, so the next person to change the function looks for a check that won't come. Found by pull request 556.
+  Placement: on touch `src/lib/sveltekit/guard.ts`.
+- [ ] **#930** Count setup's conditions in the page on reading a failure `#bug` `#cairn-cms` `#docs` *(2027-01-02)*
+  `docs/admin/is-it-working.md:86` says that one section covers 23 more conditions. 43 conditions in `src/lib/diagnostics/conditions.ts` link there, 20 of them `setup.*`, so a reader sent from a setup failure finds no mention of it. Found by pull request 556.
+  Placement: on touch `docs/admin/is-it-working.md`.
+- [ ] **#931** Check every published package in `check-stable-source` `#bug` `#cairn-cms` `#tooling` *(2027-01-02)*
+  `scripts/checks/check-stable-source.mjs:18` lists two packages, so a stable release never checks `create-cairn-site`. Import the list from `scripts/release/packages.mjs`. Found by pull requests 557 and 568.
+  Placement: on touch `scripts/checks/check-stable-source.mjs`.
+- [ ] **#932** Name all three packages in the release and proving skills `#bug` `#cairn-cms` `#docs` *(2027-01-02)*
+  `.claude/skills/cairn-releasing/SKILL.md:67,226,289` describe two packages, and `.claude/skills/cairn-proving-setup/SKILL.md:96` confirms only the engine's `gate` tag after a snapshot. A release that misses `create-cairn-site` would look complete. Found by pull request 568.
+  Placement: on touch `.claude/skills/cairn-releasing/SKILL.md`.
+- [ ] **#933** Say `npm create cairn-site@latest` in the setup docs `#improvement` `#cairn-cms` `#docs` *(2027-01-02)*
+  npm keeps running an older `create-cairn-site` from its cache when the command names no version, so a computer that ran it before can set up a site with an old engine. The setup pages and the plugin's skill leave the version out. Found by pull request 569.
+  Placement: trigger the first `latest` release of `create-cairn-site`.
+- [ ] **#934** Put the plan file's path in the agent page's apply command `#improvement` `#cairn-cms` `#docs` *(2027-01-02)*
+  `docs/admin/set-up-with-an-agent.md:73` shows `<plan>`, because the symbol check refuses the real path, `.cairn/plan.json`. An agent must put the two together. Allow the path in `scripts/checks/check-symbols-allowlist.mjs`. Found by pull request 560.
+  Placement: on touch `docs/admin/set-up-with-an-agent.md`.
+- [ ] **#937** Describe Preview as a toggle in the example post on the editor `#bug` `#cairn-cms` `#docs` *(2027-01-02)*
+  `examples/showcase/src/content/posts/2026-04-05-the-reading-surface.md:13` says the editor shows raw text on the left and the page on the right. Preview is a toggle, so the post misleads a person trying the editor. Found by pull request 563.
+  Placement: on touch `examples/showcase/src/content/posts/`.
+- [ ] **#938** Show an ellipsis where the breadcrumb cuts a long title `#bug` `#cairn-cms` *(2027-01-02)*
+  `src/lib/admin/CairnAdminShell.svelte:852-855` cuts a long title with `truncate`, and no ellipsis shows, so the title reads as if it ended there. Found by pull request 563.
+  Placement: on touch `src/lib/admin/CairnAdminShell.svelte`.
+- [ ] **#939** Move the terminal display settings to the setup reference `#improvement` `#cairn-cms` `#docs` *(2027-01-02)*
+  The section "Set how setup looks in a terminal" (`docs/admin/credentials.md:59`) says itself that it holds no credential. A reader looking for it would open `docs/admin/setup-reference.md`. Found by pull request 548.
+  Placement: on touch `docs/admin/credentials.md`.
+- [ ] **#941** Keep the plugin's agent from stopping a working setup `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2027-01-02)*
+  The agent stopped a good run on a guess that the page was hidden from the browser. In `plugins/cairn/skills/cairn-setting-up-a-site/SKILL.md` and `docs/admin/set-up-with-an-agent.md`, name the two signs that count: a network error from setup, or the person saying that the page doesn't open (P7). Fixing it voids the clean proving pair (runs 2701021120 and 2701021211), so it waits until the release round closes. Found by pull request 573.
+  Placement: trigger the release round closes.
+- [ ] **#942** Tell the plugin's agent to end its turn while setup waits `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2027-01-02)*
+  The Monitor rule in `plugins/cairn/skills/cairn-setting-up-a-site/SKILL.md:24` leads an agent to block on a loop or a sleep, which held back the sentences the person needed. Say that events bring the agent back, and that it never waits with `sleep`, `pgrep`, or a loop (P8). Fixing it voids the clean proving pair (runs 2701021120 and 2701021211), so it waits until the release round closes. Found by pull request 573.
+  Placement: trigger the release round closes.
+- [ ] **#943** Stop a resumed setup from asking for a repository that exists `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2027-01-02)*
+  A setup that continues after the repository was made asks the owner to make it again (`src/lib/cli/setup/steps-accounts.ts:71`), and GitHub then refuses the name. The smaller fix adds "if you haven't yet" to the sentence (P9). Found by pull request 573.
+  Placement: on touch `src/lib/cli/setup/steps-accounts.ts`.
+- [ ] **#944** Close three gaps in what setup and its guides tell the reader `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2027-01-02)*
+  `docs/admin/set-up-with-an-agent.md` doesn't name the suggested plugins step in its closing section. The plugin's skill doesn't say that the dry run installs the cairn that `npx cairn` runs. Setup's sentence sends an owner whose page didn't open to an address that shows only a note to run the command again (`src/lib/cli/setup/steps-accounts.ts:71,74`) (P10). Fixing it voids the clean proving pair (runs 2701021120 and 2701021211), so it waits until the release round closes. Found by pull requests 560 and 573.
+  Placement: trigger the release round closes.
+- [ ] **#945** Keep the probe's files out of an agent run's folder `#improvement` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2027-01-02)*
+  `cleanroom` writes `probe-commands.md` and `push.sh` into every room's folder, so an agent under test sees files no real owner has. Write them only for a probe (H1). Found by pull request 573.
+  Placement: trigger the next `cleanroom` change in glw907/workstation.
+- [ ] **#946** Let `xdg-open` open a page in the clean room `#bug` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2027-01-02)*
+  The room has no desktop portal, so `xdg-open` opens nothing and a run can't prove that setup opens its page as it does for an owner. Add a stand-in for the portal to `cleanroom` (H2). Found by pull requests 546 and 573.
+  Placement: trigger the next `cleanroom` change in glw907/workstation.
+- [ ] **#947** Prove a sign-in from a mailed link `#improvement` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2027-01-02)*
+  No proving leg asks for a link at `/admin` and signs in from the mail, so a broken sign-in mail would pass every run. `requestSignInLink` (`scripts/gate/browser.mjs:826`) has callers only in tests and could serve the leg (H5). Found by pull requests 546 and 573.
+  Placement: on touch `scripts/gate/`.
+- [ ] **#948** Report GitHub's own error when a proving run's page fails `#bug` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2027-01-02)*
+  `createRepository` (`scripts/gate/browser.mjs:528`) presses GitHub's form for two minutes and never reads the answer. Press once, ask the API, then fail with GitHub's words (H8). `failPage` (`:292`) keeps only the top of the page, so a form's error is missing from the evidence. Take the full page, and put `role="alert"` text first (H9). Found by pull request 573.
+  Placement: on touch `scripts/gate/browser.mjs`.
+- [ ] **#949** Correct three faults in a proving run's record `#bug` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2027-01-02)*
+  In `scripts/gate/grade.mjs`, a scripted run's record has no length and lists `transcript.jsonl` and `state.json` as failed reads (H10). The grader doesn't check that the run's stand-in has ended (H11). The record garbles the command in a permission prompt (H12). Each makes a reader check the raw files by hand. Found by pull request 573.
+  Placement: on touch `scripts/gate/grade.mjs`.
+- [ ] **#950** Make the proving skill and the owner card agree on an unlisted answer `#bug` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2027-01-02)*
+  `.claude/skills/cairn-proving-setup/SKILL.md` fails a run for an answer that isn't on the card. Its `references/owner-card.md` allows one when it is recorded, so two graders can judge one run differently (H13). Found by pull request 573.
+  Placement: on touch `.claude/skills/cairn-proving-setup/`.
+- [ ] **#356** Let a scripted leg open the stand-in's browser in a window `#bug` `#cairn-cms` *(2026-11-07)* *(swept 2026-12-20)*
+  `run-gate.sh naive` takes `--headed`, and `scripts/gate/scripted.mjs:483` passes it on. The `scripted` case in `scripts/gate/run-gate.sh` accepts only `--cairn-bin`, so a scripted leg started there can't be watched or rerun headed when a GitHub page sticks. Have that case accept `--headed`. Found by the release-gate-a close reviews (#195) and again by pull request 552.
+  Placement: on touch `scripts/gate/`.
 - [ ] **#912** Two setup error messages show the reader something wrong `#bug` `#cairn-setup` *(2026-12-30)*
   The `setup.token-rejected` title in `src/lib/diagnostics/conditions.ts:508` holds backticks that
   `drawFailure` prints raw. `setup.provider-refused` says a provider refused a request, and setup also uses it
@@ -266,17 +308,11 @@ Each item fires when a task changes the path it names, or when the event it name
   `ThemeOption.values` holds only a `label` (`src/lib/cli/setup/choices.ts:33`), so Survey's options print as one long wrapped label, such as "Survey sheet: map details throughout" (`src/lib/themes/survey/cairn-theme.json:24`), where the setup mock shows a name over a description. Left alone, the option screens stay harder to scan than the theme list. Found by #510.
   Placement: on touch `src/lib/cli/setup/choices.ts`.
 
-- [ ] **#901** Drop `--color never` from the agent setup page's dry-run example `#bug` `#cairn-cms` *(2026-12-28)*
-  `docs/admin/set-up-with-an-agent.md:134` passes `--color never`, a flag no command has, so an agent that copies the line gets a usage error. The page is under a rebuild note. Found by #502.
-  Placement: on touch `docs/admin/set-up-with-an-agent.md`.
 
 - [ ] **#902** Stop naming Map detail as missing from the sample once it is answered `#bug` `#cairn-cms` *(2026-12-28)*
   After Map detail is answered, the Ink color question still prints "Map detail doesn't appear in the sample." (`src/lib/cli/term/theme-sample.ts:70`), which reads as a note about the question on screen. No capture stops there. Found by #510.
   Placement: on touch `src/lib/cli/term/theme-sample.ts`.
 
-- [ ] **#896** Hide unreachable drafts in the refusal that blocks a rename `#bug` `#cairn-cms` `#security` *(2026-12-26)*
-  `conflictBranches` (`src/lib/sveltekit/content-routes-entry-destructive.ts:374`) names every branch that references the entry, and the fragment refusal below it does the same. Neither checks `canReach`, so a role denied a concept learns its unpublished draft ids. `publishAllAction` filters the same data. Show a bare count for the ones out of reach.
-  Placement: on touch `src/lib/sveltekit/content-routes-entry-destructive.ts`.
 - [ ] **#865** Correct the doc comment on who commits an editor's change `#bug` `#cairn-cms` *(2026-12-26)*
   `CommitAuthor` says "The committer is left to the App", and `src/lib/github/repo.ts:254` repeats it. GitHub fills an omitted committer from the author. Confirm against a real commit, then fix both.
   Placement: on touch `src/lib/github/types.ts`.
@@ -439,6 +475,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Placement: on touch `src/lib/vite/cloudflare-config.ts`.
 - [ ] **#797** Give each viewer preview its own inspector port `#bug` `#cairn-cms` *(2026-12-20)*
   `scripts/theme/viewer-no-account.test.mjs:38` ('headless and interactive modes both run with no Cloudflare variable and an empty home') failed in CI's `theme-tests` job on PR #443 (run 50700449672, commit `dbca8f2`). A `vite preview` server logged `Error: listen EADDRINUSE: address already in use 127.0.0.1:9229`, then the viewer reported `preview server did not answer ... within 180s`. Two previews in the job bind the same inspector port. The same code passed at `44f5fd9c3` (run 50700159597), so the race fails the job intermittently. Found by `cf-seed`.
+  Pull request 566 met the same clash in `scripts/theme/viewer-headless.test.mjs:15`.
   Placement: on touch `scripts/theme/viewer/`.
 - [ ] **#793** Teach `cf workers secrets bulk-edit --file` with the map under `secrets` `#bug` `#cairn-cms` *(2026-12-19)* *(swept 2026-12-20)*
   The file is sent as the raw request body. A file holding `{"NAME": {"type": "secret_text", "text": "..."}}` exits 0 and changes nothing, and only `{"secrets": {"NAME": {...}}}` sets the secret ("What else the runs showed", item 2, of `docs/internal/plans/2026-12-17-cf-account-proof.md`). Research mechanism 18 makes this the taught form, so a page that shows the bare map leaves an owner believing a secret is set. Found by `cf-account`.
@@ -455,9 +492,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#778** Say `_headers`, not `static/_headers`, where the referrer check names its file `#improvement` `#cairn-cms` *(2026-12-18)* *(swept 2026-12-20)*
   `config.no-referrer-blanket` reads the root `_headers`, where adapter 10 requires the file. `cairn doctor --help` (`src/lib/cli/commands/doctor.ts:22`), its recorded help (`src/tests/fixtures/cli-help/doctor.txt:5`), and `docs/admin/is-it-working.md:164` still say `static/_headers`. The help rule holds the source and the fixture together, so change both in one commit, and fix the page with the docs process. Found by `command-csrf` (#418).
   Placement: on touch `src/lib/cli/commands/doctor.ts`.
-- [ ] **#779** Fix the wording of two doctor condition titles `#improvement` `#cairn-cms` *(2026-12-18)*
-  The title of `config.no-referrer-blanket`, "Site-wide Referrer-Policy: no-referrer", stacks colons on a failing line, and the register edit proposed "Site-wide no-referrer policy". `src/lib/diagnostics/conditions.ts:146-147` still names a lockfile and a `^5.56.10` svelte floor, and its title says "below the engine floor" for a peer outside its major. `docs/admin/is-it-working.md#meet-the-dependency-floors` carries the same lockfile wording. Found by `command-csrf` (#418) and `command-config-checks` (#420).
-  Placement: on touch `src/lib/diagnostics/conditions.ts`.
 - [ ] **#780** Cover the site loader's rethrow, and stop loading the config twice `#improvement` `#cairn-cms` *(2026-12-18)*
   No test covers the rethrow in `importSiteVite`, and `evalVirtual` loads a config that `loadSite` has already loaded. Found by `command-doctor` (#417).
   Placement: on touch `src/lib/vite/site-loader.ts`.
@@ -710,9 +744,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#457** The standing probe cannot exercise the unsandboxed retry `#improvement` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2026-11-10)* *(swept 2026-11-13)*
   `cleanroom probe` tells its agent to run each backticked command as written, once, with no way to say "with the Bash tool's `dangerouslyDisableSandbox` parameter", so its 37 items test nothing about the retry the template now allows. The retry check on template `5975706c…` (`research/proving/retry-probe.md`) was one hand-run session: the prompt appeared, and "No" kept the command from running. Add a probe item word (for example `retry`) that the agent runs with the parameter set and that passes on the prompt, so a template change that drops the ask rule fails the probe.
   Placement: trigger the next `cleanroom` change in glw907/workstation.
-- [ ] **#456** Three small gaps in the grader's and the stand-in's new handling `#improvement` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2026-11-10)* *(swept 2026-11-13)*
-  Found in #235's whole-branch review. `grade --reason` takes the next argument even when it is a flag, so `--reason --end stall` records "--end" as the reason, and `--reason` with `--end budget` or with no `--end` is ignored without a word; refuse both. The stand-in waits its full 20 minutes when no nameserver can be asked (the new `undefined`) and then fails with "never answered from its zone's nameservers", which mislabels a blocked port 53. The stall reason strips control characters but not U+0085, which JavaScript's `\s` also misses; add `\u0080-\u009f` to the class.
-  Placement: on touch `scripts/gate/grade.mjs`.
 - [ ] **#413** A theme's unlayered `:root` roles do not recompute in a nested `[data-theme]` subtree `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
   The engine's role defaults in `src/lib/public/cairn-public.css` sit on `:root, [data-theme]` and recompute in a nested theme, but the `:root` block `scripts/theme/build-tokens.mjs` writes into a theme's `tokens.css` (Waymark: `--cairn-scroll-cue`, which reads `--cairn-code-bg`, `--cairn-shadow`, the CTA set, and `--cairn-caption-tracking`) resolves at `:root` only, as do the two `@theme` colors. A nested `[data-theme]` subtree therefore keeps the root's values. Found by G1's whole-branch review (PR #207).
   Placement: trigger a theme or site needs a nested theme scope.
@@ -746,8 +777,8 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#334** Take the held major devalue 6 `#improvement` `#deps` *(2026-11-02)* *(swept 2026-11-29)*
   Held at the release sitting (Geoff, 2026-11-02). Unblock trigger: SvelteKit and Svelte admit `^6`.
   Placement: trigger the next dependency sweep.
-- [ ] **#435** A run's stand-in and other rooms' sessions outlive the run, and a naive run does not end when its stand-in fails `#bug` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2026-11-09)* *(swept 2026-11-13)*
-  `run-gate.sh naive` starts the stand-in as tmux session `cleanroom-<id>-stand-in` (`scripts/gate/run-gate.sh:287-290`) and kills it only when `cleanroom run` fails (`:328`); `grade` ends no session. `cleanroom stop <id>` would end it (`cleanroom` stops every session prefixed `cleanroom-<id>-`), but the preflight's hint (`run-gate.sh:206-208`) and the STATUS runbook say `cleanroom stop geoff` for every live session, so another room's session survives: round eight's `cleanroom-2611110319-stand-in` (its `node stand-in.mjs` alive 82 minutes after the grade) and `cleanroom-retry-probe`, whose ledger row stayed `running` and so counted at its full cap against the $100 (`run-gate.sh:181`). Separately, the stand-in writes a `failed` line to `stand-in.jsonl` (`stand-in.mjs:370`) and nothing reads it, so a run whose stand-in failed goes on with no signal. Fix: have `grade` run `cleanroom stop <id>` for the graded run; have the hint name the room of each session and running row the preflight lists (`cleanroom stop <name>`); and have `run-gate.sh naive` end the run when the `failed` line appears, as the design's stall row says. All three are in `scripts/gate/`; `cleanroom`'s stop code needs no change. Absorbs #458.
+- [ ] **#435** End a naive run when its stand-in fails `#bug` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2026-11-09)* *(swept 2026-11-13)*
+  The stand-in writes a `failed` line to `stand-in.jsonl`, and only the grade reads it, after the run. Until then a run whose stand-in failed goes on with nobody to approve its pages, and uses up its time. Have `run-gate.sh naive` end the run when the line appears. Ending the sessions of a graded run landed in pull request 562, which left this part open. Absorbs #458.
   Placement: on touch `scripts/gate/`.
 - [ ] **#525** Waymark's header brand link overflows a 320 px viewport when the site name is long `#bug` `#cairn-cms` *(2026-11-15)* *(swept 2026-11-30)*
   Waymark's header brand link overflows a 320 px viewport when the site name is long. `whitespace-nowrap` on the brand link's name span (`src/lib/themes/waymark/SiteHeader.svelte:99`, and the same class in `scripts/theme/fixtures/options-theme/components/SiteHeader.svelte:95`) makes "The Turnagain Geographic Society" (32 characters) run 13 px past the viewport at 320 on every page of the organization demo (`scrollWidth` 333). The footer wordmark wraps at the same width. A theme must hold the 320 bar for any site name a developer sets.
@@ -913,6 +944,27 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#922** Keep a draft that changes while its entry is deleted or renamed `#bug` `#cairn-cms` *(2027-01-02)*
+  `deleteEntry` removes the draft branch with no check of its head (`src/lib/sveltekit/content-routes-entry-destructive.ts:348,375`), so a draft saved during the delete is lost. Rename looks for a draft only at its start, so one opened during the rename keeps the old id. Read in the code, not reproduced. Found by pull request 545.
+  Placement: unplaced.
+- [ ] **#923** Refuse a delete when a draft's file can't be found `#bug` `#cairn-cms` *(2027-01-02)*
+  `src/lib/content/cross-branch-index.ts:114` reads a 404 from GitHub as a draft with no references, in `strict` mode too. If GitHub is late to show a new branch, a delete goes ahead and leaves that draft with a broken link. Found by pull request 545.
+  Placement: unplaced.
+- [ ] **#924** Let an entry that refers to itself be deleted, and keep the refusal on screen `#bug` `#cairn-cms` *(2027-01-02)*
+  `deleteEntry` (`src/lib/sveltekit/content-routes-entry-destructive.ts:304`) counts the entry's own references, so an entry that links to itself can't be deleted until the link is taken out. Separately, a failed create replaces `form`, so the delete refusal in `src/lib/admin/ConceptList.svelte:54` disappears. Found by pull request 545.
+  Placement: unplaced.
+- [ ] **#927** Stop two `--apply` runs in one folder `#bug` `#cairn-cms` *(2027-01-02)*
+  No lock guards `cairn new --apply`, so two runs at once can delete each other's deploy token (`src/lib/cli/setup/steps-deploy.ts:113`) or ask the owner for two GitHub apps. An agent whose first call timed out while still running can start the second. Found by pull request 555.
+  Placement: unplaced.
+- [ ] **#935** Fix the first admin page of a freshly started example site `#bug` `#cairn-cms` *(2027-01-02)*
+  On a fresh start, the first admin page of `examples/showcase` can answer 500 with `lifecycle_outside_component`, and the server prints a harmless error about `$app/tsconfig`. The local tutorial starts there, so it can be the first thing a new person sees. Not reproduced since. Found by pull request 561.
+  Placement: unplaced.
+- [ ] **#936** Show the example site's typeface in the admin preview `#bug` `#cairn-cms` *(2027-01-02)*
+  The preview of `examples/showcase` was seen with body text in a fallback typeface where the public page uses Source Sans 3, so the preview doesn't match the page. Check the cause first. Found by pull request 561.
+  Placement: unplaced.
+- [ ] **#940** Find out whether setup's first lookup can hide the new address `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2027-01-02)*
+  Setup can ask `1.1.1.1` for the site's address before the record exists. The "no such name" answer can then be kept for 30 minutes, longer than the 10 minutes the first sign-in link lasts. Nothing has reproduced it, so reproduce it before any change (P5). Found by pull request 573.
+  Placement: unplaced.
 - [ ] **#917** Clear the `ws` Dependabot alerts `#bug` `#cairn-setup` *(2026-12-30)*
   Three high alerts opened on 2026-12-30: `ws` below 8.23.2 can be crashed by a crafted frame. The root lockfile
   holds 8.23.1 through `@vitest/browser` and `miniflare`, both test and build tools, and `examples/showcase`
@@ -1126,6 +1178,7 @@ Swept first. Each sweep places these items or drops them.
 
 ## Won't do
 
+- **#856** Publish the package under the unscoped name `cairn-cms` on beta day: the package keeps its scoped name, `@glw907/cairn-cms` (Geoff, 2026-12-28)
 - **#303** Fold the two audit wrapper scripts into one: `check-invisible-craft.mjs` and `check-admin-css-classes.mjs` already share `scopeReport` in `scripts/checks/audit-gate.mjs` and must keep separate scopes, so a fold would save about 50 lines (Geoff, 2026-11-30)
 - **#568** `npx eslint` does not flag an unused binding in `scripts/checks/*.mjs`: `check-version.mjs` is in no lint list (`eslint.config.js:46-54`), so the rule would never reach it, and the one harmless binding goes at any touch (Geoff, 2026-11-30)
 - **#563** `scripts/checks/close-prebuilt.mjs` holds only `missingInstalls`, kept for the release preflight: `run.mjs` uses the module for its `close` row, so the name fits its main caller, and moving it would split it from that caller (Geoff, 2026-11-30)

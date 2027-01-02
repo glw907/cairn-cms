@@ -629,7 +629,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
 - **`cairn new` runs from the first question to a live site.** A run that stopped continues from where it left off. A site has nothing to do.
 
-- **`cairn new` sets up a real site from a terminal.** Without `--dry-run`, `--plan`, or `--apply`, it refuses to run over SSH or through a pipe. A site has nothing to do.
+- **`cairn new` sets up a real site from a terminal.** Without `--dry-run`, `--plan`, or `--apply`, it needs a terminal and refuses to run through a pipe. Over SSH, only `--dry-run` runs, and `--plan` when `CAIRN_CF_SETUP_TOKEN` is set. A site has nothing to do.
 
 - **A failed setup lists what it left in place as bullets.** Commands and the sign-in link each stay in one piece. A site has nothing to do.
 

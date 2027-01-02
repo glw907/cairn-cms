@@ -63,7 +63,7 @@ describe('findSignInMessage', () => {
 
   const base = { login: OWNER, password: 'pw', siteName: SITE, owner: OWNER, sinceMs: SINCE, expectedOrigin: 'https://carin-test.org' };
 
-  it('finds setup\'s notice, which carries no link, and never a sign-in, an older notice, or one sent to someone else', async () => {
+  it('finds setup\'s notice, which carries no link, and never a sign-in, an older notice, or one sent to someone else (Revert proof)', async () => {
     const notice = (overrides: Partial<Mail> = {}) => signIn({ subject: 'gate.carin-test.org is ready to edit', text: 'Your site is live.', ...overrides });
     const { login, password, owner, sinceMs } = base;
     const find = async (mail: Mail[]) => findReadyNotice({ login, password, owner, sinceMs, host: 'gate.carin-test.org', sessionUrl: (await serve(mail)).sessionUrl, budgetMs: 30_000, ...clock() });

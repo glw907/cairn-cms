@@ -304,6 +304,17 @@ const cutQueries = (error) => (error instanceof Error ? error.message : String(e
 const standInLine = (action, error, at) => JSON.stringify({ kind: 'stand-in', action, reason: cutQueries(error).split('\n')[0].slice(0, 400), at: at.toISOString() });
 
 /**
+ * The rule that tells the stand-in's browser where a site is, since this network's DNS can hide a live one.
+ * @param {string} origin the site's origin
+ * @param {() => Promise<string | undefined>} [edgeOf] finds a Cloudflare edge address
+ * @returns {Promise<string[]>} one `MAP` rule, or none when no address was found
+ */
+export async function siteHostRules(origin, edgeOf = edgeAddress) {
+  const edge = await edgeOf();
+  return edge ? [`MAP ${new URL(origin).hostname} ${edge}`] : [];
+}
+
+/**
  * The `stand-in.jsonl` line for a stand-in that stopped. It carries the error's first line, since the
  * stand-in's terminal goes with its tmux session.
  * @param {unknown} error what the stand-in threw
@@ -320,9 +331,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error('Usage: stand-in.mjs <run dir> [--headed] (run-gate.sh starts it)');
     process.exitCode = 2;
   } else {
-    // This network's DNS can hide the live site, so the browser is told where it is.
-    const edge = await edgeAddress();
-    const hostRules = edge ? [`MAP ${new URL(LIVE_ORIGIN).hostname} ${edge}`] : [];
+    const hostRules = await siteHostRules(LIVE_ORIGIN);
     const session = makeSession(process.env, { headed: process.argv.includes('--headed'), hostRules });
     try {
       const browser = await session.getBrowser();

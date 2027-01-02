@@ -71,7 +71,7 @@
         "theme": { "type": "string" },
         "themeDescription": { "type": "string" },
         "admin": { "type": "string", "pattern": "^[^?#]*$", "description": "The plain address of the site's admin, never the sign-in link." },
-        "opened": { "type": "boolean", "description": "Whether setup opened the admin in the owner's browser, signed in." },
+        "opened": { "type": "boolean", "description": "Whether setup opened the sign-in link in the owner's browser. The owner still confirms the sign-in there." },
         "credential": { "type": "string", "enum": ["token", "approval"] }
       }
     }

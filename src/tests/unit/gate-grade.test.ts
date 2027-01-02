@@ -706,7 +706,7 @@ describe('the end-state checks and the outcome', () => {
     expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome.reason).toBe('other');
     lines.push({ kind: 'admin', action: 'failed', at: at(GOAL + 31), reason: 'the admin never loaded' });
     await write();
-    expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome).toEqual({ result: 'fail', reason: 'page', detail: 'the stand-in failed: the admin never loaded' });
+    expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome).toEqual({ result: 'fail', reason: 'page', detail: 'the stand-in failed: the admin never loaded; before that it was retrying: no address yet' });
   });
 
   it('fails the mail check on a mailbox error', async () => {

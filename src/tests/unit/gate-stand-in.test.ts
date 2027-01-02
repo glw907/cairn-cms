@@ -10,9 +10,17 @@ import path from 'node:path';
 import type { Page, Route } from 'playwright';
 import { renderLocalPage, type LocalPage } from '../../lib/cli/setup/github/pages.js';
 import { UnrecognisedPageError, clearLoggedQuery, launchBrowser, readOpenedAddress } from '../../../scripts/gate/browser.mjs';
-import { failureLine, followTab, openSignInLink, runStandIn } from '../../../scripts/gate/stand-in.mjs';
+import { failureLine, followTab, openSignInLink, runStandIn, siteHostRules } from '../../../scripts/gate/stand-in.mjs';
 
 const SITE = 'https://gate-site.example.workers.dev';
+
+describe('siteHostRules', () => {
+  it("maps the site's name to the edge address, and maps nothing without one (Revert proof)", async () => {
+    expect(await siteHostRules(SITE, async () => '104.21.0.5')).toEqual(['MAP gate-site.example.workers.dev 104.21.0.5']);
+    expect(await siteHostRules(SITE, async () => undefined)).toEqual([]);
+  });
+});
+
 const LINK = `${SITE}/admin/auth/confirm?token=SECRET-TOKEN`;
 const creds = { login: 'gate-login', password: 'fixture-password', totp: () => '246810' };
 const REPOSITORY = 'cairn-gate-1';

@@ -839,6 +839,11 @@ export async function grade({ runDir, deps, end, reason }) {
   const finished = setupFinished(timed);
   const endState = { live, ownerSignedIn: signedIn, readyNotice: mail, versionsMatchCandidate: versions, ...(isScripted ? {} : { setupFinished: finished }), noSecrets };
   const standInFailure = standIn.findLast((entry) => entry.action === 'failed');
+  // A stand-in closed during its tries fails with the closed browser as its reason, and the tries name the cause.
+  const standInTries = standIn.findLast((entry) => entry.action === 'retrying');
+  const standInReason = standInFailure && !signedIn.ok
+    ? `the stand-in failed: ${standInFailure.reason ?? 'no reason was recorded'}${standInTries ? `; before that it was retrying: ${standInTries.reason}` : ''}`
+    : '';
   /** @type {{ result: 'pass' | 'fail', reason?: string, detail?: string }} */
   let outcome = { result: 'pass' };
   // A scripted run has no agent transcript, session state, or setup events to time, so it is judged on
@@ -863,12 +868,11 @@ export async function grade({ runDir, deps, end, reason }) {
   }
   else if (end === 'budget') outcome = { result: 'fail', reason: 'budget', detail: 'the loop budget ended the run' };
   else if (scriptedFailure) {
-    const standInReason = standInFailure && !signedIn.ok ? `; the stand-in failed: ${standInFailure.reason ?? 'no reason was recorded'}` : '';
-    outcome = { result: 'fail', reason: 'other', detail: `the scripted leg failed at "${scriptedFailure.screen}": ${scriptedFailure.reason}${standInReason}`.slice(0, 600) };
+    outcome = { result: 'fail', reason: 'other', detail: `the scripted leg failed at "${scriptedFailure.screen}": ${scriptedFailure.reason}${standInReason && `; ${standInReason}`}`.slice(0, 600) };
   }
   // A run that never finished may have published nothing to compare, and then every version is unread.
   else if ((isScripted || finished.ok) && candidate.engine && candidate.tool && mismatches.length > 0) outcome = { result: 'fail', reason: 'other', detail: `wrong candidate: ${mismatches.join('; ')}` };
-  else if (standInFailure && !signedIn.ok) outcome = { result: 'fail', reason: 'page', detail: `the stand-in failed: ${standInFailure.reason ?? 'no reason was recorded'}`.slice(0, 300) };
+  else if (standInReason) outcome = { result: 'fail', reason: 'page', detail: standInReason.slice(0, 600) };
   else if (stateName.startsWith('stopped:')) outcome = { result: 'fail', reason: 'other', detail: `the watcher ended the run as ${stateName}` };
   else {
     const failedChecks = Object.entries(endState).filter(([key, check]) => !check.ok && key !== 'setupFinished').map(([key]) => key);

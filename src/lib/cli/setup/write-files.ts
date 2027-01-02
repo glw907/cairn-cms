@@ -114,6 +114,16 @@ export async function checkNewFolder(root: string): Promise<void> {
   if (foreign.length > 0) throw folderNotEmpty(root, foreign);
 }
 
+/** What a folder or file read answers, or `undefined` when nothing stands at that path, or stands there no longer. */
+async function unlessGone<T>(read: Promise<T>): Promise<T | undefined> {
+  try {
+    return await read;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw err;
+  }
+}
+
 /**
  * Whether a folder holds nothing but folders, however deep they go. A link counts as something it holds, and so
  * does what this user can't read.
@@ -121,7 +131,7 @@ export async function checkNewFolder(root: string): Promise<void> {
 async function holdsOnlyFolders(folder: string): Promise<boolean> {
   let entries;
   try {
-    entries = await readdir(folder, { withFileTypes: true });
+    entries = (await unlessGone(readdir(folder, { withFileTypes: true }))) ?? [];
   } catch (err) {
     const { code } = err as NodeJS.ErrnoException;
     if (code === 'EACCES' || code === 'EPERM') return false;
@@ -143,8 +153,9 @@ async function readContents(root: string, files: ReadonlyMap<string, Buffer>): P
     for (let folder = posix.dirname(path); folder !== '.'; folder = posix.dirname(folder)) folders.add(folder);
   }
   const contents: FolderContents = { finished: new Set(), foreign: [] };
+  // Another program can remove what it made during this check, and the check still reads all the rest.
   const visit = async (folder: string): Promise<void> => {
-    for (const entry of await readdir(join(root, folder), { withFileTypes: true })) {
+    for (const entry of (await unlessGone(readdir(join(root, folder), { withFileTypes: true }))) ?? []) {
       const path = posix.join(folder, entry.name);
       if (path === 'node_modules') continue;
       if (path === 'package-lock.json' && entry.isFile()) continue;
@@ -160,17 +171,14 @@ async function readContents(root: string, files: ReadonlyMap<string, Buffer>): P
         contents.foreign.push(path);
         continue;
       }
-      const have = await readFile(join(root, path));
+      const have = await unlessGone(readFile(join(root, path)));
+      if (have === undefined) continue;
       if (have.equals(want)) contents.finished.add(path);
       else if (path === 'package.json' && isLauncherPackage(have.toString('utf8'))) continue;
       else contents.foreign.push(path);
     }
   };
-  try {
-    await visit('');
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
-  }
+  await visit('');
   contents.foreign.sort();
   return contents;
 }

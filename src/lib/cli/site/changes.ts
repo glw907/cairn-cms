@@ -7,7 +7,7 @@ import type { SiteRecord } from '../../site/record.js';
 import { diffStockText, type StockDiff } from './stock-diff.js';
 import { copyPaths, loadStockIndex } from './stock-index.js';
 import { readStockSource } from './stock-source.js';
-import { requirePage, requireTakenOver, stockModule, type InstalledPackage } from './take-over.js';
+import { requireCopiedPage, requireTakenOver, stockModule, type InstalledPackage } from './take-over.js';
 
 /**
  * Compares a taken-over page's saved stock text with the installed version's text.
@@ -24,7 +24,7 @@ export async function pageChanges(
   name: string,
   installed: InstalledPackage,
 ): Promise<StockDiff> {
-  requirePage(record, name);
+  requireCopiedPage(record, name);
   const index = await loadStockIndex(root, record, installed.version);
   requireTakenOver(index, name);
   // The paths come from the name, as take-over made them, never from the index's strings.

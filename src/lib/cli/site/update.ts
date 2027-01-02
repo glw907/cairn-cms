@@ -205,7 +205,7 @@ export async function updateSite(root: string, record: SiteRecord, spec: string,
     for (const path of CHANGED_FILES) ledger.written.set(path, (await saveFile(root, path))?.bytes ?? null);
     stop.signal.throwIfAborted();
     const next = await readNewSiteFiles(root, record, index, version);
-    plan = await planSiteFiles({ root, index, next, from: engine, to: version });
+    plan = await planSiteFiles({ root, record, index, next, from: engine, to: version });
     stop.signal.throwIfAborted();
     await applyFileChanges(root, plan, changed, ledger);
     const updated = { ...index, files: plan.files };

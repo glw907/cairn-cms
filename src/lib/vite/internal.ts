@@ -23,6 +23,8 @@ import { parseManifest, formatManifest, diffManifests } from '../content/manifes
 import type { Manifest, ManifestProblem } from '../content/manifest.js';
 import { formatManifestSummary, type ManifestReport } from './assemble.js';
 import { SITE_RECORD_FILE, readSiteRecord, readSiteRecordKeys, type SiteRecord } from '../site/record.js';
+import { filesAtAddress, readRouteFiles } from '../scaffold/route-files.js';
+import { featureAddresses } from '../scaffold/shell.js';
 import { CairnError } from '../diagnostics/error.js';
 
 /**
@@ -325,6 +327,23 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
 }
 
 /**
+ * What is wrong with the routes of the features a site turns on: the first address none of its route
+ * files answer. Editing `features` alone writes no route, so the line names the command that does.
+ * @returns the line, or `undefined` when every feature has its routes
+ */
+async function missingRoute(root: string, features: readonly string[]): Promise<string | undefined> {
+  const wanted = features.flatMap((feature) => featureAddresses(feature).map((address) => ({ feature, address })));
+  if (wanted.length === 0) return undefined;
+  const paths = await readRouteFiles(root);
+  const missing = wanted.find(({ address }) => filesAtAddress(paths, address).length === 0);
+  return (
+    missing &&
+    `${SITE_RECORD_FILE} turns on the ${missing.feature} feature, but the site has no route at ${missing.address}. ` +
+      `Commit ${SITE_RECORD_FILE}, then run npx cairn update with the version the site has, as in npx cairn update 1.0.0, or take ${missing.feature} out of features`
+  );
+}
+
+/**
  * The cairnManifest plugin. It serves its virtual modules to the app graph and evaluates them in
  *  buildStart, so a manifest drift fails the build. Under `vite dev` it regenerates a stale
  *  manifest once and the server starts.
@@ -353,7 +372,8 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * Before the manifest check, `buildStart` validates the site's `cairn-site.json` against
  * `schema/cairn-site-1.schema.json` and fails with one line naming the first field at fault. A record
  * whose `theme` names a folder the installed package's `src/lib/themes` lacks fails the same way. A
- * site with no record skips the check.
+ * site with no record skips the check. A feature the record turns on with no route at its address
+ * fails there too, with one line that names `cairn update`. A route of the site's own counts as one.
  *
  * The plugin also serves `virtual:site-config`, only to a module at `stock/site.ts` (or its built
  * `stock/site.js`, or the copy Vite pre-bundles for the dev server); any other importer fails with
@@ -433,6 +453,8 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
       // server loads the config module that imports it.
       const record = readSiteRecord(root);
       if (record !== undefined && 'problem' in record) this.error(record.problem);
+      const missing = record === undefined ? undefined : await missingRoute(root, record.record.features);
+      if (missing !== undefined) this.error(missing);
       const checks = devServer
         ? await runDevStartChecks(opts, root, devServer)
         : await (buildChecks ??= runStartChecks(opts, root));

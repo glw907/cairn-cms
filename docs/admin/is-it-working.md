@@ -302,9 +302,9 @@ With any of these faults, cairn can't rely on what the index says. The command s
 
 **Ask a developer:** restore the folder from the last commit with `git restore --source=HEAD --staged --worktree .cairn-stock`, then run the command again. If the same error comes back, that commit holds the same index, so restore from an earlier one. If no commit holds the folder, delete the index instead. cairn then treats each file that differs from what it writes as edited, and never overwrites it. Don't edit the index by hand.
 
-**`site.unknown-page`, a blocker.** The name typed after the command isn't a page or part that the site's theme offers. Names are case-sensitive, so `home` doesn't match `Home`. The command stops before it writes anything.
+**`site.unknown-page`, a blocker.** The name typed after the command isn't a page or part that the site's theme offers, or it belongs to a feature that the site has off. Names are case-sensitive, so `home` doesn't match `Home`. The command stops before it writes anything.
 
-**Ask a developer:** run the command again with a name that the theme offers. `npx cairn pages` lists them.
+**Ask a developer:** run the command again with a name that the theme offers. `npx cairn pages` lists them. If the message names a feature, [turn the feature on](./site-features.md) first.
 
 **`site.page-taken-over`, a blocker.** The stock index already records a copy of the page or part named in the `cairn take-over` command. Copying it again would replace the site's copy, so the command stops before it writes anything.
 
@@ -318,7 +318,7 @@ With any of these faults, cairn can't rely on what the index says. The command s
 
 **Ask a developer:** restore each file that the message names to the text cairn last wrote, or to the installed version's text if the stock index doesn't list the file. Then run the command again. If you committed that text, the site's Git history holds it. If you still need an edit, make it again after the command finishes.
 
-If the message says that giving a page or part back would delete the files, the installed version no longer writes them. Restoring them lets the command delete them, so first save any edit you need somewhere else. To keep the route instead, remove the import of the site's copy from every file in it, then run the command again.
+If the message says that giving a page or part back would delete the files, cairn no longer writes them for this site: the installed version dropped them, or the site turned their feature off. Restoring them lets the command delete them, so first save any edit you need somewhere else. To keep the route instead, remove the import of the site's copy from every file in it, then run the command again.
 
 **`site.path-taken`, a blocker.** `cairn take-over` copies a page or part into `src/theme/`, and a file that the stock index doesn't record as the site's copy already has that name. The command stops before it writes anything.
 

@@ -2,16 +2,20 @@
 // texts come from a child process, since this process still holds the modules of the version it
 // replaced. The stock index then decides each file: one that still holds what cairn last wrote takes
 // the new text, or goes with a route the new version dropped, and any other is kept and named. The
+// files of a feature the site turned off go the same way. A feature's route is written only where no
+// file of the owner's answers its address. The
 // decision for every file is made before the first write, and checked again at the write, so an edit
 // saved in between is kept too.
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { GENERATED_FILES } from '../../scaffold/generated.js';
+import { filesAtAddress, readRouteFiles, routeAddress } from '../../scaffold/route-files.js';
+import { findThemePage } from '../../scaffold/shell.js';
 import type { SiteFile } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
 import { childOutput, runChild } from './child.js';
-import { droppedPaths, importedPages, isSameRoute } from './dropped-files.js';
+import { droppedPaths, importedPages, isSameRoute, offFeature, UNUSED_HEADING } from './dropped-files.js';
 import { removeEmptyFolders, saveFile, type FileLedger } from './saved-files.js';
 import { diffStockText } from './stock-diff.js';
 import { copyPaths, hashText, readFileState, readStockState, type StockIndex } from './stock-index.js';
@@ -74,12 +78,13 @@ type IndexEntry = StockIndex['files'][string];
 
 /**
  * One write or deletion an update makes. `entry` is what the index then records, and `was` the hash
- * the file must still have for the change to be made.
+ * the file must still have for the change to be made. `unused` marks a file of a feature the site
+ * turned off, as against one the new version drops.
  */
 export type FileChange =
   | { readonly kind: 'added'; readonly path: string; readonly text: string; readonly entry: IndexEntry }
   | { readonly kind: 'rewritten'; readonly path: string; readonly text: string; readonly entry: IndexEntry; readonly was: string }
-  | { readonly kind: 'deleted'; readonly path: string; readonly was: string };
+  | { readonly kind: 'deleted'; readonly path: string; readonly was: string; readonly unused?: boolean };
 
 /** Why a file someone changed is kept. */
 const EDITED = 'edited';
@@ -114,6 +119,8 @@ export interface FilesReport {
 interface PlanInput {
   /** The site's root folder. */
   readonly root: string;
+  /** The site's record, whose `features` says which dropped files the site turned off. */
+  readonly record: SiteRecord;
   /** The index the update works from. */
   readonly index: StockIndex;
   /** Every file the version just installed writes for the site. */
@@ -167,9 +174,91 @@ function besideKept(path: string, reasons: ReadonlyMap<string, string>): string 
   return beside && `${posix.basename(beside[0])} beside it ${beside[1]}`;
 }
 
-/** Decides every file the new version no longer writes: deleted, or left as it is. */
-async function planDropped(plan: FilesPlan, { root, index, next }: PlanInput): Promise<void> {
+/** The files of one address that a feature adds. */
+interface FeatureRoute {
+  readonly feature: string;
+  readonly address: string;
+  readonly files: readonly SiteFile[];
+}
+
+/** The routes the new version writes for the site's features, one for each address. */
+function featureRoutes(next: readonly SiteFile[]): FeatureRoute[] {
+  const routes = new Map<string, { feature: string; address: string; files: SiteFile[] }>();
+  for (const file of next) {
+    if (file.feature === undefined || !file.path.startsWith('src/routes/')) continue;
+    const address = routeAddress(file.path);
+    const key = `${file.feature} ${address}`;
+    const route = routes.get(key) ?? { feature: file.feature, address, files: [] };
+    route.files.push(file);
+    routes.set(key, route);
+  }
+  return [...routes.values()];
+}
+
+/**
+ * The first file of the owner's at a feature's address: one that answers the address from any
+ * folder, or one that sits where cairn writes. A file the index lists is cairn's while nobody has
+ * edited it, and one at cairn's own path stays cairn's after an edit.
+ */
+async function ownersFile({ root, index }: PlanInput, files: readonly SiteFile[], answering: readonly string[]): Promise<string | undefined> {
+  const own = new Map(files.map((file) => [file.path, file.text]));
+  for (const path of new Set([...own.keys(), ...answering])) {
+    const written = index.files[path]?.sha256;
+    if (written !== undefined && own.has(path)) continue;
+    const text = own.get(path);
+    const expected = written ?? (text === undefined ? undefined : hashText(text));
+    if (expected === undefined || (await readFileState(root, path, expected)) === 'edited') return path;
+  }
+  return undefined;
+}
+
+/**
+ * Decides the routes of the site's features, whose files wait on what answers the address already.
+ * An address the owner's file answers gets none of them, since SvelteKit builds only one route for
+ * it. An address nothing answers gets all of them, even those the index lists as deleted, since the
+ * build fails on a feature with no route and sends the owner here.
+ * @returns the paths this decided, which `planWritten` then skips
+ */
+async function planFeatureRoutes(plan: FilesPlan, input: PlanInput): Promise<ReadonlySet<string>> {
+  const decided = new Set<string>();
+  const routes = featureRoutes(input.next);
+  if (routes.length === 0) return decided;
+  const present = await readRouteFiles(input.root);
+  for (const { feature, address, files } of routes) {
+    const answering = filesAtAddress(present, address);
+    const occupier = await ownersFile(input, files, answering);
+    if (occupier !== undefined) {
+      plan.kept.push({ path: occupier, why: `this file answers ${address}, so the ${feature} feature's files for ${address} were not written` });
+    } else if (answering.length > 0) continue;
+    for (const { path, kind, text } of files) {
+      if (kind === 'owner') continue;
+      if (occupier === undefined) {
+        if ((await readFileState(input.root, path, hashText(text))) !== 'missing') continue;
+        plan.changes.push({ kind: 'added', path, text, entry: { kind, sha256: hashText(text) } });
+      }
+      decided.add(path);
+    }
+  }
+  return decided;
+}
+
+/** Names each copy that only a turned-off feature's deleted files drew. */
+function reportUnusedCopies(plan: FilesPlan, record: SiteRecord, names: ReadonlySet<string>): void {
+  for (const name of names) {
+    const feature = findThemePage(record, name)?.feature;
+    if (feature === undefined || record.features.includes(feature)) continue;
+    plan.kept.push({ path: copyPaths(name).copy, why: `your copy of ${name}; no page uses it while the ${feature} feature is off` });
+  }
+}
+
+/**
+ * Decides every file cairn no longer writes for the site: deleted, or left as it is. A route the new
+ * version drops stays while it draws the owner's copy. One the site turned off goes all the same,
+ * and the copy stays for the day the feature is on again.
+ */
+async function planDropped(plan: FilesPlan, { root, record, index, next }: PlanInput): Promise<void> {
   const present: string[] = [];
+  const unused = new Set<string>();
   // Why a file stays on its own account, worded to follow `it`.
   const reasons = new Map(plan.kept.filter(({ why }) => why === EDITED).map(({ path }) => [path, 'was edited']));
   for (const path of droppedPaths(index, next)) {
@@ -179,25 +268,30 @@ async function planDropped(plan: FilesPlan, { root, index, next }: PlanInput): P
       continue;
     }
     present.push(path);
-    const copies = (await importedPages(root, index, path)).map((name) => copyPaths(name).copy);
+    const off = offFeature(path, record) !== undefined;
+    const copies = off ? [] : (await importedPages(root, index, path)).map((name) => copyPaths(name).copy);
     if (copies.length > 0) reasons.set(path, `uses ${copies.join(' and ')}`);
     else if (state === 'edited') reasons.set(path, 'was edited');
   }
   for (const path of present) {
     const own = reasons.get(path);
     const why = own === undefined ? besideKept(path, reasons) : `it ${own}`;
+    const off = offFeature(path, record) !== undefined;
     if (why === undefined) {
-      plan.changes.push({ kind: 'deleted', path, was: index.files[path].sha256 });
+      plan.changes.push({ kind: 'deleted', path, was: index.files[path].sha256, ...(off && { unused: true }) });
+      if (off) for (const name of await importedPages(root, index, path)) unused.add(name);
     } else {
-      plan.kept.push({ path, why: `cairn no longer writes it; kept because ${why}` });
+      plan.kept.push({ path, why: `${off ? 'the site' : 'cairn'} no longer ${off ? 'uses' : 'writes'} it; kept because ${why}` });
     }
   }
+  reportUnusedCopies(plan, record, unused);
 }
 
 /** Decides what an update does with every shell and generated file. It writes nothing in the site. */
 export async function planSiteFiles(input: PlanInput): Promise<FilesPlan> {
   const plan: FilesPlan = { changes: [], kept: [], diffs: [], files: { ...input.index.files } };
-  for (const file of input.next) await planWritten(plan, input, file);
+  const decided = await planFeatureRoutes(plan, input);
+  for (const file of input.next) if (!decided.has(file.path)) await planWritten(plan, input, file);
   await planDropped(plan, input);
   return plan;
 }
@@ -246,18 +340,19 @@ export async function applyFileChanges(root: string, plan: FilesPlan, done: File
   }
 }
 
-/** How a report heads each kind of change. */
-const CHANGE_HEADINGS: readonly (readonly [FileChange['kind'], string])[] = [
-  ['rewritten', "Rewritten with the new version's text:"],
-  ['added', 'Added:'],
-  ['deleted', 'Deleted, because the new version no longer writes them:'],
+/** How a report heads each kind of change, a turned-off feature's deletions apart from a version's. */
+const CHANGE_HEADINGS: readonly { readonly heading: string; readonly covers: (change: FileChange) => boolean }[] = [
+  { heading: "Rewritten with the new version's text:", covers: ({ kind }) => kind === 'rewritten' },
+  { heading: 'Added:', covers: ({ kind }) => kind === 'added' },
+  { heading: 'Deleted, because the new version no longer writes them:', covers: (change) => change.kind === 'deleted' && change.unused !== true },
+  { heading: `Deleted, ${UNUSED_HEADING}`, covers: (change) => change.kind === 'deleted' && change.unused === true },
 ];
 
 /** The report as the lines a person reads, or an empty string when no file changed or was kept. */
 export function formatFiles(report: FilesReport): string {
   const blocks: string[] = [];
-  for (const [kind, heading] of CHANGE_HEADINGS) {
-    const paths = report.changed.filter((change) => change.kind === kind).map((change) => `  ${change.path}\n`);
+  for (const { heading, covers } of CHANGE_HEADINGS) {
+    const paths = report.changed.filter(covers).map((change) => `  ${change.path}\n`);
     if (paths.length > 0) blocks.push(`${heading}\n${paths.join('')}`);
   }
   if (report.kept.length > 0) {

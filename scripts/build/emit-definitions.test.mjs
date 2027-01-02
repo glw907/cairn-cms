@@ -75,12 +75,13 @@ test('definitions problems and per-file drift are reported in one run', () => {
   assert.ok(problems.some((line) => /^schema\/cairn-set-1\.schema\.json:/.test(line)));
 });
 
-test('an empty feature list is accepted as the empty set by the theme schema', async () => {
+test('the theme schema takes an empty feature list and each listed feature, and refuses any other id', async () => {
   const { default: Ajv2020 } = await import('ajv/dist/2020.js');
   const ajv = new Ajv2020({ validateFormats: false, allErrors: true });
   const featureId = readJson(path.join(REPO, 'schema/cairn-theme-1.schema.json')).$defs.featureId;
   const validate = ajv.compile({ type: 'array', items: featureId });
   assert.equal(validate([]), true);
+  assert.equal(validate(['search', 'contact', 'tags']), true);
   assert.equal(validate(['x']), false);
 });
 
@@ -108,7 +109,7 @@ test('six distinct kinds are refused with maxItems once a sixth kind exists', as
 test('a feature listed in features.json is accepted by the theme schema and another is refused with enum', async () => {
   const root = scratchRoot();
   editJson(path.join(root, 'definitions/features.json'), (data) => {
-    data.features.push({ id: 'test-feature', label: 'Test', kinds: ['blog'], layer: 'features/test-feature' });
+    data.features.push({ id: 'test-feature' });
   });
   writeSchemas(root);
   assert.deepEqual(await keywordsIn(root, (m) => (m.features = ['test-feature'])), []);

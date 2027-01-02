@@ -136,7 +136,11 @@
     },
     "featureId": {
       "description": "Generated from definitions/features.json by scripts/build/emit-definitions.mjs.",
-      "not": {}
+      "enum": [
+        "search",
+        "contact",
+        "tags"
+      ]
     }
   }
 }

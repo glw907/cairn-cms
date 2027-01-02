@@ -7,7 +7,7 @@ import type { SiteRecord } from '../site/record.js';
 import { cloudflareConfig, type CloudflareResources } from './cloudflare.js';
 import { GENERATED_FILES } from './generated.js';
 import { ownerTexts } from './owner.js';
-import { shellFor, shellPaths, type ShellOptions } from './shell.js';
+import { shellFeature, shellFor, shellPaths, type ShellOptions } from './shell.js';
 
 /**
  * How cairn treats a file of a made site: `shell` and `generated` files are rewritten whenever the
@@ -33,6 +33,8 @@ export type SiteFile =
       readonly kind: SiteFileKind;
       /** The file's whole text. */
       readonly text: string;
+      /** The feature a shell belongs to, for one only a site that turns the feature on has. */
+      readonly feature?: string;
       readonly source?: never;
     })
   | (SiteFileBase & {
@@ -41,6 +43,7 @@ export type SiteFile =
       /** The file's path inside the installed package, under `sets/<kind>/`, which the caller copies. */
       readonly source: string;
       readonly text?: never;
+      readonly feature?: never;
     });
 
 /**
@@ -71,17 +74,19 @@ const SET_MANIFEST = 'cairn-set.json';
 
 /**
  * Every file cairn writes for a site, each path once: the shells `shellPaths` lists for the
- * record's theme, the generated files every site shares, then the owner's files and the starter
+ * record's theme and features, the generated files every site shares, then the owner's files and the starter
  * set's files.
- * @param record - the site's record, whose `theme` key picks the shells and whose `kind` names the set
+ * @param record - the site's record, whose `theme` and `features` pick the shells and whose `kind` names the set
  * @param options - the Cloudflare resources, the starter set, and the names taken over, when the site has them
  * @returns the files, shells first, in a fixed order
  * @beta
  */
 export function siteFiles(record: SiteRecord, options: SiteFilesOptions = {}): SiteFile[] {
-  const shells = shellPaths(record).map(
-    (path): SiteFile => ({ path, kind: 'shell', text: shellFor(path, record, { takenOver: options.takenOver }) }),
-  );
+  const shells = shellPaths(record).map((path): SiteFile => {
+    const feature = shellFeature(path);
+    const text = shellFor(path, record, { takenOver: options.takenOver });
+    return { path, kind: 'shell', text, ...(feature !== undefined && { feature }) };
+  });
   const generated = [...GENERATED_FILES].map(([path, text]): SiteFile => ({ path, kind: 'generated', text }));
   const owner = new Map<string, SiteFile>(
     ownerTexts(record, options.resources).map(([path, text]) => [path, { path, kind: 'owner', text }]),

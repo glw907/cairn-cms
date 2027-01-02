@@ -210,6 +210,7 @@
     "src/lib/stock",
     "src/lib/themes",
     "!src/lib/themes/*/screenshots",
+    "definitions/features.json",
     "definitions/kinds.json",
     "migrations",
     "schema",

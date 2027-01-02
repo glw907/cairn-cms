@@ -14,6 +14,12 @@ import { hashText } from '../../lib/cli/site/stock-index.js';
 import { applyFileChanges, planSiteFiles, type FileChange } from '../../lib/cli/site/update-files.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
 
+// No shipped feature adds a route yet, so the running version has a sample one.
+vi.mock('../../lib/scaffold/feature-shells.js', () => ({
+  FEATURE_SHELLS: new Map([['src/routes/(site)/tags/+page.svelte', { feature: 'tags', text: '<h1>Tags</h1>\n' }]]),
+  FEATURE_VIEWS: new Map(),
+}));
+
 const ROOT = process.cwd();
 const RECORD_TEXT = readFileSync(join(ROOT, 'examples/showcase/cairn-site.json'), 'utf8');
 const ENGINE = '@glw907/cairn-cms';
@@ -341,6 +347,29 @@ describe('cairn update', () => {
     newVersionWrites([SITEMAP, '// newer\n']);
     await update(['3.0.0']);
     expect(read(SITEMAP)).toBe('// newer\n');
+  });
+
+  it('files a turned-off feature leaves are headed as unused by the site', async () => {
+    const tags = 'src/routes/(site)/tags/+page.svelte';
+    putStock(ROBOTS);
+    put(tags, '<h1>Tags</h1>\n');
+    const files = Object.fromEntries([ROBOTS, tags].map((path) => [path, { kind: 'shell', sha256: hashText(read(path)) }]));
+    put('.cairn-stock/index.json', JSON.stringify({ engine: '1.0.0', files, takenOver: {} }));
+    commit('Turn the tags feature off');
+    newVersionWrites([ROBOTS, stock(ROBOTS)]);
+    const outcome = await update(['1.0.0']);
+    expect(outcome.stdout).toContain(`\nDeleted, because the site no longer uses them:\n  ${tags}\n\n`);
+    expect(outcome.stdout).not.toContain('the new version no longer writes them');
+    expect(existsSync(join(site, tags))).toBe(false);
+    expect(indexed()).toEqual([ROBOTS]);
+  });
+
+  it('files a new version drops keep a true heading', async () => {
+    putStock(ROBOTS);
+    commit('Files');
+    const outcome = await update();
+    expect(outcome.stdout).toContain(`\nDeleted, because the new version no longer writes them:\n  ${ROBOTS}\n\n`);
+    expect(outcome.stdout).not.toContain('the site no longer uses them');
   });
 
   it('never deletes a file the new version leaves to the site', async () => {

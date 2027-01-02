@@ -1,8 +1,8 @@
 // cairn-cms: the loader for a site's root `+layout.server.ts`, which re-exports `layoutLoad` as
 // `load`. It hands every page, the root error page included, the chrome's data: the menus, the
-// site's name, and whether any island can need hydrating.
+// site's name, the features it turns on, and whether any island can need hydrating.
 import { readMenu, type NavNode } from '../nav/site-config.js';
-import { config, hasIslands } from './site.js';
+import { config, features, hasIslands } from './site.js';
 
 /**
  * The root layout's data, which a theme's header, footer, and `<title>` read.
@@ -17,6 +17,8 @@ export interface LayoutData {
   footerNav: NavNode[];
   /** The site's name, from `siteName` in `site.config.yaml`. */
   siteName: string;
+  /** The ids of the features the site turns on, such as `tags`, from `features` in `cairn-site.json`. */
+  features: readonly string[];
   /** The call-to-action links, from `menus.actions`, present only when that menu holds a link. */
   actions?: NavNode[];
 }
@@ -36,6 +38,7 @@ export function layoutLoad(): LayoutData {
     nav,
     footerNav,
     siteName: config.siteName,
+    features,
     ...(actions.length > 0 ? { actions } : {}),
   };
 }

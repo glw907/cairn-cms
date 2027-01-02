@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
 import { hashContent, resolveSourceRoot } from '../../guidance/install.js';
-import { themePages } from '../../scaffold/shell.js';
+import { findThemePage } from '../../scaffold/shell.js';
 import { siteFiles } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
 
@@ -124,14 +124,14 @@ export function firstStockIndex(record: SiteRecord, engine: string): StockIndex 
  * @param root - the site's root folder
  * @param record - the site's record
  * @param engine - the installed version
- * @returns the index, whose every taken-over name the record's theme offers, each at its own paths
+ * @returns the index, whose every taken-over name is a view or part of the record's theme, each at its own
+ *  paths. A view stays taken over while its feature is off
  * @throws CairnError `site.index-unreadable` when the index can't be read, names a page the theme
- *  doesn't offer, or puts a page's copy or saved text at a path {@link copyPaths} doesn't give it
+ *  doesn't have, or puts a page's copy or saved text at a path {@link copyPaths} doesn't give it
  */
 export async function loadStockIndex(root: string, record: SiteRecord, engine: string): Promise<StockIndex> {
   const index = (await readStockIndex(root)) ?? firstStockIndex(record, engine);
-  const offered = themePages(record);
-  const unknown = Object.keys(index.takenOver).find((name) => !offered.some((page) => page.name === name));
+  const unknown = Object.keys(index.takenOver).find((name) => findThemePage(record, name) === undefined);
   if (unknown !== undefined) {
     throw new CairnError('site.index-unreadable', {
       message: `${INDEX_PATH} records ${unknown} as taken over, which the ${record.theme} theme doesn't offer`,

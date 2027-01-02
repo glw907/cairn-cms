@@ -7,7 +7,7 @@ import { lstat, mkdir, open, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { resolveInstalledVersion, resolveSourceRoot } from '../../guidance/install.js';
-import { shellFor, themePages, type ThemePage } from '../../scaffold/shell.js';
+import { findThemePage, shellFor, themePages, type ThemePage } from '../../scaffold/shell.js';
 import type { SiteRecord } from '../../site/record.js';
 import { messageOf, putBackFiles, saveFile, type SavedFile } from './saved-files.js';
 import { copyPaths, guardStockFiles, loadStockIndex, STOCK_DIR, writeShells, writeStockIndex, type StockIndex } from './stock-index.js';
@@ -56,20 +56,36 @@ async function isOccupied(path: string): Promise<boolean> {
 }
 
 /**
- * The view or part a command was given, as the record's theme offers it.
+ * The view or part a command was given, as the site can take it over.
  * @param record - the site's record
  * @param name - the name typed after the command
  * @returns the view or part
- * @throws CairnError `site.unknown-page` when the theme offers none by that name
+ * @throws CairnError `site.unknown-page` when the theme has none by that name, or its feature is off
  */
 export function requirePage(record: SiteRecord, name: string): ThemePage {
   const offered = themePages(record);
   const page = offered.find((candidate) => candidate.name === name);
   if (page !== undefined) return page;
+  const feature = findThemePage(record, name)?.feature;
+  if (feature !== undefined) {
+    throw new CairnError('site.unknown-page', { message: `${name} belongs to the ${feature} feature, which is off for this site` });
+  }
   const names = offered.map((candidate) => candidate.name).join(', ');
   throw new CairnError('site.unknown-page', {
     message: `The ${record.theme} theme has no page or part named ${name}${names === '' ? '' : `. It has ${names}`}`,
   });
+}
+
+/**
+ * The view or part a command on a site's copy was given. The site keeps a copy of a view whose
+ * feature it turned off, so that view is found too, with no route.
+ * @param record - the site's record
+ * @param name - the name typed after the command
+ * @returns the view or part
+ * @throws CairnError `site.unknown-page` when the theme has none by that name
+ */
+export function requireCopiedPage(record: SiteRecord, name: string): ThemePage {
+  return findThemePage(record, name) ?? requirePage(record, name);
 }
 
 /**

@@ -17,6 +17,7 @@ The following table routes you by what is happening now.
 | A setup run stopped | [Recover a setup that stopped](./setup-recovery.md) |
 | Something looks wrong | [First commands](#when-something-looks-wrong), on this page |
 | A `cairn doctor` check failed | [Check that your site works](./is-it-working.md) |
+| You want to turn a feature such as search on or off | [Turn site features on or off](./site-features.md) |
 | The live site misbehaves | [Troubleshoot a live site](./troubleshooting.md) |
 | You want to know how the site deploys, or move it to Cloudflare's own builds | [Deploys](./deploys.md) |
 
@@ -54,6 +55,7 @@ If both pass and the live site still does something wrong, [Troubleshoot a live 
 - [Set up a site with an agent](./set-up-with-an-agent.md) covers the run when a coding agent does it and you approve the steps in your browser.
 - [Setup reference](./setup-reference.md) lists the names, files, steps, and exit codes of setup.
 - [Site record reference](./site-record.md) lists every field of `cairn-site.json`, the file that holds the facts a site's setup recorded.
+- [Turn site features on or off](./site-features.md) explains the `features` list and what `cairn update` does with it.
 - [Deploys](./deploys.md) explains how the site deploys and how to move it to Cloudflare's own build service.
 - [Suggested plugins](./suggested-plugins.md) lists the Claude Code plugins a new site offers and how to install them.
 - [Rotate the GitHub App key](./rotate-the-github-app-key.md) replaces the key your site signs its commits with.

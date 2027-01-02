@@ -238,7 +238,7 @@ function baseProfile(path) {
   }
   if (path === 'CHANGELOG.md') return { tier: 'T2', classes: all, mode: 'changelog' };
   if (
-    path === 'definitions/kinds.json' ||
+    /^definitions\/(?:features|kinds)\.json$/.test(path) ||
     /^(?:skills|claude|migrations|sets)\//.test(path) ||
     /^src\/lib\/(?:stock|themes)\/.+\.(?:css|json|md)$/.test(path) ||
     path.startsWith('src/lib/reproductions/')
@@ -514,6 +514,7 @@ export const SCAN_ROOTS = [
   'claude',
   'migrations',
   'sets',
+  'definitions/features.json',
   'definitions/kinds.json',
   'examples/showcase/README.md',
   'src/lib',

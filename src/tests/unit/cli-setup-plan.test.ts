@@ -280,6 +280,13 @@ it('a plan refuses a folder that holds something else before it signs anyone in'
   expect(world.listCalls()).toEqual(['auth list']);
 });
 
+it('a plan goes on past the empty folder Claude Code leaves (Revert proof)', async () => {
+  mkdirSync(join(world.root, '.claude/.cc-writes'), { recursive: true });
+  const { ended } = await plan();
+  expect(ended).toEqual({ exitCode: 0 });
+  expect(existsSync(planPath())).toBe(true);
+});
+
 it('a stop ends the plan with 130 and prints no failure', async () => {
   world.setOrders({ hold: 'auth create' });
   const stop = new AbortController();

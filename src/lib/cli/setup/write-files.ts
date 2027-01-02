@@ -1,5 +1,5 @@
 // cairn-cms: the setup step that writes a new site's files. It reads the whole folder before its first
-// write, and stops when the folder holds anything other than what a launcher leaves or this step
+// write, and stops when the folder holds a file other than what a launcher leaves or this step
 // writes, so it never replaces a person's file. Each file is written under `.cairn/` and renamed into
 // place, so a stopped run leaves no half file at a site's path, and the next run accepts what the
 // first one finished. The stock index goes last: a site that has one has every other file too.
@@ -114,7 +114,19 @@ export async function checkNewFolder(root: string): Promise<void> {
   if (foreign.length > 0) throw folderNotEmpty(root, foreign);
 }
 
-/** Sorts what the folder holds into finished files and foreign ones, passing over what a launcher leaves. */
+/** Whether a folder holds nothing but folders, however deep they go. A link counts as something it holds. */
+async function holdsOnlyFolders(folder: string): Promise<boolean> {
+  for (const entry of await readdir(folder, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !(await holdsOnlyFolders(join(folder, entry.name)))) return false;
+  }
+  return true;
+}
+
+/**
+ * Sorts what the folder holds into finished files and foreign ones, passing over what a launcher leaves. It also
+ * passes over a folder with no file in it, which an agent such as Claude Code can leave where it works. One that
+ * stands where a site's file goes is still foreign, since the file couldn't be renamed into place.
+ */
 async function readContents(root: string, files: ReadonlyMap<string, Buffer>): Promise<FolderContents> {
   const folders = new Set<string>();
   for (const path of files.keys()) {
@@ -129,7 +141,7 @@ async function readContents(root: string, files: ReadonlyMap<string, Buffer>): P
       if (path === WORK_DIR && entry.isDirectory()) continue;
       if (entry.isDirectory()) {
         if (folders.has(path)) await visit(path);
-        else contents.foreign.push(`${path}/`);
+        else if (files.has(path) || !(await holdsOnlyFolders(join(root, path)))) contents.foreign.push(`${path}/`);
         continue;
       }
       const want = files.get(path);

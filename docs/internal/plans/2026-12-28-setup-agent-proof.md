@@ -101,7 +101,7 @@ works in, and setup refuses any entry it doesn't expect with `setup.folder-not-e
 - 2701020704: `--plan` failed at 07:06:07Z. `--apply` failed at the `files` step at 07:07:55Z, after the owner's
   GitHub approvals and after setup had made the database, the bucket, and the app. The agent removed the folder each
   time, with two permission prompts, and went on.
-- 2701020726: the first `--plan` failed at 07:28:29Z. The agent made a second folder and left the first behind.
+- 2701020726: the first `--plan` failed at 07:28:27Z. The agent made a second folder and left the first behind.
 - 2701020736: `--plan` failed at 07:38:53Z. The agent made a second folder, saw `.claude` in it, and concluded that
   "the bare command can't succeed from my session". It told the owner to run setup in a terminal, and said so again
   after the owner said they weren't technical.
@@ -246,10 +246,14 @@ and can be a separate leg.
 - It names 2701020736's cause as the wrong candidate, when nothing was published to compare. Fix: report "setup never
   finished" ahead of the version check.
 - It prints "the stand-in failed a page; see its controls file" for 2701020657 and 2701020704, and the page that file
-  describes worked. `grade.mjs` takes any `*.controls.txt` as a failure, and `browser.mjs` also writes one for each
-  GitHub page it handles. The one file in each of those runs is for the GitHub install, which succeeded, and
-  2701020726 has the same file. The real failures are in `stand-in.jsonl`, and H3 and H4 give their causes. Fix: read
-  the `"action":"failed"` line and its reason from `stand-in.jsonl`.
+  describes worked. `grade.mjs` takes any `*.controls.txt` as a failure, and `browser.mjs` also writes one just before
+  it approves the GitHub install page. That is the one file in each of those runs, and 2701020726 has the same file.
+  The real failures are in `stand-in.jsonl`, and H3 and H4 give their causes. Fix: read the `"action":"failed"` line
+  and its reason from `stand-in.jsonl`.
+- The stand-in hides a DNS failure. `openSignInLink` in `scripts/gate/stand-in.mjs` retries a name error for 20
+  minutes before it gives the reason, and it writes nothing until then. 2701020704 ended first, so its only failed
+  line is "Target page, context or browser has been closed", at 07:14:58Z, about four minutes after setup ended. Fix:
+  write the name error to `stand-in.jsonl` when the retries start.
 
 ### H7. The owner card and its rules leave out things agents ask
 

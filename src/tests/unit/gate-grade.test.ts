@@ -700,10 +700,11 @@ describe('the end-state checks and the outcome', () => {
   it('quotes the failure the stand-in recorded, and reads no failure from a page list alone (Revert proof)', async () => {
     const run = await makeRun({ withStandIn: false });
     await writeFile(path.join(run.runDir, 'consent-1.controls.txt'), 'button: Authorize');
+    expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome.reason).toBe('other');
     const lines = [{ kind: 'admin', action: 'retrying', at: at(GOAL + 11), reason: 'no address yet' }];
     const write = () => writeFile(path.join(run.runDir, 'stand-in.jsonl'), lines.map((line) => JSON.stringify(line)).join('\n'));
     await write();
-    expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome.reason).toBe('other');
+    expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome).toEqual({ result: 'fail', reason: 'page', detail: 'the stand-in was still retrying: no address yet' });
     lines.push({ kind: 'admin', action: 'failed', at: at(GOAL + 31), reason: 'the admin never loaded' });
     await write();
     expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome).toEqual({ result: 'fail', reason: 'page', detail: 'the stand-in failed: the admin never loaded; before that it was retrying: no address yet' });

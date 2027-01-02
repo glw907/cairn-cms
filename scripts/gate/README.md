@@ -109,7 +109,7 @@ line behind a number and a tab, and from the Monitor tool's notifications. An ev
 
 A read that fails is a failed check, and the record lists each by name. The outcome is `pass`, or
 `fail` with `cost`, `time`, `stall`, `page`, `budget`, or `other`; a version unlike the candidate's
-is `other: wrong candidate`. A `page` failure quotes the reason the stand-in recorded, and so does a
+is `other: wrong candidate`. A `page` failure quotes the reason the stand-in recorded, or the reason it was still retrying, and so does a
 scripted leg's failure when nobody signed in. An agent run
 whose setup never finished says so first, since its versions can be unread only because nothing was
 published. The end-state checks each carry an evidence line: the site is live, the

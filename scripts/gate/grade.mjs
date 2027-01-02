@@ -841,9 +841,14 @@ export async function grade({ runDir, deps, end, reason }) {
   const standInFailure = standIn.filter((entry) => entry.action === 'failed').at(-1);
   // A stand-in closed during its tries fails with the closed browser as its reason, and the tries name the cause.
   const standInTries = standIn.filter((entry) => entry.action === 'retrying').at(-1);
-  const standInReason = standInFailure && !signedIn.ok
-    ? `the stand-in failed: ${standInFailure.reason ?? 'no reason was recorded'}${standInTries ? `; before that it was retrying: ${standInTries.reason}` : ''}`
-    : '';
+  // An agent run is graded before its stand-in is stopped, so a try under way has no failure line yet.
+  const stillTrying = standIn.at(-1)?.action === 'retrying';
+  let standInReason = '';
+  if (!signedIn.ok && standInFailure) {
+    standInReason = `the stand-in failed: ${standInFailure.reason ?? 'no reason was recorded'}${standInTries ? `; before that it was retrying: ${standInTries.reason}` : ''}`;
+  } else if (!signedIn.ok && stillTrying) {
+    standInReason = `the stand-in was still retrying: ${standInTries?.reason}`;
+  }
   /** @type {{ result: 'pass' | 'fail', reason?: string, detail?: string }} */
   let outcome = { result: 'pass' };
   // A scripted run has no agent transcript, session state, or setup events to time, so it is judged on

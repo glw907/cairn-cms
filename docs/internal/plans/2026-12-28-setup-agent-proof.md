@@ -102,14 +102,16 @@ works in, and setup refuses any entry it doesn't expect with `setup.folder-not-e
   GitHub approvals and after setup had made the database, the bucket, and the app. The agent removed the folder each
   time, with two permission prompts, and went on.
 - 2701020726: the first `--plan` failed at 07:28:29Z. The agent made a second folder and left the first behind.
-- 2701020736: `--plan` failed at 07:38:43Z. The agent made a second folder, saw `.claude` in it, and concluded that
+- 2701020736: `--plan` failed at 07:38:53Z. The agent made a second folder, saw `.claude` in it, and concluded that
   "the bare command can't succeed from my session". It told the owner to run setup in a terminal, and said so again
   after the owner said they weren't technical.
 
 The order of calls suggests when the folder appears, though no test isolated it. It was there each time a sandboxed
-command had run with the site folder as its working folder. Setup passed each time it was the first command after the
-`cd`. In 2701020704 the command in between was the progress monitor that the agent used to relay setup's events, and
-the agent blamed it too.
+command had run in the site folder before setup checked it, and setup passed when none had. Running setup first after
+the `cd` isn't enough, because a command that runs beside it counts too. In 2701020736 the first `--plan` was the
+first command in the new folder, and the agent's sandboxed wait loop started at 07:38:43Z, ten seconds before the
+check failed. In 2701020704 the command was the progress monitor that the agent used to relay setup's events, and the
+agent blamed it too.
 
 Fix: in `readContents` in `src/lib/cli/setup/write-files.ts`, pass over any folder tree that holds no files and no
 links, whatever its name, in both the new-folder check and the `files` step. Setup can't overwrite anything of a
@@ -132,8 +134,8 @@ also says not to test for either variable, because setup reads both itself.
 
 2701020726 wrote `cd <folder> && npm create …`. 2701020736 wrote the same with a redirect to a log file, and later
 `env -C <folder> npm create …`. Each was refused under the owner's rules. The skill says to change folder in a
-separate call, but it doesn't say that the setup call must stand alone, and the docs page says neither. Both already
-say to run it in the background.
+separate call, but it doesn't say that the setup call must stand alone, and the docs page says neither. The skill
+already says to run both calls in the background, and the docs page says it only for `--apply`.
 
 Fix: both say to run the setup call by itself, with no `cd`, `env`, pipe, or redirect, and that the background task
 keeps the output.
@@ -174,11 +176,12 @@ link at `/admin`.
 ### H1. The clean room puts two files in the setup folder
 
 `cleanroom` writes `probe-commands.md` and `push.sh` into every room's work folder, and the scripted driver runs setup
-in that folder. 2701020640 stopped at the folder check in about 25 seconds. The agents make their own folder, so this
-stops only the scripted run.
+in that folder. 2701020640 stopped at the folder check in about 25 seconds. The agents make their own folder, so the
+files stop only the scripted run. They still spoil the agents' clean start: in 2701020704 the agent read both and told
+the owner they "are sandbox test material", and in 2701020726 its first listing showed them.
 
-Fix: `scripts/gate/scripted.mjs` makes an empty folder and runs setup there. Or `cleanroom`, in `~/.dotfiles`, writes
-the two files only for a probe.
+Fix: `cleanroom`, in `~/.dotfiles`, writes the two files only for a probe. An empty folder made by
+`scripts/gate/scripted.mjs` would free the scripted run alone.
 
 ### H2. No page opens in the room on this workstation
 
@@ -208,6 +211,9 @@ authoritative here. In 2701020657 it reported "the zone has no address" for a re
 In 2701020704 the stand-in couldn't open the live site, because the workstation held a stale "no such name" from a
 lookup made before the site existed. The likely source is a check that the running session made at 22:02:46 local
 time. The earlier run's browser could also have made it. So that failed sign-in says nothing about the product.
+
+The building session read the record's time from Cloudflare's API, and found the port 53 cache by sending a query to
+192.0.2.1, which runs no server and still answered. Neither reading is in a run folder.
 
 Fix: `authoritativeAddress`, which the grader, `gateFetch`, and the stand-in already share, takes the record from
 Cloudflare's API. A plain DNS-over-HTTPS lookup can hold the same stale answer. The stand-in's browser then connects
@@ -239,6 +245,11 @@ and can be a separate leg.
   `cost_statusline`. Fix: match the key as written.
 - It names 2701020736's cause as the wrong candidate, when nothing was published to compare. Fix: report "setup never
   finished" ahead of the version check.
+- It prints "the stand-in failed a page; see its controls file" for 2701020657 and 2701020704, and the page that file
+  describes worked. `grade.mjs` takes any `*.controls.txt` as a failure, and `browser.mjs` also writes one for each
+  GitHub page it handles. The one file in each of those runs is for the GitHub install, which succeeded, and
+  2701020726 has the same file. The real failures are in `stand-in.jsonl`, and H3 and H4 give their causes. Fix: read
+  the `"action":"failed"` line and its reason from `stand-in.jsonl`.
 
 ### H7. The owner card and its rules leave out things agents ask
 
@@ -270,6 +281,9 @@ nothing: `sweep: 0 target(s) to delete, 0 old gate name(s), 0 record(s) on the a
 | Read | All models |
 | --- | --- |
 | Before, by the chain on 2027-01-01 | 91% |
-| After | not read |
+| After, by the chain | not read |
+| Shown in 2701020704's session | 92%, then 93% |
+| Shown in 2701020726's and 2701020736's sessions | 94% |
 
-The week resets at 23:00 America/Anchorage on 2027-01-01, so a reading after that covers a new week.
+The week resets at 23:00 America/Anchorage on 2027-01-01, so a reading after that covers a new week. The session
+figures come from Claude Code's own limit notice, and they include every other session on the account.

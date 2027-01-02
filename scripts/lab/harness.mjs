@@ -1,4 +1,4 @@
-// cairn-cms: what the harnesses that serve a made site share. Each packs the working engine, installs
+// cairn-cms: what the harnesses that install the packed engine share. Each packs the working engine, installs
 // the tarball into a site outside the repository, and serves that site on a fixed port. This module
 // holds the command runner, the pack and the proof that the install matches it, and the servers and
 // folders a run must not leave behind.
@@ -81,6 +81,21 @@ function listening(port) {
 }
 
 /**
+ * Where a served site's output goes.
+ * @param {string} cwd the site
+ * @param {string} script the npm script that serves it
+ */
+const logPath = (cwd, script) => join(cwd, `${script}.log`);
+
+/**
+ * What a site's server has printed so far.
+ * @param {string} cwd the site
+ * @param {string} script the npm script that serves it
+ * @returns {string}
+ */
+export const serverLog = (cwd, script) => readFileSync(logPath(cwd, script), 'utf8');
+
+/**
  * Serve a site through one of its npm scripts, and wait until it is ready. `--strictPort` makes a
  * taken port fail the serve, and the pre-check names the port before that. A server that exits
  * early, or is never ready, fails with what it printed.
@@ -96,16 +111,14 @@ function listening(port) {
  */
 export async function startServer({ cwd, script, port, portVariable, env = process.env, ready, until }) {
   if (await listening(port)) throw new HarnessFailure(`port ${port} already has a listener; stop it or set ${portVariable}`);
-  const logFile = join(cwd, `${script}.log`);
-  const log = openSync(logFile, 'w');
+  const log = openSync(logPath(cwd, script), 'w');
   const args = ['run', script, '--', '--port', String(port), '--strictPort'];
   const server = spawn('npm', args, { cwd, env, detached: true, stdio: ['ignore', log, log] });
   servers.add(server);
-  const printed = () => readFileSync(logFile, 'utf8');
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
     if (server.exitCode !== null) {
-      throw new HarnessFailure(`the ${script} server exited early (${server.exitCode}):\n${printed()}`);
+      throw new HarnessFailure(`the ${script} server exited early (${server.exitCode}):\n${serverLog(cwd, script)}`);
     }
     try {
       if (await ready()) return server;
@@ -114,7 +127,7 @@ export async function startServer({ cwd, script, port, portVariable, env = proce
     }
     await new Promise((done) => setTimeout(done, 500));
   }
-  throw new HarnessFailure(`the ${script} server did not ${until} on port ${port} within 90s:\n${printed()}`);
+  throw new HarnessFailure(`the ${script} server did not ${until} on port ${port} within 90s:\n${serverLog(cwd, script)}`);
 }
 
 /**

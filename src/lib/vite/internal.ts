@@ -458,7 +458,9 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
  *
  * On an installed site, `vite dev` copies `stock/site.js` into a chunk there under a name that
  * carries a hash, so the folder is all that identifies it. Another dependency in that folder that
- * imports the id passes too. A build pre-bundles nothing and still refuses it.
+ * imports the id passes too. A build pre-bundles nothing and still refuses it. Excluding cairn from
+ * pre-bundling instead breaks the dev server, because the CommonJS packages cairn imports then load
+ * unconverted.
  */
 function isStockSiteImporter(importer: string, cacheDir: string | undefined): boolean {
   if (cacheDir !== undefined && importer.startsWith(`${cacheDir}/deps_ssr/`)) return true;

@@ -8,11 +8,12 @@
 // SITE_DEV_PORT (default 4394). It needs the network for the site's registry dependencies, and
 // several hundred megabytes under `os.tmpdir()`: set `TMPDIR` to a directory on disk where `/tmp` is
 // a small tmpfs.
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
-import { HarnessFailure, pack, removeOnExit, run, startServer, stop, verifyInstalled } from './harness.mjs';
+import { childEnv } from '../theme/viewer/site.mjs';
+import { HarnessFailure, pack, removeOnExit, run, serverLog, startServer, stop, verifyInstalled } from './harness.mjs';
 import { DEMO_CONTENT_DIR, writeMadeSite } from './made-site.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -95,14 +96,15 @@ async function main() {
     script: 'dev',
     port: PORT,
     portVariable: 'SITE_DEV_PORT',
-    // Any answer means the server is up; `checkPages` judges what it says.
-    ready: async () => (await fetch(`${ORIGIN}/`, { redirect: 'manual' })).status > 0,
+    env: childEnv(),
+    // Any answer means the server is up, and `checkPages` judges what it says.
+    ready: () => fetch(`${ORIGIN}/`, { redirect: 'manual' }).then(() => true),
     until: 'answer',
   });
   try {
     await checkPages();
   } catch (err) {
-    console.error(`the dev server printed:\n${readFileSync(join(site, 'dev.log'), 'utf8')}`);
+    console.error(`the dev server printed:\n${serverLog(site, 'dev')}`);
     throw err;
   } finally {
     stop(server);

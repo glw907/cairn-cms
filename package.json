@@ -64,6 +64,7 @@
     "update-admin-sheet-inventory": "npm run package && node scripts/build/update-admin-sheet-inventory.mjs",
     "test:reskin": "npm run package && node scripts/lab/reskin-fixture.mjs",
     "test:theme-fixture": "npm run package && node scripts/lab/theme-fixture.mjs",
+    "test:site-dev": "npm run package && node scripts/lab/site-dev.mjs",
     "lint": "node scripts/checks/lint.mjs",
     "check:comments": "node scripts/checks/run.mjs check:comments",
     "check:dev-package": "node scripts/checks/run.mjs check:dev-package",

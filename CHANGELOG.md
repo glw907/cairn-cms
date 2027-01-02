@@ -152,7 +152,7 @@
 
 - **The surface leak check follows a type alias's type arguments.** An instantiated alias such as `Omit<T, 'k'>` no longer hides `T` from `check:surface`. The 19 unexported `/sveltekit` types the walk now finds belong to the results and failures of the nine media actions that `CairnAdminRoutes` leaves out of its `Pick`. The walk reaches them only through that `Pick`'s type argument, and each stays unnamed. The public surface is unchanged, and a site has nothing to do.
 
-- **The Go tool is removed.** The Go `cairn` command, its launcher, and the per-platform packages are gone from the repository, and `cairn new` is rebuilt inside the `@glw907/cairn-cms` package. `create-cairn-site` is now a small script that installs the package and runs `cairn new`.
+- **The Go tool is removed.** The Go `cairn` command, its launcher, and the per-platform packages are gone from the repository, and `cairn new` is rebuilt inside the `@glw907/cairn-cms` package. The `create-cairn-site` name returns as a small script, described under `npm create cairn-site`.
 
 - **A new site's deploy workflow applies its migrations with `--force`.** The `.github/workflows/deploy.yml` step that runs `npx wrangler d1 migrations apply AUTH_DB --remote` now passes `--force`, wrangler's flag for applying pending migrations without a confirmation prompt. A deploy no longer depends on wrangler skipping that prompt in CI. The flag needs wrangler 4.165.0 or later.
 
@@ -633,7 +633,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
 - **A failed setup lists what it left in place as bullets.** Commands and the sign-in link each stay in one piece. A site has nothing to do.
 
-- **The setup pages teach `npm create cairn-site`.** The admin pages on setup, and the packaged skills, now describe the rebuilt command, with its options and exit codes. The tutorial starts with a local example site that needs no accounts. The README shows the admin and says what setup needs. A site has nothing to do.
+- **The setup pages teach `npm create cairn-site`.** The admin pages on setup, and the packaged skills, now describe the rebuilt command, with its options and exit codes. The agent setup guide and the `cairn-setting-up-a-site` skill teach it with `--plan` and `--apply`. The tutorial starts with a local example site that needs no accounts. The README shows the admin and says what setup needs. A site has nothing to do.
 
 - **The admin docs say where setup keeps each credential.** They also say what the deploy token can do, and how to revoke or remove each credential. A site has nothing to do.
 
@@ -691,13 +691,13 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **An agent can set up a site with two commands.** The agent setup guide and the `cairn-setting-up-a-site` skill teach `npm create cairn-site` with `--plan` and `--apply`. Setup accepts a folder that holds only empty folders, such as the `.claude` folder that Claude Code can leave. It also tells the owner to confirm the sign-in, and says that npm's later error lines can be ignored.
+- **Setup accepts a folder that holds only empty folders.** Claude Code can leave an empty `.claude` folder, and setup used to refuse it. Setup also tells the owner to confirm the sign-in, and says that npm's later error lines can be ignored.
 
   Consumers must: nothing.
 
-- **`cairn doctor` links each failure to a page that opens.** The links go to the admin docs on GitHub. Two failure titles are clearer: "A framework dependency isn't in the supported range" and "Site-wide no-referrer policy". Setup no longer names a theme gallery that doesn't exist.
+- **`cairn doctor` links each failure to a page that opens.** The links go to the admin docs on GitHub. The titles of two failures are clearer: "A framework dependency isn't in the supported range" and "Site-wide no-referrer policy". Setup no longer names a theme gallery that doesn't exist.
 
-  Consumers must: change any script or test that matches the old titles or the `https://cairn.pub/docs/admin/` links in `cairn doctor` output.
+  Consumers must: nothing.
 
 - **The docs on finding a fault match `cairn doctor`.** [Is it working?](./docs/admin/is-it-working.md) lists the checks the command runs, by the titles it prints, and no longer describes removed checks as running. The admin guide and the packaged agent guidance name the first commands to run when something looks wrong.
 

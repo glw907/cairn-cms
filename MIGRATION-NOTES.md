@@ -163,8 +163,8 @@ A new site's starter content is a standard set of pages and posts in place of th
 A site whose `.github/workflows/deploy.yml` came from an earlier template needs no change, because a workflow without `--force` keeps working while wrangler skips its confirmation prompt in CI. To match a new site, add the flag to the migrations step, so the line reads `npx wrangler d1 migrations apply AUTH_DB --remote --force`. The flag needs wrangler 4.165.0 or later.
 
 The Go tool is removed. The Go `cairn` command and the platform packages its launcher installed are
-gone, and `cairn new` is rebuilt inside this package. `npm create cairn-site` still sets up a site:
-`create-cairn-site` is now a small script that installs this package and runs `cairn new`. A site that the Go command or the earlier JavaScript wizard made keeps working, because
+gone, and `cairn new` is rebuilt inside this package. `create-cairn-site` is now a small script that
+installs this package and runs `cairn new`. A site that the Go command or the earlier JavaScript wizard made keeps working, because
 nothing in a site depends on either. The wizard's setup records, kept under the operator's state
 directory, hold the GitHub App's secrets in plaintext on disk until `cairn new` or the operator removes them,
 so delete a wizard record once its site is set up.
@@ -387,8 +387,6 @@ If a deployed site ever ran with `CAIRN_DEV_BACKEND` set, its logs can hold work
 A refused save or publish now returns the submitted fields as `frontmatter` on `ContentFormFailure`, and the built-in edit screen shows them. A site that mounts the built-in admin changes nothing. A site with an edit screen of its own can read `form.frontmatter` in place of the stored record after a refusal. A missing default branch now answers an entry's first save or publish with a 503 refusal and a `commit.failed` record, where it threw a 500, so repoint any alert that watched for the 500.
 
 A delete or a rename in the admin now refuses with a 409 when another change reaches the site's default branch while it runs. The editor reloads and tries again. A site that mounts the built-in admin changes nothing.
-
-`cairn doctor` now links each failure to the admin docs on GitHub, where it linked to `https://cairn.pub/docs/admin/`. Two failures have new titles: "A framework dependency isn't in the supported range" and "Site-wide no-referrer policy". Change any script that matches the old text. The condition ids are the same.
 
 ## 0.99.0-rc.4
 

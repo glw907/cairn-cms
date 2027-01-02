@@ -155,6 +155,15 @@ href="/admin/editors"
 cairn-admin
 ```
 
+When a task changes delete or rename, also send each action without a CSRF token. The guard answers
+403 to both, and the preview's log gains two `guard.refused` records with the reason `csrf`:
+
+```bash
+for a in 'posts?/delete' 'posts/2026-01-15-hello?/rename'; do
+  curl -s -o /dev/null -w '%{http_code}\n' -H "$CK" -H "Origin: $B" -d 'id=x&slug=y' "$B/admin/$a"
+done
+```
+
 The reference's `New Post` is now `New post`. An editor list renders no entries here, since a default
 build reads content from GitHub and has no App key.
 
@@ -311,9 +320,8 @@ The run on 2027-01-02 printed:
 404
 ```
 
-The preview's log holds two `commit.succeeded` records. Stop the server as step 6 does, then run
-`npm run build` to put the default build back. On that build, with step 2's session cookie and no
-CSRF token, a POST to either action answers 403 and logs `guard.refused` with the reason `csrf`.
+The preview's log holds two `commit.succeeded` records. Stop the server as step 6 does. Step 1
+puts the default build back, and step 4 holds the guard's half of the check.
 
 ## Appendix: Media actions
 

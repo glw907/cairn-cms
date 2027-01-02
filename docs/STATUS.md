@@ -16,14 +16,14 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 
 ## Immediate next action
 
-Round `setup-live` is done, so `cairn new` creates a real site. Nothing from it is published. Round `setup-agent`
-is approved (Geoff, 2026-12-28) and lets an agent set up a site for its owner. It starts on Geoff's word, and the
-release round, which cuts the beta, follows it:
+Rounds `setup-live` and `setup-agent` are done, so `cairn new` creates a real site and an agent can set one up for its
+owner. Nothing from them is published. The chain of round `site-features` (search, a contact form, and tag pages;
+Geoff, 2026-12-30) is running, and the release round, which cuts the beta, follows it. To restart the chain:
 ```text
-Start the chain for docs/internal/plans/2026-12-28-setup-agent-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-28-setup-agent-spec.md, by building-from-specs "Chains".`
+Start the chain for docs/internal/plans/2026-12-30-site-features-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-30-site-features-spec.md, by building-from-specs "Chains".`
 ```
 
-Events, search, and the contact form (#573) wait behind the beta (Geoff, 2026-12-23). The records plan is paused.
+Events wait behind the beta (#573). The records plan is paused.
 
 Open: `scripts/gate/grade.mjs`, to fix before the next proving run (#833), the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's
 delete-refusal sample, which needs a pixel task (#674), the client-chunk import (#548), and Pennant's banner-split

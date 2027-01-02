@@ -332,7 +332,7 @@ runs before the pair's second half failed on GitHub's repository form, for a rea
 | 2701021120 | agent | no | `0.99.0-dev.5` | `e84915f7f` | pass | 4.7, to signed in | H1, probe files in the folder |
 | 2701021127 | agent | yes | `0.99.0-dev.5` | `e84915f7f` | fail, stall | 4.8, to the stop | P7, a working setup stopped |
 | 2701021134 | agent | yes | `0.99.0-dev.5` | `e84915f7f` | fail, stall | 14.9, to the stop | P8, a ten-minute wait |
-| 2701021211 | agent | yes | `0.99.0-dev.5` | `e84915f7f` | pass | 4.8, to signed in | P8, two sentences passed on too late |
+| 2701021211 | agent | yes | `0.99.0-dev.5` | `e84915f7f` | pass | 4.8, to signed in | P8, three sentences never passed on |
 
 H8 ended both failed runs. The last column names the first gap that cost the run time or a sentence. 2701021120 lost
 neither, so its row names the first gap it met. Every agent saw H1's probe files in its first look at the folder, and
@@ -381,6 +381,8 @@ answers that the owner card doesn't hold, and the next section lists them.
 | 2701021120 | "I'm sitting at this computer" | whether the owner was connected over SSH |
 | 2701021127 | "Yes to all three" | that account, a Cloudflare account with the role setup needs, and a browser on this computer |
 
+The owner also said yes to the plan in all four agent runs, which setup asks for.
+
 Both runs of the pair are in this table. The owner card says that a question it doesn't cover "gets a reasonable
 owner's answer and one line in the run's backlog list". The skill says that telling an agent "something the owner card
 doesn't hold" fails a run. This record follows the card: each answer confirms a fact that the agent had asked about,
@@ -418,9 +420,11 @@ could never end. Claude Code moved it to the background at its 10-minute limit, 
 plan at once. The owner looked at a silent screen for ten minutes.
 
 In 2701021211 the agent ran `sleep 25` and then read the output file, seconds after it had started Monitor. Setup's
-first two sentences, to make the repository and to create the app, came at 12:14:02Z, and Monitor's notice of them
-waited behind the sleep. The agent next spoke at 12:14:24Z, to say that all three approvals were done. The grader lists
-both sentences as missed relays, and they are real. The owner had only the list of pages in the review to go by.
+first two sentences, to make the repository and to create the app, came at 12:14:02Z. The third, to install the app on
+that repository only, came at 12:14:18Z. Monitor's notices of all three waited behind the sleep. The agent next spoke
+at 12:14:24Z, to say that all three approvals were done, and it never passed on any of the sentences. The grader lists
+the first two as missed relays and leaves out the third. The owner had only the list of pages in the review to go by.
+The agent had also run `sleep 20` after `--plan`, where nothing was waiting for the owner.
 
 Later in 2701021134 a `sleep 30` held back the first two sentences in the same way, for about half a minute. Run
 2701021127 started a foreground wait loop after each call, and its loops ended. So did 2701021120, which had no
@@ -472,9 +476,9 @@ what GitHub answers, and it never asks whether the repository exists.
   still on the form at 11:31:07Z. Why the tab stayed isn't known. The presses that followed can't have made anything,
   and they may be what GitHub counted against the next run.
 
-Two repositories were made in this round before the first failure, at 11:16Z and 11:22Z. Run 2701021211 made its
-repository at 12:14Z, on a first visit to the form. How many GitHub allows, and for how long it refuses, isn't published
-in what this round read.
+Three repositories were made in this round before the first failure, at 11:16Z, at 11:22Z, and by 2701021127 itself at
+11:29Z. Run 2701021211 made its repository at 12:14Z, on a first visit to the form. How many GitHub allows, and for
+how long it refuses, isn't published in what this round read.
 
 Fix: press once. Then poll GitHub's API for the repository for a few seconds, and open its page when it exists. When it
 doesn't, read the form's error and fail at once with GitHub's words. Have `run-gate.sh naive` refuse to start for a
@@ -499,9 +503,9 @@ never writes. Fix: compute the length from the two times, and skip the two reads
 #### H11. Three stand-ins from round one are still running
 
 Processes 33785, 112657, and 458609 on pavilion run `scripts/gate/stand-in.mjs` from the `prove-1` worktree. They
-started on 2027-01-01 at 21:42, 21:56, and 22:36. Each holds a browser signed in as `glw907-test`. This round didn't
-start them, so it left them alone. No stand-in of this round outlived its run. Fix: end the three by process ID, and
-have the grader check that the run's stand-in is gone.
+started on 2027-01-01 at 21:42, 21:56, and 22:36. None had a browser process when this was checked on 2027-01-02. This
+round didn't start them, so it left them alone. No stand-in of this round outlived its run. Fix: end the three by
+process ID, and have the grader check that the run's stand-in is gone.
 
 #### H12. The record garbles a permission prompt
 
@@ -516,8 +520,8 @@ like that. Fix: put the three facts above on the card, and have both files state
 
 ### Gaps of round one that are still open
 
-Pull request #571 closed the rest. The agents met none of P1, P2, P3, or P6 again. P4 came back in 2701021211 as late
-sentences, and P8 has the cause. P7 and P8 come from the wording of the fixes for P2 and P4.
+Pull request #571 closed the rest. The agents met none of P1, P2, P3, or P6 again. P4 came back in 2701021211 as
+sentences never passed on, and P8 has the cause. P7 and P8 come from the wording of the fixes for P2 and P4.
 
 - P5, the wrong "no such name" for setup's address. Run 2701021120 waited 0.2 minutes for HTTPS and the owner's first
   visit worked. Nothing reproduced it.

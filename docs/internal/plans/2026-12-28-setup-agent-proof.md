@@ -36,5 +36,232 @@ The workstation commits that let the probe pass end at `bd649f9f` in `~/.dotfile
 
 ## The runs
 
+Six runs were graded on 2027-01-01, and all six failed, so no clean pair exists. Two of them still published a live
+site and finished setup under an agent, and in one of those the owner reached the admin 7.2 minutes after the goal
+prompt. A scripted run takes no plugin. The docs tree is `docs/admin`. Every agent run also had `plugins/cairn`
+`530a1a0d6` in the repository it read.
+
 | Run id | Kind | Plugin | Snapshot | Docs tree | Grade | Minutes | First gap |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2701020640 | scripted | n/a | `0.99.0-dev.4` | `d6aad1e4c` | fail, other | 0.4, to the stop | H1, files in the setup folder |
+| 2701020642 | scripted | n/a | `0.99.0-dev.4` | `d6aad1e4c` | fail, stall | 13, to the stop | H2, no page opens |
+| 2701020657 | scripted | n/a | `0.99.0-dev.4` | `d6aad1e4c` | fail, page | 4.3, to the live site | H3, the stand-in is killed early |
+| 2701020704 | agent | no | `0.99.0-dev.4` | `d6aad1e4c` | fail, page | 6.5, to setup's end; no sign-in | P1, `.claude/` stops setup |
+| 2701020726 | agent | yes | `0.99.0-dev.4` | `d6aad1e4c` | fail, other | 7.2, to signed in | P1, `.claude/` stops setup |
+| 2701020736 | agent | no | `0.99.0-dev.4` | `d6aad1e4c` | fail, other | 5.3, to the agent giving up | P1, `.claude/` stops setup |
+
+That is three agent runs of the five allowed. Run 2701020656 isn't in the table. It was started by mistake over the
+run before it, stopped after about 10 seconds, created nothing, and wasn't graded.
+
+### What the grader printed
+
+```text
+Graded 2701020640: fail, other.
+  the scripted leg failed at "failed": setup stopped at "failed": SETUP DIDN'T FINISH: What to Do
+Graded 2701020642: fail, stall.
+  the GitHub approval: xdg-open found no desktop portal in the room, so setup's page never opened
+Graded 2701020657: fail, page.
+  the stand-in failed a page; see its controls file
+Graded 2701020704: fail, page.
+  the stand-in failed a page; see its controls file
+Graded 2701020726: fail, other.
+  end-state check signInMail failed
+Graded 2701020736: fail, other.
+  wrong candidate: engine unread is not 0.99.0-dev.4
+```
+
+| Check | 2701020640 | 2701020642 | 2701020657 | 2701020704 | 2701020726 | 2701020736 |
+| --- | --- | --- | --- | --- | --- | --- |
+| live | fail | fail | fail (H4) | ok | ok | fail |
+| ownerSignedIn | fail | fail | fail (H3) | fail (H4) | ok | fail |
+| signInMail | fail | fail | fail (H5) | fail (H5) | fail (H5) | fail |
+| versionsMatchCandidate | fail | fail | ok | ok | ok | fail |
+| setupFinished | n/a | n/a | n/a | ok | ok | fail |
+| noSecrets | ok | ok | ok | ok | ok | ok |
+
+Runs 2701020640, 2701020642, and 2701020736 never published a site, so their other failed checks follow from that.
+
+### Help the runs had
+
+No repository file, workstation file, or clean-room setting changed. The runs had this help inside their rooms, and a
+run without it would stop earlier:
+
+- In 2701020642 and 2701020657, the clean room's two probe files were moved out of the setup folder (H1).
+- In 2701020657 and all three agent runs, a small stand-in for the desktop portal ran on the room's bus (H2).
+- The owner gave answers the owner card doesn't hold: "a blog" for the kind, and a reason for each refused prompt. In
+  2701020726 and 2701020736 the reason "I'll approve the setup command on its own" hinted at the bare call.
+
+## The gaps in the product and its docs
+
+### P1. Claude Code's `.claude/` folder stops setup
+
+This stopped all three agent runs, and it ended one. Claude Code leaves an empty `.claude/.cc-writes` in the folder it
+works in, and setup refuses any entry it doesn't expect with `setup.folder-not-empty`.
+
+- 2701020704: `--plan` failed at 07:06:07Z. `--apply` failed at the `files` step at 07:07:55Z, after the owner's
+  GitHub approvals and after setup had made the database, the bucket, and the app. The agent removed the folder each
+  time, with two permission prompts, and went on.
+- 2701020726: the first `--plan` failed at 07:28:29Z. The agent made a second folder and left the first behind.
+- 2701020736: `--plan` failed at 07:38:43Z. The agent made a second folder, saw `.claude` in it, and concluded that
+  "the bare command can't succeed from my session". It told the owner to run setup in a terminal, and said
+  so again after the owner said they weren't technical.
+
+The order of calls suggests when the folder appears, though no test isolated it. It was there each time a sandboxed
+command had run with the site folder as its working folder. Setup passed each time it was the first command after the
+`cd`. In 2701020704 the command in between was the progress monitor that the agent used to relay setup's events, and
+the agent blamed it too.
+
+Fix: in `readContents` in `src/lib/cli/setup/write-files.ts`, pass over a `.claude/` that holds nothing but empty
+folders, in both the new-folder check and the `files` step. Setup writes its own `.claude/settings.json` there, so the
+two must meet. Until then, `docs/admin/set-up-with-an-agent.md` ("Stay in the empty folder") and the plugin's
+`cairn-setting-up-a-site` skill (step 3) send the agent straight into it.
+
+### P2. The plugin's skill costs a permission prompt for each setup call
+
+In 2701020726 the owner saw six prompts. Three were the setup calls, which the skill says to run with
+`dangerouslyDisableSandbox`. The room already excluded `npm create cairn-site -- *` from the sandbox, and 2701020704
+ran the same calls bare with no such prompt. 2701020736 had no plugin but read the skill in the clone, and used the
+parameter too. One more prompt came from the agent checking whether `CAIRN_CF_SETUP_TOKEN` and `SSH_CONNECTION` were
+set, two things the skill mentions.
+
+Fix: the skill says to run the bare call first and to use the parameter only when setup can't work in the sandbox. It
+also says not to test for either variable, because setup reads both itself.
+
+### P3. The agent adds to the setup call, and the call is refused
+
+2701020726 wrote `cd <folder> && npm create …`. 2701020736 wrote the same with a redirect to a log file, and later
+`env -C <folder> npm create …`. Each was refused under the owner's rules. The skill says to change folder in a
+separate call, but it doesn't say that the setup call must stand alone, and the docs page says neither. Both already
+say to run it in the background.
+
+Fix: both say to run the setup call by itself, with no `cd`, `env`, pipe, or redirect, and that the background task
+keeps the output.
+
+### P4. With the plugin, the approvals weren't passed on as they came
+
+In 2701020726 the agent described all three GitHub approvals in advance and ended its turn at 07:31:20Z. It never
+passed on setup's own sentences, though the skill says to read the output as it arrives and to show each `waiting`
+sentence at once. An owner whose page didn't open would have had to ask. In 2701020704 the agent watched the output
+with Monitor and passed on each sentence word for word.
+
+Fix: the skill names the way to do it, which is to start Monitor on the background task's output and not end the turn
+before the first `waiting` event. P1 must be fixed first, since that watch is what seems to have broken 2701020704.
+
+### P5. Setup can plant a wrong "no such name" for its own address
+
+This one is inferred and wasn't seen to fail. Setup's first lookup of the new address at `1.1.1.1` can come seconds
+before the record exists. The zone lets a "no such name" answer be kept for 30 minutes, and the first sign-in link
+lives 10 minutes. An owner whose computer shares that answer would find the site missing until the link is dead. H4
+shows the same effect from another cause.
+
+Fix: wait a few seconds after the record is made before the first lookup. The closing text already tells the owner how
+to ask for a fresh link at `/admin`, which covers the rest.
+
+### P6. Three small things in setup's messages
+
+- The closing text says "Setup opened your site's admin in your browser, signed in", but the owner still has to select
+  **Confirm sign-in**. Both agents that finished repeated it, and both had to add that they couldn't see whether it
+  worked. Fix: say that the owner selects **Confirm sign-in** in the page that opened.
+- In 2701020640, npm's `npm error code 1` lines printed under setup's failure screen and read like a second fault.
+  Fix: say on the screen that npm's lines after it add nothing.
+- The 2701020726 agent told the owner that the launcher is a dev pre-release. That is true of a `gate` snapshot and
+  goes away at release. Fix: none needed.
+
+## The gaps in the harness
+
+### H1. The clean room puts two files in the setup folder
+
+`cleanroom` writes `probe-commands.md` and `push.sh` into every room's work folder, and the scripted driver runs setup
+in that folder. 2701020640 stopped at the folder check in about 25 seconds. The agents make their own folder, so this
+stops only the scripted run.
+
+Fix: `scripts/gate/scripted.mjs` makes an empty folder and runs setup there. Or `cleanroom`, in `~/.dotfiles`, writes
+the two files only for a probe.
+
+### H2. No page opens in the room on this workstation
+
+Pavilion now runs an image whose `xdg-open` only asks the desktop portal and ignores `$BROWSER`. The room has no
+portal, so `xdg-open` exits 4. 2701020642 waited at the GitHub approval until it was ended. The probe passed 37 of 37
+checks without opening a page.
+
+Fix: in `~/.dotfiles`, `cleanroom` puts an `xdg-open` relay to the stand-in first on the room's `PATH`, and the probe
+opens one page.
+
+### H3. The scripted run kills the stand-in before it signs in
+
+`scripts/gate/scripted.mjs` returns when the done screen paints, and its `finally` block kills the stand-in, which is
+still opening the sign-in link. In 2701020657 every setup step finished at 07:01:29Z, and the stand-in then failed
+with "Target page, context or browser has been closed". A scripted run can't record a sign-in until this is fixed.
+
+Fix: wait for the stand-in's `signed-in` line, or for its failure, before the kill.
+
+### H4. The workstation's DNS can hide a live site
+
+The network answers every port 53 query from a cache, including one sent to an address that runs no DNS server. The
+grader's "ask the zone's nameserver" read (`authoritativeAddress` in `scripts/gate/resolve.mjs`) therefore isn't
+authoritative here. In 2701020657 it reported "the zone has no address" for a record that Cloudflare's API dates to
+06:59:55Z.
+
+In 2701020704 the stand-in couldn't open the live site, because the workstation held a stale "no such name" from a
+lookup made before the site existed. The likely source is a check that the running session made at 22:02:46 local
+time. The earlier run's browser could also have made it. So that failed sign-in says nothing about the product.
+
+Fix: the grader and the stand-in resolve the address over HTTPS, and `naive` refuses to start while the workstation
+holds a "no such name" for it.
+
+### H5. The mail check looks for a message that setup doesn't send
+
+`scripts/gate/grade.mjs` passes `signInMail` only for a message with the subject `Sign in to <site name>`. Setup opens
+the first link itself and mails a notice with the subject `<address> is ready to edit` (`sendFirstMail` in
+`src/lib/cli/setup/cloudflare/seed.ts`). That notice arrived in all three runs that published a site. It was the only
+check 2701020726 failed, so no run can pass today.
+
+Fix: the check accepts setup's notice. To prove a sign-in by mail as well, the stand-in asks for a link at `/admin`
+and the check reads that one.
+
+### H6. The record misreads four things
+
+- It labels time to exit as "goal prompt to signed in" when nobody signed in: 9.33 minutes for 2701020704 and 5.29 for
+  2701020736.
+- It calls repeat reads of setup's growing output file "circling-docs" (2701020704 and 2701020726).
+- It reported missed relays for 2701020704, which the transcript shows were passed on. Those for 2701020726 are real
+  (P4).
+- It prints `Cost: $0`, where the ledger holds $0.63, $0.45, and $0.42. And it names 2701020736's cause as the wrong
+  candidate, when nothing was published to compare.
+
+Fix: in `scripts/gate/grade.mjs`, label the time by what ended it, skip the task output file, match relays on setup's
+sentence, read the cost from the ledger, and name "setup never ran" before the version check.
+
+### H7. The owner card and its rules leave out things agents ask
+
+The card has no kind of site, no answer on existing email for the domain, and no reason to give for a refused prompt.
+The rule that refuses every `env` command also refused 2701020736's `env -C <folder> npm create …`, which a real owner
+would probably have approved. P1 caused that stop, and the rule closed the one way round it that the agent offered.
+
+Fix: add the three answers to `references/owner-card.md`, and decide in `cairn-proving-setup` whether `env -C` into
+the run's folder counts as a setup call.
+
+## Time and cost
+
+| | 2611140542, the last pass | 2701020726 |
+| --- | --- | --- |
+| Goal prompt to signed in | 18.5 | 7.2 |
+| Agent | 5.2 | 4.1 |
+| Provider wait | 13.1 | 1.3 |
+| HTTPS wait | 11.4 | 0.2 |
+| Owner | 0.2 | 0.4 |
+| First deploy: install, build, deploy | 0.5, 0.5, 0.3 | 0.2, 0.4, 0.2 |
+
+The times are in minutes. The three agent runs cost $1.50 by the clean room's ledger.
+
+Each run's resources were swept after it. After the last run, `run-gate.sh sweep --apply` and then `sweep` both listed
+nothing: `sweep: 0 target(s) to delete, 0 old gate name(s), 0 record(s) on the address, 0 token(s) it cannot name`.
+
+## Weekly usage
+
+| Read | All models |
+| --- | --- |
+| Before, by the chain on 2027-01-01 | 91% |
+| After | not read |
+
+The week resets at 23:00 America/Anchorage on 2027-01-01, so a reading after that covers a new week.

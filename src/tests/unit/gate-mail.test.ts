@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { checkMailbox, findSignInMessage, isTrustedRedirect } from '../../../scripts/gate/mail.mjs';
+import { checkMailbox, findReadyNotice, findSignInMessage, isTrustedRedirect } from '../../../scripts/gate/mail.mjs';
 
 const MAIL_SENDER = 'no-reply@carin-test.org';
 
@@ -62,6 +62,15 @@ describe('findSignInMessage', () => {
   };
 
   const base = { login: OWNER, password: 'pw', siteName: SITE, owner: OWNER, sinceMs: SINCE, expectedOrigin: 'https://carin-test.org' };
+
+  it('finds setup\'s notice, which carries no link, and never a sign-in, an older notice, or one sent to someone else (Revert proof)', async () => {
+    const notice = (overrides: Partial<Mail> = {}) => signIn({ subject: 'gate.carin-test.org is ready to edit', text: 'Your site is live.', ...overrides });
+    const { login, password, owner, sinceMs } = base;
+    const find = async (mail: Mail[]) => findReadyNotice({ login, password, owner, sinceMs, host: 'gate.carin-test.org', sessionUrl: (await serve(mail)).sessionUrl, budgetMs: 30_000, ...clock() });
+    expect(await find([signIn(), notice()])).toEqual({ found: true, from: MAIL_SENDER });
+    const missed = await find([signIn(), notice({ receivedAt: '2026-11-03T09:00:00Z' }), notice({ to: 'other@example.com' })]);
+    expect(missed).toMatchObject({ found: false, reason: expect.stringMatching(/^no matching notice arrived within the budget; /) });
+  });
 
   it('skips a newer GitHub message and an earlier run\'s sign-in, reading only the matching one', async () => {
     const github: Mail = { ...signIn(), receivedAt: '2026-11-03T10:05:00Z', from: 'noreply@github.com', subject: '[GitHub] A new SSH key was added', text: 'https://github.com/settings/keys' };

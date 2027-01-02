@@ -8,7 +8,7 @@ import { appendFile, chmod, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { classifyUrl, clearLoggedQuery, createRepository, failPage, handleUrl, isLoopback, readOpenedAddress, sleep as realSleep, stepGithubPage, tailUrlLog, visible } from './browser.mjs';
-import { authoritativeAddress } from './resolve.mjs';
+import { edgeAddress } from './resolve.mjs';
 import { makeSession } from './gate.mjs';
 import { LIVE_ORIGIN } from './grade.mjs';
 
@@ -170,43 +170,35 @@ export async function followTab(page, options) {
 /**
  * @typedef {object} SignInOptions
  * @property {(link: string) => Promise<unknown>} open opens the link and confirms the admin lands
- * @property {(host: string) => Promise<string | null | undefined>} [lookup] the address the zone's own nameservers give
+ * @property {(error: unknown) => unknown} [onRetry] told the first name error, when the tries begin
  * @property {(ms: number) => Promise<void>} [sleep] the wait
  * @property {() => number} [now] the clock, epoch milliseconds
  * @property {number} [siteWaitMs] how long the browser may take to find the site's address (20 minutes)
- * @property {number} [unaskedMs] how long the nameservers may stay out of reach (2 minutes)
  */
 
 /**
  * Open the sign-in link, waiting while the browser can't find the site's address. The link has not
- * reached the site until the address is found, so a second try doesn't spend it.
+ * reached the site until the address is found, so a second try doesn't spend it. The browser is
+ * launched with an address for the site, so a name error means that it had none.
  * @param {string} link
  * @param {SignInOptions} options
  * @returns {Promise<void>}
- * @throws when the address isn't found in time, naming a blocked port 53, a zone with no address, or
- *  a resolver that holds an old answer
+ * @throws when the address isn't found in time
  */
 export async function openSignInLink(link, options) {
-  const { open, lookup = authoritativeAddress, sleep = realSleep, now = Date.now, siteWaitMs = 20 * 60_000, unaskedMs = 2 * 60_000 } = options;
-  const { hostname } = new URL(link);
+  const { open, onRetry, sleep = realSleep, now = Date.now, siteWaitMs = 20 * 60_000 } = options;
   const startedAt = now();
-  /** @type {number | null} */
-  let unaskedSince = null;
+  let tries = 0;
   for (;;) {
     try {
       await open(link);
       return;
     } catch (error) {
       if (!/ERR_NAME_(NOT_RESOLVED|RESOLUTION_FAILED)/.test(String(error))) throw error;
-    }
-    const address = await lookup(hostname);
-    unaskedSince = address === undefined ? (unaskedSince ?? now()) : null;
-    if (unaskedSince !== null && now() - unaskedSince >= unaskedMs) {
-      throw new Error(`the browser can't find ${hostname}, and no nameserver could be asked for it: port 53 looks blocked on this network`);
+      if (tries++ === 0) await onRetry?.(error);
     }
     if (now() - startedAt >= siteWaitMs) {
-      const why = address ? `its zone answers ${address}, so a resolver here holds an old answer` : address === null ? 'its zone has no address for it' : 'no nameserver could be asked for it';
-      throw new Error(`the browser can't find ${hostname}: ${why}`);
+      throw new Error(`the browser can't find ${new URL(link).hostname}: it was launched with no Cloudflare address for it, and this network's DNS gives none`);
     }
     await sleep(5000);
   }
@@ -239,8 +231,10 @@ export async function runStandIn({ runDir, browser, creds, siteOrigin, signal, l
   // The room may run as another user, which can only append here. The stand-in owns the log, so it can clear a link in it.
   await appendFile(urls, '');
   await chmod(urls, 0o622);
+  /** @param {string} line */
+  const append = (line) => appendFile(out, `${line}\n`, { mode: 0o600 });
   /** @param {string} kind @param {string} action */
-  const record = (kind, action) => appendFile(out, `${JSON.stringify({ kind, action, at: new Date().toISOString() })}\n`, { mode: 0o600 });
+  const record = (kind, action) => append(JSON.stringify({ kind, action, at: new Date().toISOString() }));
   const created = new Set();
   let finish = () => {};
   /** @type {Promise<void>} */
@@ -269,7 +263,7 @@ export async function runStandIn({ runDir, browser, creds, siteOrigin, signal, l
       if (kind === 'signin') {
         try {
           if (new URL(url).origin !== siteOrigin) throw new Error(`the sign-in link is for ${new URL(url).origin}, not ${siteOrigin}, so it was not opened`);
-          await openSignInLink(url, { open, ...signIn });
+          await openSignInLink(url, { open, onRetry: (error) => append(standInLine('retrying', error, new Date())), ...signIn });
         } finally {
           await clearLoggedQuery(urls, line);
         }
@@ -301,6 +295,26 @@ export async function runStandIn({ runDir, browser, creds, siteOrigin, signal, l
 const cutQueries = (error) => (error instanceof Error ? error.message : String(error)).replace(/(https?:\/\/[^\s?"]+)\?[^\s"]*/g, '$1?[query removed]');
 
 /**
+ * A `stand-in.jsonl` line that carries an error's first line.
+ * @param {'failed' | 'retrying'} action what the stand-in did about it
+ * @param {unknown} error
+ * @param {Date} at
+ * @returns {string} one JSON line, without the newline
+ */
+const standInLine = (action, error, at) => JSON.stringify({ kind: 'stand-in', action, reason: cutQueries(error).split('\n')[0].slice(0, 400), at: at.toISOString() });
+
+/**
+ * The rule that tells the stand-in's browser where a site is, since this network's DNS can hide a live one.
+ * @param {string} origin the site's origin
+ * @param {() => Promise<string | undefined>} [edgeOf] finds a Cloudflare edge address
+ * @returns {Promise<string[]>} one `MAP` rule, or none when no address was found
+ */
+export async function siteHostRules(origin, edgeOf = edgeAddress) {
+  const edge = await edgeOf();
+  return edge ? [`MAP ${new URL(origin).hostname} ${edge}`] : [];
+}
+
+/**
  * The `stand-in.jsonl` line for a stand-in that stopped. It carries the error's first line, since the
  * stand-in's terminal goes with its tmux session.
  * @param {unknown} error what the stand-in threw
@@ -308,7 +322,7 @@ const cutQueries = (error) => (error instanceof Error ? error.message : String(e
  * @returns {string} one JSON line, without the newline
  */
 export function failureLine(error, at) {
-  return JSON.stringify({ kind: 'stand-in', action: 'failed', reason: cutQueries(error).split('\n')[0].slice(0, 400), at: at.toISOString() });
+  return standInLine('failed', error, at);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -317,7 +331,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error('Usage: stand-in.mjs <run dir> [--headed] (run-gate.sh starts it)');
     process.exitCode = 2;
   } else {
-    const session = makeSession(process.env, { headed: process.argv.includes('--headed') });
+    const hostRules = await siteHostRules(LIVE_ORIGIN);
+    const session = makeSession(process.env, { headed: process.argv.includes('--headed'), hostRules });
     try {
       const browser = await session.getBrowser();
       await runStandIn({ runDir, browser, creds: session.creds, siteOrigin: LIVE_ORIGIN });

@@ -221,7 +221,10 @@ function drawEnd(
   ];
 }
 
-/** Draws the four parts of a failure, each with every line of it. */
+/** What npm prints after a command that failed is about the command, so it reads like a second fault. */
+const NPM_NOTE = 'npm can print error lines after this. They add nothing new, so you can ignore them.';
+
+/** Draws the four parts of a failure, each with every line of it, and a note about npm's lines. */
 export function drawFailure({ happened, did, left, do: toDo }: StepFailure, look: Look): Row[] {
   return [
     BLANK,
@@ -235,6 +238,8 @@ export function drawFailure({ happened, did, left, do: toDo }: StepFailure, look
       look,
     ),
     ...drawToDo(toDo, look),
+    BLANK,
+    { lead: MARGIN, text: NPM_NOTE },
   ];
 }
 

@@ -291,7 +291,13 @@ describe('the Progress screen: a run that ends', () => {
     // Each text beside a label starts in the same column.
     const columns = values.map((value, index) => lines[shown[index]].indexOf(value));
     expect(new Set(columns)).toEqual(new Set([19]));
-    expect(lines.slice(shown[3] + 1)).toEqual(['', `  ${FAILURE.do}`]);
+    expect(lines.slice(shown[3] + 1)).toEqual([
+      '',
+      `  ${FAILURE.do}`,
+      '',
+      '  npm can print error lines after this. They add nothing new, so you can',
+      '  ignore them.',
+    ]);
     expect(read()).toContain('    npm error code ETIMEDOUT\n    npm error network');
     expect(read()).not.toContain('Ctrl+C');
   });

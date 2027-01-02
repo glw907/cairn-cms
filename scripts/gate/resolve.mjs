@@ -1,81 +1,58 @@
-// The gate's own copy of the setup tool's authoritative lookup. This workstation's resolver caches a
-// negative answer for the test domain for up to 30 minutes, so the gate asks the zone's own
-// nameservers for the address instead. It deliberately does not import from packages/.
+// Where the test domain's site answers, without asking this network's DNS. The network answers every
+// port 53 query from a cache, one sent to the zone's own nameserver included, and can hold a "no such
+// name" for 30 minutes. So Cloudflare's API says whether the record exists. It deliberately does not
+// import from packages/.
 import { promises as dnsPromises } from 'node:dns';
-
-/** The public resolvers the zone's NS records and the nameservers' own addresses are read through. */
-const PUBLIC_RESOLVERS = ['1.1.1.1', '8.8.8.8'];
+import { TEST_DOMAIN, cfResult, findZone, makeClients } from './sweep.mjs';
 
 /**
- * @typedef {object} DnsReader
- * @property {(name: string) => Promise<string[]>} resolveNs the NS hostnames for a name
- * @property {(name: string) => Promise<string[]>} resolve4 the A addresses for a name
+ * A site that Cloudflare always serves. Cloudflare's edge picks a site by the name in the request, so
+ * an address that serves this one serves the test domain too. Cloudflare's own sites don't qualify:
+ * their addresses refuse another zone's name with error 1034.
  */
+const EDGE_HOST = 'cairn.pub';
+
+/** The record types that give a name an address. */
+const ADDRESS_TYPES = ['A', 'AAAA', 'CNAME'];
 
 /**
- * The real reader: a node:dns Resolver, optionally pointed at specific servers.
- * @param {string[]} [servers] the servers to ask; the system's when omitted
- * @returns {DnsReader}
+ * An address of Cloudflare's edge, where every proxied site answers.
+ * @param {(name: string) => Promise<string[]>} [resolve4] the A lookup; tests inject one
+ * @returns {Promise<string | undefined>} undefined when the lookup failed
  */
-export function defaultMakeResolver(servers) {
-  const resolver = new dnsPromises.Resolver({ timeout: 4000, tries: 2 });
-  if (servers) resolver.setServers(servers);
-  return resolver;
+export async function edgeAddress(resolve4 = dnsPromises.resolve4) {
+  return (await resolve4(EDGE_HOST).catch(() => []))[0];
 }
 
 /**
  * @typedef {object} ResolveOptions
- * @property {(servers?: string[]) => DnsReader} [makeResolver] builds a reader; tests inject one
+ * @property {string} [token] the cleanroom token; the environment's when omitted
+ * @property {typeof fetch} [fetchImpl] the fetch for Cloudflare's API
+ * @property {() => Promise<string | undefined>} [edge] finds an edge address
  */
 
 /**
- * Whether a lookup failure is a nameserver's own "no such data" answer, as opposed to a failure to
- * reach it (timeout, refusal, a blocked port 53). Only the first is evidence about the zone.
- * @param {unknown} error
- */
-function isAnswer(error) {
-  const code = /** @type {{ code?: string } | null} */ (error)?.code;
-  return code === 'ENODATA' || code === 'ENOTFOUND';
-}
-
-/**
- * Find a domain's address as its zone's authoritative nameservers answer it, bypassing every
- * caching resolver. The zone is found by trying the domain, then each parent, for NS records.
- * Three outcomes, which callers must not conflate: a string is the address; null is a real answer
- * with no address (the zone's nameserver replied, or no NS record exists for the name); undefined
- * means nothing could be asked (the public resolvers or the nameservers were unreachable, or a
- * resolver could not be built), so it says nothing about whether the zone has an address.
- * @param {string} domain the hostname to resolve
+ * The address to connect to for a name in the test domain, by the zone's record in Cloudflare's API.
+ * A proxied record holds no address a client can use, so it gives an edge address.
+ * Three outcomes, which callers must not conflate: a string is the address; null is Cloudflare's own
+ * answer that the zone has no address record for the name; undefined means nothing is known (no
+ * token, a name outside the test domain, a failed call, or no usable address), so it says nothing
+ * about the zone.
+ * @param {string} host the hostname to look up
  * @param {ResolveOptions} [options]
  * @returns {Promise<string | null | undefined>}
  */
-export async function authoritativeAddress(domain, { makeResolver = defaultMakeResolver } = {}) {
+export async function authoritativeAddress(host, { token = process.env.CF_WS_CAIRN_CLEANROOM_TOKEN, fetchImpl, edge = edgeAddress } = {}) {
+  if (!token || (host !== TEST_DOMAIN && !host.endsWith(`.${TEST_DOMAIN}`))) return undefined;
   try {
-    const publicReader = makeResolver(PUBLIC_RESOLVERS);
-    const labels = domain.split('.');
-    /** @type {string[]} */
-    let nameServers = [];
-    let nsUnasked = false;
-    for (let start = 0; start < labels.length - 1 && nameServers.length === 0; start++) {
-      nameServers = await publicReader.resolveNs(labels.slice(start).join('.')).catch((/** @type {unknown} */ error) => {
-        if (!isAnswer(error)) nsUnasked = true;
-        return [];
-      });
-    }
-    if (nameServers.length === 0) return nsUnasked ? undefined : null;
-    let answered = false;
-    for (const nameServer of nameServers) {
-      const addresses = await publicReader.resolve4(nameServer).catch(() => []);
-      if (addresses.length === 0) continue;
-      let reached = true;
-      const answer = await makeResolver(addresses).resolve4(domain).catch((/** @type {unknown} */ error) => {
-        if (!isAnswer(error)) reached = false;
-        return [];
-      });
-      if (answer.length > 0) return answer[0];
-      if (reached) answered = true;
-    }
-    return answered ? null : undefined;
+    const clients = makeClients({ cloudflareToken: token, githubToken: '', fetchImpl });
+    const zone = await findZone(clients);
+    /** @type {Array<{ type: string, content: string, proxied?: boolean }>} */
+    const all = cfResult(await clients.cf('GET', `/zones/${zone}/dns_records?name=${host}`), 'the record read');
+    const records = all.filter((record) => ADDRESS_TYPES.includes(record.type));
+    if (records.length === 0) return null;
+    if (records.some((record) => record.proxied)) return await edge();
+    return records.find((record) => record.type === 'A')?.content;
   } catch {
     return undefined;
   }

@@ -157,10 +157,11 @@ export async function runSmoke({ env, deps = {} }) {
 /**
  * The machine account's browser, launched on first use.
  * @param {Record<string, string | undefined>} env the allowlisted environment
- * @param {{ headed?: boolean }} [options] `headed` launches the browser with a window (headless otherwise)
+ * @param {{ headed?: boolean, hostRules?: string[] }} [options] `headed` launches the browser with a window
+ *  (headless otherwise), and `hostRules` say where a name answers, as Chromium's `--host-resolver-rules`
  * @returns {{ getBrowser: () => Promise<import('./browser.mjs').Launched>, creds: import('./browser.mjs').Creds, close: () => Promise<void> }}
  */
-export function makeSession(env, { headed = false } = {}) {
+export function makeSession(env, { headed = false, hostRules = [] } = {}) {
   const statePath = path.join(env.HOME ?? '', '.local', 'state', 'cairn-gate', 'github-session.json');
   /** @type {Promise<import('./browser.mjs').Launched> | undefined} */
   let launching;
@@ -171,7 +172,7 @@ export function makeSession(env, { headed = false } = {}) {
     totp: () => totpFromEnv(env),
   };
   const getBrowser = () => {
-    launching ??= launchBrowser({ statePath, headless: !headed }).then(async (launched) => {
+    launching ??= launchBrowser({ statePath, headless: !headed, hostRules }).then(async (launched) => {
       await ensureGithubSession(launched.github, creds);
       return launched;
     });

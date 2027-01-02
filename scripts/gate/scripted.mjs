@@ -1,8 +1,8 @@
 // The scripted human leg: a script plays the owner in the interactive `cairn new`, so a release is
-// proved on the path a person meets. It starts a clean-room shell in tmux, types `npm create
-// cairn-site` (or runs a local `cairn` build) for a subdomain,
+// proved on the path a person meets. It starts a clean-room shell in tmux, makes an empty folder, types
+// `npm create cairn-site` there (or runs a local `cairn` build) for a subdomain,
 // answers each screen the setup tool paints, and starts the stand-in for the browser
-// half. It types an answer only when the pane shows that answer's screen, fails on a screen it
+// half. It ends when the stand-in has signed in. It types an answer only when the pane shows that answer's screen, fails on a screen it
 // does not know, and fails at 20 minutes naming the step it reached. Run it through run-gate.sh;
 // it never reads a secret store, only the environment it is handed.
 import { spawn, execFile } from 'node:child_process';
@@ -25,15 +25,17 @@ export const COMMAND = 'npm create cairn-site';
  */
 export const HOST = 'gate.carin-test.org';
 export const ZONE = 'carin-test.org';
+/** The folder the owner makes for the site. The clean room's work folder holds files of its own, and setup wants an empty one. */
+const SITE_FOLDER = 'site';
 /**
- * The line the owner types. A local build (`GATE_CAIRN_BIN`, set by `run-gate.sh scripted
+ * The line the owner types: it makes the empty folder and runs setup there. A local build (`GATE_CAIRN_BIN`, set by `run-gate.sh scripted
  * --cairn-bin`) replaces the registry launcher with that `cairn` binary, so a fix is proved on the
  * branch before it publishes.
  * @param {Record<string, string | undefined>} env `GATE_CAIRN_BIN`
  * @returns {string}
  */
 export function commandFor(env) {
-  return env.GATE_CAIRN_BIN ? `${env.GATE_CAIRN_BIN} new` : COMMAND;
+  return `mkdir ${SITE_FOLDER} && cd ${SITE_FOLDER} && ${env.GATE_CAIRN_BIN ? `${env.GATE_CAIRN_BIN} new` : COMMAND}`;
 }
 
 /**
@@ -280,7 +282,8 @@ const identityOf = (pane) => (readScreen(pane) ? title(pane) : pane);
  * @property {(args: string[]) => Promise<string>} tmux runs tmux with the leg's arguments and returns stdout
  * @property {(args: string[], env: Record<string, string | undefined>) => { exited: Promise<number> }} startShell
  *  starts `cleanroom shell`
- * @property {() => { kill(): void }} startStandIn starts the stand-in for the browser half
+ * @property {() => { kill(): void, exited: Promise<number> }} startStandIn starts the stand-in for the browser
+ *  half, which ends by itself with 0 once the owner is signed in
  * @property {(event: Record<string, unknown>) => Promise<void> | void} record writes one `scripted.jsonl` line
  * @property {(ms: number) => Promise<void>} sleep the wait
  * @property {() => number} now the clock, epoch milliseconds
@@ -318,7 +321,8 @@ function shellEnv(env) {
  * @param {Record<string, string | undefined>} options.env `GATE_SITE_NAME`, `GATE_OWNER_EMAIL`, `GATE_CAIRN_BIN`, and `HOME`
  * @param {Deps} options.deps the shell, tmux, stand-in, record, and clock
  * @returns {Promise<{ ok: true, steps: string[] }>} the screens seen, in order
- * @throws {ScriptedError} on an unknown screen, a setup stop, a return to the prompt, or 20 minutes
+ * @throws {ScriptedError} on an unknown screen, a setup stop, a return to the prompt, a stand-in that failed
+ *  to sign in, or 20 minutes
  */
 export async function runScripted({ runDir, env, deps }) {
   const runId = runIdOf(runDir);
@@ -333,6 +337,9 @@ export async function runScripted({ runDir, env, deps }) {
   const readPane = () => tmux('capture-pane', '-p', '-S', `-${SCROLLBACK}`, '-t', session);
 
   const standIn = deps.startStandIn();
+  /** @type {number | null} */
+  let standInExit = null;
+  standIn.exited.then((code) => (standInExit = code));
   let exitCode = null;
   const shell = deps.startShell(
     // npm exports the dist-tag to the launcher it runs; a local binary gets it only from here, and
@@ -400,7 +407,7 @@ export async function runScripted({ runDir, env, deps }) {
             answeredAt = deps.now();
           }
           await deps.record({ at: new Date(deps.now()).toISOString(), screen: screen.name, action: screen.answer ? 'answered' : 'seen' });
-          if (screen.end === 'done') return { ok: true, steps };
+          if (screen.end === 'done') break;
         } else if (screen.answer && identityOf(pane) === answeredIdentity && deps.now() - answeredAt >= ANSWER_MS) {
           throw new ScriptedError(`the "${screen.name}" screen did not take its answer in ${ANSWER_MS / 1000} seconds:\n${pane.trim()}`, reached);
         }
@@ -414,6 +421,13 @@ export async function runScripted({ runDir, env, deps }) {
       }
       await deps.sleep(POLL_MS);
     }
+    // Setup hands over the sign-in link just before its done screen, so the stand-in is still signing in.
+    while (standInExit === null) {
+      if (deps.now() - started > LIMIT_MS) throw new ScriptedError('setup finished, and the stand-in had not signed in at 20 minutes', reached);
+      await deps.sleep(POLL_MS);
+    }
+    if (standInExit !== 0) throw new ScriptedError('setup finished, and the stand-in failed to sign in; stand-in.jsonl says why', reached);
+    return { ok: true, steps };
   } catch (error) {
     // Every end of the leg is in the log, so a reader of scripted.jsonl learns why it stopped.
     const reason = (error instanceof Error ? error.message : String(error)).split('\n')[0];
@@ -442,6 +456,13 @@ export function shotCommand(captureFile) {
 }
 
 /**
+ * A child's exit code: 1 when a signal ended it, and 127 when it never started.
+ * @param {import('node:child_process').ChildProcess} child
+ * @returns {Promise<number>}
+ */
+const exitOf = (child) => new Promise((resolve) => child.on('exit', (code) => resolve(code ?? 1)).on('error', () => resolve(127)));
+
+/**
  * The real dependencies: execFile for tmux, spawn for the shell and the stand-in.
  * @param {object} options
  * @param {string} options.runDir the run directory
@@ -456,15 +477,14 @@ async function realDeps({ runDir, env, shotDir, headed = false }) {
   const deps = {
     tmux: async (args) => (await execFileAsync('tmux', args)).stdout,
     startShell: (args, shellEnv) => {
-      const child = spawn('cleanroom', args, { env: shellEnv, stdio: 'ignore' });
-      return { exited: new Promise((resolve) => child.on('exit', (code) => resolve(code ?? 1)).on('error', () => resolve(127))) };
+      return { exited: exitOf(spawn('cleanroom', args, { env: shellEnv, stdio: 'ignore' })) };
     },
     startStandIn: () => {
       const child = spawn(process.execPath, [path.join(HERE, 'stand-in.mjs'), runDir, ...(headed ? ['--headed'] : [])], {
         env: { ...env, GATE_SITE_NAME: env.GATE_SITE_NAME || `Cairn gate ${runIdOf(runDir)}` },
         stdio: ['ignore', log.fd, log.fd],
       });
-      return { kill: () => child.kill('SIGTERM') };
+      return { kill: () => child.kill('SIGTERM'), exited: exitOf(child) };
     },
     record: (event) => appendFile(path.join(runDir, 'scripted.jsonl'), `${JSON.stringify(event)}\n`),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

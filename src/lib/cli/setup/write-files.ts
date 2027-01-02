@@ -1,5 +1,5 @@
 // cairn-cms: the setup step that writes a new site's files. It reads the whole folder before its first
-// write, and stops when the folder holds anything other than what a launcher leaves or this step
+// write, and stops when the folder holds a file other than what a launcher leaves or this step
 // writes, so it never replaces a person's file. Each file is written under `.cairn/` and renamed into
 // place, so a stopped run leaves no half file at a site's path, and the next run accepts what the
 // first one finished. The stock index goes last: a site that has one has every other file too.
@@ -114,22 +114,55 @@ export async function checkNewFolder(root: string): Promise<void> {
   if (foreign.length > 0) throw folderNotEmpty(root, foreign);
 }
 
-/** Sorts what the folder holds into finished files and foreign ones, passing over what a launcher leaves. */
+/** What a folder or file read answers, or `undefined` when nothing stands at that path, or stands there no longer. */
+async function unlessGone<T>(read: Promise<T>): Promise<T | undefined> {
+  try {
+    return await read;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw err;
+  }
+}
+
+/**
+ * Whether a folder holds nothing but folders, however deep they go. A link counts as something it holds, and so
+ * does what this user can't read.
+ */
+async function holdsOnlyFolders(folder: string): Promise<boolean> {
+  let entries;
+  try {
+    entries = (await unlessGone(readdir(folder, { withFileTypes: true }))) ?? [];
+  } catch (err) {
+    const { code } = err as NodeJS.ErrnoException;
+    if (code === 'EACCES' || code === 'EPERM') return false;
+    throw err;
+  }
+  if (!entries.every((entry) => entry.isDirectory())) return false;
+  for (const { name } of entries) if (!(await holdsOnlyFolders(join(folder, name)))) return false;
+  return true;
+}
+
+/**
+ * Sorts what the folder holds into finished files and foreign ones, passing over what a launcher leaves. It also
+ * passes over a folder with no file in it, which an agent such as Claude Code can leave where it works. One that
+ * stands where a site's file goes is still foreign, since the file couldn't be renamed into place.
+ */
 async function readContents(root: string, files: ReadonlyMap<string, Buffer>): Promise<FolderContents> {
   const folders = new Set<string>();
   for (const path of files.keys()) {
     for (let folder = posix.dirname(path); folder !== '.'; folder = posix.dirname(folder)) folders.add(folder);
   }
   const contents: FolderContents = { finished: new Set(), foreign: [] };
+  // Another program can remove what it made during this check, and the check still reads all the rest.
   const visit = async (folder: string): Promise<void> => {
-    for (const entry of await readdir(join(root, folder), { withFileTypes: true })) {
+    for (const entry of (await unlessGone(readdir(join(root, folder), { withFileTypes: true }))) ?? []) {
       const path = posix.join(folder, entry.name);
       if (path === 'node_modules') continue;
       if (path === 'package-lock.json' && entry.isFile()) continue;
       if (path === WORK_DIR && entry.isDirectory()) continue;
       if (entry.isDirectory()) {
         if (folders.has(path)) await visit(path);
-        else contents.foreign.push(`${path}/`);
+        else if (files.has(path) || !(await holdsOnlyFolders(join(root, path)))) contents.foreign.push(`${path}/`);
         continue;
       }
       const want = files.get(path);
@@ -138,17 +171,14 @@ async function readContents(root: string, files: ReadonlyMap<string, Buffer>): P
         contents.foreign.push(path);
         continue;
       }
-      const have = await readFile(join(root, path));
+      const have = await unlessGone(readFile(join(root, path)));
+      if (have === undefined) continue;
       if (have.equals(want)) contents.finished.add(path);
       else if (path === 'package.json' && isLauncherPackage(have.toString('utf8'))) continue;
       else contents.foreign.push(path);
     }
   };
-  try {
-    await visit('');
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
-  }
+  await visit('');
   contents.foreign.sort();
   return contents;
 }

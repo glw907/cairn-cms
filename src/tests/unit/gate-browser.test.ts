@@ -600,6 +600,16 @@ describe('headless', () => {
     }
   }, 30_000);
 
+  it('makeSession hands its host rules to the browser it launches (Revert proof)', async () => {
+    const spy = vi.spyOn(chromium, 'launch').mockRejectedValue(new Error('no browser in this test'));
+    try {
+      await expect(makeSession({ HOME: '/nonexistent-home' }, { hostRules: ['MAP gate.example 203.0.113.7'] }).getBrowser()).rejects.toThrow('no browser');
+      expect(spy.mock.calls[0]?.[0]?.args).toEqual(['--host-resolver-rules=MAP gate.example 203.0.113.7']);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('makeSession launches headed only when asked', async () => {
     const spy = vi.spyOn(chromium, 'launch').mockRejectedValue(new Error('no browser in this test'));
     try {

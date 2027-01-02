@@ -30,7 +30,7 @@ describe('the finished screen', () => {
       expect(fake.lastLines().some((line) => line.includes(`;${address}\x1b\\`)), address).toBe(true);
     }
     expect(lines).toContain(`  ${SITE.signInLink}`);
-    expect(readSentences(fake)).toContain('The link works once, for 10 minutes. Setup opened it in your browser.');
+    expect(readSentences(fake)).toContain('Setup opened this link in your browser. Select Confirm sign-in there. The link works once, for 10 minutes.');
     const heading = lines.indexOf('  What Setup Left in Place');
     expect(lines.slice(heading + 1)).toEqual(['', ...SITE.left.map((line) => `  • ${line.replaceAll('*', '')}`)]);
     expect(fake.lastLines()[heading + 2]).toBe(`  ${VIOLET}•\x1b[39m \x1b[1mDeploy token\x1b[22m cairn-field-notes. It is stored in GitHub.`);

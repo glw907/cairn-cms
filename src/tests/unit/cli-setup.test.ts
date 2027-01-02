@@ -16,11 +16,13 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { hasSiteFiles, runSetup, writeSiteFiles, type SetupInputs, type SetupOptions } from '../../lib/cli/setup/index.js';
+import { checkNewFolder } from '../../lib/cli/setup/write-files.js';
 import { APP_KEY_PATH, writeAppKey } from '../../lib/cli/setup/key-file.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
 import type { SiteRecord } from '../../lib/site/record.js';
@@ -30,6 +32,12 @@ const SHOWCASE = JSON.parse(readFileSync('examples/showcase/cairn-site.json', 'u
 const RECORD: SiteRecord = { ...SHOWCASE, kind: 'organization' };
 // Longer than a line `yaml` would fold, and holding characters YAML reads as syntax.
 const SITE_NAME = "Harbor & Hill: the walking club for everybody who lives between the old harbor and the hill #1";
+// A test can change a folder at the moment setup reads it.
+vi.mock('node:fs/promises', async (load) => {
+  const real = await load<typeof import('node:fs/promises')>();
+  return { ...real, readdir: vi.fn(real.readdir) };
+});
+
 const INPUT = { record: RECORD, siteName: SITE_NAME };
 const INDEX = '.cairn-stock/index.json';
 const CONFIG = 'src/site/site.config.yaml';
@@ -102,6 +110,68 @@ describe('writeSiteFiles', () => {
     });
     expect(snapshot()).toEqual(before);
     expect(existsSync(join(site, '.cairn'))).toBe(false);
+  });
+
+  it('passes over folders that hold no file and no link, whatever their names (Revert proof)', async () => {
+    // Claude Code leaves the first one where it works, inside a folder that setup writes to.
+    mkdirSync(join(site, '.claude/.cc-writes'), { recursive: true });
+    mkdirSync(join(site, 'notes/drafts/old'), { recursive: true });
+    await checkNewFolder(site);
+    const written = await writeSiteFiles(site, INPUT);
+    expect(written).toContain('.claude/settings.json');
+    expect(existsSync(join(site, 'notes/drafts/old'))).toBe(true);
+  });
+
+  it('refuses a folder with a file or a link deep inside it, and one that stands where a file goes', async () => {
+    put('.claude/.cc-writes/deep/note.md', 'mine\n');
+    mkdirSync(join(site, 'notes/deep'), { recursive: true });
+    symlinkSync('nowhere', join(site, 'notes/deep/link'));
+    mkdirSync(join(site, 'package.json'));
+    const before = snapshot();
+    const paths = ['  .claude/.cc-writes/', '  notes/', '  package.json/', ''].join('\n');
+    await expect(writeSiteFiles(site, INPUT)).rejects.toMatchObject({
+      conditionId: 'setup.folder-not-empty',
+      message: expect.stringContaining(`${site} already holds:\n${paths}`),
+    });
+    await expect(checkNewFolder(site)).rejects.toMatchObject({
+      message: expect.stringContaining(['  .claude/', '  notes/', '  package.json/', ''].join('\n')),
+    });
+    expect(snapshot()).toEqual(before);
+  });
+
+  it("names a folder that it can't read among what the folder holds (Revert proof)", async () => {
+    mkdirSync(join(site, 'locked'), { mode: 0o000 });
+    try {
+      await expect(checkNewFolder(site)).rejects.toMatchObject({
+        conditionId: 'setup.folder-not-empty',
+        message: expect.stringContaining('  locked/'),
+      });
+    } finally {
+      chmodSync(join(site, 'locked'), 0o755);
+    }
+  });
+
+  it('names a file after a folder that is removed during the check (Revert proof)', async () => {
+    mkdirSync(join(site, '.claude/.cc-writes'), { recursive: true });
+    put('notes.md', 'mine\n');
+    const removed: string[] = [];
+    const real = vi.mocked(readdir).getMockImplementation()!;
+    vi.mocked(readdir).mockImplementation((path, options) => {
+      if (String(path).endsWith('.cc-writes')) {
+        rmSync(path, { recursive: true });
+        removed.push(String(path));
+      }
+      return real(path, options);
+    });
+    try {
+      await expect(checkNewFolder(site)).rejects.toMatchObject({
+        conditionId: 'setup.folder-not-empty',
+        message: expect.stringContaining(`${site} already holds:\n  notes.md\n`),
+      });
+    } finally {
+      vi.mocked(readdir).mockImplementation(real);
+    }
+    expect(removed).toHaveLength(1);
   });
 
   it('finishes a run that stopped between two files', async () => {

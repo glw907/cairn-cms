@@ -72,14 +72,14 @@ function pinnedGet(url, address, headers, ca) {
 /**
  * @typedef {object} GateFetchOptions
  * @property {typeof fetch} [fetchImpl] the first attempt (the global fetch)
- * @property {(domain: string) => Promise<string | null | undefined>} [resolveAddress] the authoritative lookup
+ * @property {(domain: string) => Promise<string | null | undefined>} [resolveAddress] the address lookup that doesn't use the network's DNS
  * @property {string | Buffer} [ca] test-only: a CA for a local self-signed server
  */
 
 /**
  * The gate's GET. It tries the global fetch; when that throws a network error it reads the
- * hostname's authoritative address and retries once over TLS pinned to it, following up to five
- * same-host redirects. Verification stays on. With no address, the original error is rethrown.
+ * hostname's address from Cloudflare's API and retries once over TLS pinned to it, following up to
+ * five same-host redirects. Verification stays on. With no address, the original error is rethrown.
  * @param {string | URL} input the address
  * @param {RequestInit} [init] the headers are carried to the pinned retry
  * @param {GateFetchOptions} [options]

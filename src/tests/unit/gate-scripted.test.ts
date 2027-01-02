@@ -15,7 +15,7 @@ const RUN_ID = '2611091430';
 const RUN_DIR = `/var/tmp/cleanroom/${RUN_ID}/run`;
 const SESSION = `cleanroom-${RUN_ID}-scripted`;
 const OWNER = 'cairn-gate@probe.907.life';
-const START = 'npm create cairn-site';
+const START = 'mkdir site && cd site && npm create cairn-site';
 const PASTE_ON = '\x1b[200~';
 const PASTE_OFF = '\x1b[201~';
 
@@ -114,7 +114,7 @@ function harness(panes: string[], extra: Record<string, unknown> = {}, env: Reco
     },
     startStandIn: () => {
       order.push('stand-in');
-      return { kill() {} };
+      return { kill() {}, exited: Promise.resolve(0) };
     },
     record: (event: Record<string, unknown>) => void events.push(event),
     now: clock.now,
@@ -187,7 +187,7 @@ describe("scripted leg: a whole run on setup's own screens", () => {
       startShell: () => ({ exited: new Promise<number>(() => {}) }),
       startStandIn: () => {
         approve = world.approve();
-        return { kill() {} };
+        return { kill() {}, exited: Promise.resolve(0) };
       },
       record: () => {},
       sleep: () => new Promise<void>((resolve) => setTimeout(resolve, 20)),
@@ -248,11 +248,16 @@ describe('scripted leg: the target', () => {
   };
 
   it('types the launcher with no address flags, since the interactive command takes none', async () => {
-    expect(await typed()).toBe('npm create cairn-site');
+    expect(await typed()).toMatch(/ && npm create cairn-site$/);
+  });
+
+  it('runs setup in an empty folder it makes, since the room keeps files in the one it opens (Revert proof)', async () => {
+    expect(await typed()).toMatch(/^mkdir (\S+) && cd \1 && /);
+    expect(await typed({ GATE_CAIRN_BIN: '/opt/cairn' })).toMatch(/^mkdir (\S+) && cd \1 && /);
   });
 
   it('runs the local build the same way when one is handed in', async () => {
-    expect(await typed({ GATE_CAIRN_BIN: '/var/tmp/cleanroom/2611091430/cairn' })).toBe('/var/tmp/cleanroom/2611091430/cairn new');
+    expect(await typed({ GATE_CAIRN_BIN: '/var/tmp/cleanroom/2611091430/cairn' })).toMatch(/ && \/var\/tmp\/cleanroom\/2611091430\/cairn new$/);
   });
 
   it('types the gate subdomain into the address field, in front of the domain it holds', async () => {
@@ -506,10 +511,38 @@ describe('scripted leg: failures', () => {
 
   it('stops the stand-in on the way out, success or failure', async () => {
     const killed: string[] = [];
-    const startStandIn = () => ({ kill: () => void killed.push('stand-in') });
+    const startStandIn = () => ({ kill: () => void killed.push('stand-in'), exited: Promise.resolve(0) });
     await harness(HAPPY, { startStandIn }).run();
     await harness([PANES.prompt, PANES.failed], { startStandIn }).run().catch(() => {});
     expect(killed).toEqual(['stand-in', 'stand-in']);
+  });
+
+  it('waits for the stand-in to sign in after the done screen, and stops it only then (Revert proof)', async () => {
+    const order: string[] = [];
+    let signedIn = (_code: number) => {};
+    const exited = new Promise<number>((resolve) => (signedIn = resolve));
+    const startStandIn = () => ({ kill: () => void order.push('killed'), exited });
+    let looks = 0;
+    const record = (event: Record<string, unknown>) => void (event.screen === 'done' && order.push('done'));
+    const h = harness(HAPPY, { startStandIn, record });
+    const sleep = async () => {
+      // The link takes a few looks to open once setup's last screen shows.
+      if (order.includes('done') && ++looks === 3) {
+        order.push('signed in');
+        signedIn(0);
+      }
+      h.tmux.tick();
+    };
+    await harness(HAPPY, { startStandIn, record, sleep, tmux: h.tmux.run }).run();
+    expect(order).toEqual(['done', 'signed in', 'killed']);
+  });
+
+  it('fails when the stand-in fails or never ends, naming the sign-in (Revert proof)', async () => {
+    const failed = harness(HAPPY, { startStandIn: () => ({ kill() {}, exited: Promise.resolve(1) }) });
+    await expect(failed.run()).rejects.toThrow('the stand-in failed to sign in');
+    expect(failed.events.at(-1)).toMatchObject({ screen: 'done', action: 'failed' });
+    const silent = harness(HAPPY, { startStandIn: () => ({ kill() {}, exited: new Promise<number>(() => {}) }) });
+    await expect(silent.run()).rejects.toThrow('the stand-in had not signed in at 20 minutes');
   });
 });
 

@@ -49,8 +49,8 @@ resolves to, and the harness's start time), starts the stand-in in tmux session 
 id>-stand-in`, and starts `cleanroom run` with the goal sentence, the setup token and the Claude
 credential by name, `npm_config_tag=gate`, and the caps. The stand-in's names go through a 0600
 hand-off file it sources and removes, so no value sits in argv; the Cloudflare token never reaches it.
-`scripted` starts `scripted.mjs` as session `cleanroom-<run id>`, and that driver starts the stand-in
-itself. `probe` runs `cleanroom init probe --fresh --discard` and `cleanroom probe probe` with the
+`scripted` starts `scripted.mjs` as session `cleanroom-<run id>`. That driver makes an empty folder for
+the site, starts the stand-in itself, and ends once the stand-in has signed in. `probe` runs `cleanroom init probe --fresh --discard` and `cleanroom probe probe` with the
 generic command list. Neither `naive` nor `scripted` takes an EXIT teardown, since the run goes on
 after they return.
 
@@ -103,14 +103,17 @@ the room in between is killed. A watcher still alive at the limit is a failed re
 settled`. A grade with `--end` skips the wait, because a stalled room may still be live.
 
 The run file and the background output are read through `cleanroom shell`, as the clean room's user,
-because their directories are closed to every other user. The setup events come from tool results in
-the transcript, including the ones the agent read with its Read tool, which prints each line behind a
-number and a tab. An event that only a background output file holds still counts for the timing.
+because their directories are closed to every other user. The setup events come from the
+transcript: from tool results, including the ones the agent read with its Read tool, which prints each
+line behind a number and a tab, and from the Monitor tool's notifications. An event that only a background output file holds still counts for the timing.
 
 A read that fails is a failed check, and the record lists each by name. The outcome is `pass`, or
 `fail` with `cost`, `time`, `stall`, `page`, `budget`, or `other`; a version unlike the candidate's
-is `other: wrong candidate`. The end-state checks each carry an evidence line: the site is live, the
-owner is signed in, the sign-in mail is in the mailbox, the installed versions equal the candidate's,
+is `other: wrong candidate`. A `page` failure quotes the reason the stand-in recorded, or the reason it was still retrying, and so does a
+scripted leg's failure when nobody signed in. An agent run
+whose setup never finished says so first, since its versions can be unread only because nothing was
+published. The end-state checks each carry an evidence line: the site is live, the
+owner is signed in, setup's notice that the site is ready is in the mailbox, the installed versions equal the candidate's,
 setup finished (an agent run only), and no secret is in the transcript or the background output.
 
 `--end stall` or `--end budget` records that the executor, the session running the proving loop,
@@ -122,10 +125,12 @@ The deploy phases come from the first `deploy` workflow run's job steps: install
 `npm ci` or `npm install`, build is `npm run check` and `npm run build`, and deploy is the migration
 and `cf deploy`. The HTTPS wait is the minutes of the `https` step in setup's events. A scripted leg
 has no events, so its record says it doesn't measure that wait, and the check passes without it.
+The goal-to-signed-in time ends at the owner's first signed-in admin page. With no sign-in, the record
+gives the whole session's length and says so.
 Provider waits are the `https` and `push` steps, and the agent's minutes are what remains of the
 goal-to-signed-in time after setup's own steps. A missing source, phase, or HTTPS time fails the
 timing check and the run as `other`. Permission prompts are read from the session log, and the
-flailing notes (a command that failed three times, a file read three times, a doc question put to the
+flailing notes (a command that failed three times, a doc read three times, a doc question put to the
 owner, three prompts) are cues for the conductor, each with the lines read.
 
 ## The release rule
@@ -188,12 +193,12 @@ change.
 | `grade.mjs` | Reads a finished run and writes its record. |
 | `gate.mjs` | The smoke, the browser session, and the command line. |
 | `sweep.mjs` | Lists, deletes, and probes, over the Cloudflare and GitHub APIs. |
-| `mail.mjs` | Reads the gate mailbox over JMAP; a method error throws. |
+| `mail.mjs` | Reads the gate mailbox over JMAP: setup's notice that the site is ready, or one request's sign-in message. A method error throws. |
 | `browser.mjs` | Playwright: classifies each URL, clicks GitHub's pages, fails an unknown one through `failPage`, lists and deletes Apps, publishes through the admin. |
 | `stand-in.mjs` | The person at the browser while `cairn new` runs: tails `urls.log`, follows setup's page through GitHub's three steps (the repository, the app, and the install on that repository alone), opens the sign-in link once and clears its query from the log, ends on a signed-in admin page, and writes `stand-in.jsonl`. A page it cannot clear in 2 minutes fails through `failPage`. |
 | `totp.mjs` | RFC 6238 codes for the machine account's sign-in. |
 | `fetch-check.mjs` | Polls a live URL for a marker, or proves a page stayed unchanged. |
-| `resolve.mjs` | Finds the test domain's authoritative address, for a resolver that caches a negative answer. |
+| `resolve.mjs` | Reads the test domain's address from Cloudflare's API, because the network's DNS caches a negative answer. |
 | `record.mjs` | Writes the `## Gate` table to the release body, or to a rehearsal file, and carries rows forward. |
 | `verdict.mjs` | Reads that table and exits 0 only when each leg has one `pass` row at a commit that holds. |
 
@@ -207,9 +212,16 @@ most 200 characters of its text.
 
 ## Resolving the test domain
 
-This workstation's resolver (a home router) caches a negative answer for `carin-test.org` for up to
-30 minutes, because the name is queried before its record exists. The gate therefore pins its own
-traffic to the address the zone's authoritative nameservers give (`resolve.mjs`). Its fetches
-(`gateFetch`) try the global `fetch` first and, on a network error, retry over TLS pinned to that
-address with the certificate still verified. When no authoritative address is found, they behave as
-before.
+This workstation's network answers every DNS query from a cache, whichever server the query names, and
+keeps a negative answer for up to 30 minutes. A query for `gate.carin-test.org` before its record exists
+therefore hides the live site. `resolve.mjs` asks Cloudflare's API for the record instead, with
+`CF_WS_CAIRN_CLEANROOM_TOKEN`. A proxied record is reached at a Cloudflare edge address, which
+`resolve.mjs` looks up under `cairn.pub`.
+
+The gate's fetches (`gateFetch`) try the global `fetch` first and, on a network error, retry over TLS
+pinned to that address, with the certificate still verified. Without the token, or when the API call
+fails, they behave as before.
+
+The stand-in never holds the token. Its browser starts with a host rule that maps the site's name to the
+edge address, so it never asks the network for that name. If the name still can't be found, the stand-in
+writes a `retrying` line with the reason to `stand-in.jsonl` at once and tries for 20 minutes.

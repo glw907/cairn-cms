@@ -18,7 +18,7 @@ Three options run setup without its screens. A run takes one of them at a time, 
 
 `--dry-run` and `--plan` take the answers as more options, and [Set up a site with an agent](./set-up-with-an-agent.md#ask-the-owner-for-the-answers) lists them. When you use `npm create cairn-site`, put `--` before the options, as in `npm create cairn-site -- --help`. `--help` prints every option.
 
-A new folder can hold only npm's files for cairn, which are `package.json`, `package-lock.json`, and `node_modules`, and the `.cairn` folder that an earlier plan or run left.
+A new folder can hold only npm's files for cairn, which are `package.json`, `package-lock.json`, and `node_modules`, and the `.cairn` folder that an earlier plan or run left. Folders with no files in them, such as an empty `.claude`, don't count.
 
 ## Environment
 

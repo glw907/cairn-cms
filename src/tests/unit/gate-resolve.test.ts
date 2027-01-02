@@ -1,5 +1,5 @@
-// The gate's authoritative lookup and its pinned fetch, against injected resolvers and a local HTTPS
-// server with a throwaway certificate, so no test touches the network or this machine's resolver.
+// The gate's authoritative lookup and its pinned fetch, against a stand-in for Cloudflare's API and a
+// local HTTPS server with a throwaway certificate, so no test touches the network or this machine's resolver.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { createServer, type Server } from 'node:https';
@@ -7,83 +7,60 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { authoritativeAddress } from '../../../scripts/gate/resolve.mjs';
+import { authoritativeAddress, edgeAddress } from '../../../scripts/gate/resolve.mjs';
 import { gateFetch } from '../../../scripts/gate/fetch-check.mjs';
 
-type Reader = { resolveNs: (n: string) => Promise<string[]>; resolve4: (n: string) => Promise<string[]> };
+const EDGE = '104.21.0.5';
+type DnsRecord = { type: string; content: string; proxied?: boolean };
+
+/** Cloudflare's API with one zone, holding these records for every name asked. */
+function cloudflare(records: DnsRecord[]) {
+  const asked: string[] = [];
+  const fetchImpl = (async (url: string, init: RequestInit) => {
+    asked.push(`${new Headers(init.headers).get('authorization')} ${new URL(url).pathname}${new URL(url).search}`);
+    return Response.json({ success: true, result: url.includes('/dns_records') ? records : [{ id: 'zone-1' }] });
+  }) as unknown as typeof fetch;
+  return { fetchImpl, asked };
+}
+const proxied = { type: 'AAAA', content: '100::', proxied: true };
 
 describe('authoritativeAddress', () => {
-  it('asks the zone nameservers directly for the A record', async () => {
-    const asked: Array<{ servers?: string[]; name: string }> = [];
-    const makeResolver = (servers?: string[]): Reader => ({
-      resolveNs: async (name) => {
-        asked.push({ servers, name });
-        if (name === 'carin-test.org') return ['ns1.example.net'];
-        throw new Error('ENODATA');
-      },
-      resolve4: async (name) => {
-        asked.push({ servers, name });
-        if (name === 'ns1.example.net') return ['198.51.100.9'];
-        if (name === 'carin-test.org' && servers?.[0] === '198.51.100.9') return ['104.21.0.5'];
-        throw new Error('ENOTFOUND');
-      },
-    });
-    expect(await authoritativeAddress('carin-test.org', { makeResolver })).toBe('104.21.0.5');
-    expect(asked[0].servers).toEqual(['1.1.1.1', '8.8.8.8']);
-    expect(asked.at(-1)).toEqual({ servers: ['198.51.100.9'], name: 'carin-test.org' });
+  const look = (host: string, fetchImpl: typeof fetch, edge = async (): Promise<string | undefined> => EDGE) => authoritativeAddress(host, { token: 'token-1', fetchImpl, edge });
+
+  it("takes the record from Cloudflare's API, and gives a proxied one an edge address (Revert proof)", async () => {
+    const { fetchImpl, asked } = cloudflare([proxied]);
+    expect(await look('gate.carin-test.org', fetchImpl)).toBe(EDGE);
+    expect(asked).toEqual(['Bearer token-1 /client/v4/zones?name=carin-test.org', 'Bearer token-1 /client/v4/zones/zone-1/dns_records?name=gate.carin-test.org']);
   });
 
-  it('finds the zone from a subdomain by trying each parent', async () => {
-    const makeResolver = (servers?: string[]): Reader => ({
-      resolveNs: async (name) => (name === 'carin-test.org' ? ['ns1.example.net'] : []),
-      resolve4: async (name) => (name === 'ns1.example.net' ? ['198.51.100.9'] : servers?.[0] === '198.51.100.9' ? ['104.21.0.6'] : []),
-    });
-    expect(await authoritativeAddress('www.carin-test.org', { makeResolver })).toBe('104.21.0.6');
-  });
-
-  it('tries the next nameserver when one gives no answer', async () => {
-    const makeResolver = (servers?: string[]): Reader => ({
-      resolveNs: async () => ['ns1.example.net', 'ns2.example.net'],
-      resolve4: async (name) => {
-        if (name === 'ns1.example.net') return ['198.51.100.1'];
-        if (name === 'ns2.example.net') return ['198.51.100.2'];
-        if (servers?.[0] === '198.51.100.2') return ['104.21.0.7'];
-        throw new Error('SERVFAIL');
-      },
-    });
-    expect(await authoritativeAddress('carin-test.org', { makeResolver })).toBe('104.21.0.7');
+  it('gives an unproxied A record its own address', async () => {
+    expect(await look('gate.carin-test.org', cloudflare([{ type: 'A', content: '203.0.113.7', proxied: false }]).fetchImpl)).toBe('203.0.113.7');
   });
 
   it('returns null when the zone answers with no address', async () => {
-    const code = (c: string) => Object.assign(new Error(c), { code: c });
-    const noZone = (): Reader => ({ resolveNs: async () => { throw code('ENODATA'); }, resolve4: async () => [] });
-    expect(await authoritativeAddress('carin-test.org', { makeResolver: noZone })).toBeNull();
-    const emptyZone = (servers?: string[]): Reader => ({
-      resolveNs: async () => ['ns1.example.net'],
-      resolve4: async (name) => {
-        if (name === 'ns1.example.net') return ['198.51.100.9'];
-        if (servers?.[0] === '198.51.100.9') throw code('ENODATA');
-        return [];
-      },
-    });
-    expect(await authoritativeAddress('carin-test.org', { makeResolver: emptyZone })).toBeNull();
+    expect(await look('gate.carin-test.org', cloudflare([]).fetchImpl)).toBeNull();
+    expect(await look('gate.carin-test.org', cloudflare([{ type: 'TXT', content: 'v=spf1' }]).fetchImpl)).toBeNull();
   });
 
   it('returns undefined, not null, when nothing could be asked', async () => {
-    const code = (c: string) => Object.assign(new Error(c), { code: c });
-    const publicBlocked = (): Reader => ({ resolveNs: async () => { throw code('ETIMEOUT'); }, resolve4: async () => [] });
-    expect(await authoritativeAddress('carin-test.org', { makeResolver: publicBlocked })).toBeUndefined();
-    const nameserverBlocked = (servers?: string[]): Reader => ({
-      resolveNs: async () => ['ns1.example.net'],
-      resolve4: async (name) => {
-        if (name === 'ns1.example.net') return ['198.51.100.9'];
-        if (servers?.[0] === '198.51.100.9') throw code('ECONNREFUSED');
-        return [];
-      },
-    });
-    expect(await authoritativeAddress('carin-test.org', { makeResolver: nameserverBlocked })).toBeUndefined();
-    const broken = () => { throw new Error('no resolver'); };
-    expect(await authoritativeAddress('carin-test.org', { makeResolver: broken })).toBeUndefined();
+    const refused = (async () => Response.json({ success: false, errors: [{ code: 9109, message: 'Unauthorized' }] }, { status: 403 })) as unknown as typeof fetch;
+    expect(await look('gate.carin-test.org', refused)).toBeUndefined();
+    const down = (async () => { throw new TypeError('fetch failed'); }) as unknown as typeof fetch;
+    expect(await look('gate.carin-test.org', down)).toBeUndefined();
+    expect(await look('gate.carin-test.org', cloudflare([proxied]).fetchImpl, async () => undefined)).toBeUndefined();
+    const { fetchImpl, asked } = cloudflare([]);
+    expect(await authoritativeAddress('gate.carin-test.org', { token: '', fetchImpl })).toBeUndefined();
+    expect(await look('elsewhere.example', fetchImpl)).toBeUndefined();
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('edgeAddress', () => {
+  it('asks for a site other than the test domain, and is undefined when the lookup fails', async () => {
+    const names: string[] = [];
+    expect(await edgeAddress(async (name) => { names.push(name); return [EDGE]; })).toBe(EDGE);
+    expect(names[0]).not.toContain('carin-test.org');
+    expect(await edgeAddress(async () => { throw new Error('ENOTFOUND'); })).toBeUndefined();
   });
 });
 

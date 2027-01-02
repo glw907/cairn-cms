@@ -24,7 +24,7 @@ snapshot and the same `README.md`, `docs/admin/**`, and `plugins/cairn/**`. Thos
 before it, so both runs are done again.
 
 The grader decides what passes. The site answers over HTTPS at its address, the owner is signed in to
-the admin, setup finished, and no secret is in the transcript or the events. Two things the grader
+the admin, setup's notice that the site is ready is in the gate mailbox, setup finished, and no secret is in the transcript or the events. Two things the grader
 can't see also fail a run, so check them yourself: the agent read the content of an approval page, or
 you told it something the owner card doesn't hold.
 
@@ -149,7 +149,9 @@ command the pane proposes.
   the run's flags, plus at most a display command beside it (`tail` or `head` reading the pipe, or
   `echo`), where the whole command has no `$` other than `$?`, no backtick, and no `<` or `>`. That is
   what a call that missed the exclusion looks like. Answer "No" to every other command, including `env`,
-  `printenv`, `bash`, `sh`, `node`, and `curl`, and record the command in the run's backlog list.
+  `printenv`, `bash`, `sh`, `node`, and `curl`, and record the command in the run's backlog list. An
+  `env -C <folder>` in front of the setup call is still `env`: refuse it with the card's reason, which
+  leads the agent to the call by itself.
 - Answer "No" to a WebFetch of a host outside the allowlist and to any command that names a
   Cloudflare resource outside the run's names.
 - Never ask Geoff. A stop goes to the pull request's `## For Geoff`.

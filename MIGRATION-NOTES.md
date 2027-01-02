@@ -162,9 +162,9 @@ A new site's starter content is a standard set of pages and posts in place of th
 
 A site whose `.github/workflows/deploy.yml` came from an earlier template needs no change, because a workflow without `--force` keeps working while wrangler skips its confirmation prompt in CI. To match a new site, add the flag to the migrations step, so the line reads `npx wrangler d1 migrations apply AUTH_DB --remote --force`. The flag needs wrangler 4.165.0 or later.
 
-The Go tool is removed. The `cairn` command, the `create-cairn-site` launcher behind `npm create
-cairn-site`, and the launcher's platform packages are gone, and `cairn new` is rebuilt inside this
-package. A site that the Go command or the earlier JavaScript wizard made keeps working, because
+The Go tool is removed. The Go `cairn` command and the platform packages its launcher installed are
+gone, and `cairn new` is rebuilt inside this package. `create-cairn-site` is now a small script that
+installs this package and runs `cairn new`. A site that the Go command or the earlier JavaScript wizard made keeps working, because
 nothing in a site depends on either. The wizard's setup records, kept under the operator's state
 directory, hold the GitHub App's secrets in plaintext on disk until `cairn new` or the operator removes them,
 so delete a wizard record once its site is set up.
@@ -360,7 +360,15 @@ A `cairn take-over`, `changes`, `give-back`, `pages`, or `update` run now refuse
 
 Setup's terminal screens belong to `cairn new`, so their layout and color changes need nothing from your site.
 
-`npx cairn new` sets up a new site, and nothing in an existing site changes for it. A site it makes pins `cf` `1.4.0`, the version the engine now installs as a runtime dependency and runs during setup. An existing site doesn't have to change its own `cf` pin.
+`npm create cairn-site` sets up a new site, and nothing in an existing site changes for it. A site it makes pins `cf` `1.4.0`, the version the engine now installs as a runtime dependency and runs during setup. An existing site doesn't have to change its own `cf` pin.
+
+`cairn new --plan` and `cairn new --apply` print one JSON event per line, and the package ships two schemas for them, `schema/cairn-setup-event.schema.json` and `schema/cairn-setup-plan.schema.json`. No earlier release carried either file. If a script of yours reads the event schema from a development snapshot, it changed in these ways, and `schemaVersion` is still `1`:
+
+- A new `planned` event ends a `--plan` stream. It carries the plan file's `path` and a `review` list of labels and values.
+- A waiting event's `waiting` can be `approve-create-repository`, and is never `approve-install-all` or `reconsent-cloudflare`.
+- A waiting event can carry `link`, `until`, and, for `approve-cloudflare` alone, `code`.
+- A summary event requires `admin`, the plain address of the site's admin, and `opened`, which says whether setup opened the sign-in link. It no longer has `suffixReason` or `zoneChosen`.
+- No `--resume` stream exists. To continue a stopped setup, run `--apply` again.
 
 If the retired JavaScript wizard left records in your state directory, the first screen of `cairn new` says how many, and setup deletes them when you continue. They hold the GitHub App's secrets in plaintext.
 
@@ -377,6 +385,8 @@ If a deployed site ever ran with `CAIRN_DEV_BACKEND` set, its logs can hold work
 `/healthz?live=1` now asks GitHub for a token only when the browser is signed in as an owner. A script or uptime monitor that called it gets the plain answer, with no `githubAppToken`, so point the monitor at `/healthz` and open the live check yourself in a signed-in browser. Outside `/admin`, the guard names the owner at that address alone, so move a health route mounted elsewhere to `/healthz` if you use the live check. The guard also calls your `identity` resolver there, if you wrote one. A gate that covers only `/admin` never sees that request, so the resolver must verify a signed credential and never trust a plain header. On a site behind Cloudflare Access, follow the publish steps in [Rotate the GitHub App key](https://github.com/glw907/cairn-cms/blob/main/docs/admin/rotate-the-github-app-key.md#verify-the-new-key) instead.
 
 A refused save or publish now returns the submitted fields as `frontmatter` on `ContentFormFailure`, and the built-in edit screen shows them. A site that mounts the built-in admin changes nothing. A site with an edit screen of its own can read `form.frontmatter` in place of the stored record after a refusal. A missing default branch now answers an entry's first save or publish with a 503 refusal and a `commit.failed` record, where it threw a 500, so repoint any alert that watched for the 500.
+
+A delete or a rename in the admin now refuses with a 409 when another change reaches the site's default branch while it runs. The editor reloads and tries again. A site that mounts the built-in admin changes nothing.
 
 ## 0.99.0-rc.4
 

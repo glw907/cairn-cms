@@ -11,6 +11,7 @@
 - [5. The magic-link round trip](#5-the-magic-link-round-trip)
 - [6. Clean up](#6-clean-up)
 - [Notes](#notes)
+- [Appendix: Delete and rename](#appendix-delete-and-rename)
 - [Appendix: Media actions](#appendix-media-actions)
 
 ## What it covers
@@ -122,7 +123,7 @@ Write its output to `$SMOKE/preview.log`, which step 5 reads. It is ready when i
 `Missing required secrets for Worker "cairn-showcase": GITHUB_APP_PRIVATE_KEY_B64` and serves anyway.
 The warning names `.env` among the files it reads; keep a local secret in `.dev.vars`, and never
 in a file git tracks. With no App key a Save fails at the key import, so this smoke covers sign-in and
-the guard, never a commit.
+the guard, never a commit. [Delete and rename](#appendix-delete-and-rename) has a build of its own.
 
 ## 4. Run the checklist
 
@@ -152,6 +153,15 @@ The run printed:
 New post
 href="/admin/editors"
 cairn-admin
+```
+
+When a task changes delete or rename, also send each action without a CSRF token. The guard answers
+403 to both, and the preview's log gains two `guard.refused` records with the reason `csrf`:
+
+```bash
+for a in 'posts?/delete' 'posts/2026-01-15-hello?/rename'; do
+  curl -s -o /dev/null -w '%{http_code}\n' -H "$CK" -H "Origin: $B" -d 'id=x&slug=y' "$B/admin/$a"
+done
 ```
 
 The reference's `New Post` is now `New post`. An editor list renders no entries here, since a default
@@ -274,6 +284,44 @@ line alone. Never stop a `workerd` by name, since other sessions run their own. 
   real App.
 - `cf --json` output is plain JSON. A list command also prints a `result_info:` line to stderr, so
   read stdout alone when you parse it.
+
+## Appendix: Delete and rename
+
+Run this when a task changes either action. It uses the end-to-end build, whose dev backend holds
+the fixture content in memory and signs in a Demo Editor. That backend stands in for GitHub and for
+the guard, so it proves the action's own code in workerd and neither of those two. From
+`examples/showcase`, with nothing on port 4173:
+
+```bash
+B=http://localhost:4173; J="$SMOKE/dev.txt"
+VITE_CAIRN_E2E=1 npx vite build
+CAIRN_DEV_BACKEND=1 CAIRN_DEV_CONTENT=fixtures PUBLIC_ORIGIN=$B \
+  npx vite preview --port 4173 --strictPort --host 127.0.0.1    # a background shell
+curl -s -c "$J" -o /dev/null $B/admin/posts
+CS=$(awk '$6 == "cairn_csrf" {print $7}' "$J")
+post() { curl -s -b "$J" -X POST -H "Origin: $B" -H 'Accept: application/json' \
+  -H 'x-sveltekit-action: true' --data-urlencode "csrf=$CS" --data-urlencode "$2" "$B$1"; echo; }
+file() { curl -s -b "$J" -o /dev/null -w '%{http_code}\n' \
+  "$B/test/branch-file?branch=main&path=src/content/posts/$1.md"; }
+post '/admin/posts/2026-06-first-custom?/rename' 'slug=first-renamed'
+file 2026-06-first-custom; file first-renamed
+post '/admin/posts?/delete' 'id=2026-06-first-empty'
+file 2026-06-first-empty
+curl -s -b "$J" $B/test/last-commit    # the manifest in it lists first-renamed and neither old id
+```
+
+The run on 2027-01-02 printed:
+
+```text
+{"type":"redirect","status":303,"location":"/admin/posts/first-renamed?renamed=1"}
+404
+200
+{"type":"redirect","status":303,"location":"/admin/posts"}
+404
+```
+
+The preview's log holds two `commit.succeeded` records. Stop the server as step 6 does. Step 1
+puts the default build back, and step 4 holds the guard's half of the check.
 
 ## Appendix: Media actions
 

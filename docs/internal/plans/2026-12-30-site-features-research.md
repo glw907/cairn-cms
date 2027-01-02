@@ -270,3 +270,10 @@ A Search button, a tag link, a `/tags` or `/contact` route of cairn's, a request
 - **A person's check.** Cloudflare's live spam check may hold an automated browser. The rule in `cairn-releasing` applies: rerun once with a window, and if it still holds, ask Geoff once. No test key goes on a deployed site to get around it.
 - **The sweep.** `groupReads` in `scripts/gate/sweep.mjs` has no Turnstile group, and `checkScopes` doesn't probe one. Both need it before the first site is made, or its widget would be left behind.
 - **The harness run.** One `scripted` run. The naive and owner runs belong to the release round.
+
+## 15. What `sign-in-probe` found
+
+Run on 2027-01-02 with cf 1.4.0 and the environment `cloudflare/run.ts` gives it.
+
+- **A refusal.** `cf turnstile widgets create` with a token that lacks the permission exits 1 and prints nothing to stdout. Its last line on stderr is `{"error":{"kind":"api","message":"Authentication error","status":403,"errors":[{"code":10000,"message":"Authentication error"}],"messages":[],"hint":"Check your API token permissions"}}`. The status is 403 and the code is 10000. `readFailure` in `run.ts` keeps the kind and the status, and not the code.
+- **A list proves nothing.** The same token listed the account's widgets and exited 0. Its policies held no Turnstile group. Setup learns whether it may create a widget only by creating one.

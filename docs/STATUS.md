@@ -25,6 +25,9 @@ Start the chain for docs/internal/plans/2026-12-30-site-features-spec.md by buil
 
 Events wait behind the beta (#573). The records plan is paused.
 
+The clean-room token `ws-cairn-cleanroom` holds account-wide Turnstile write for this round (added 2027-01-02). When
+`features-close` merges, ask Geoff whether to remove it.
+
 Open: `scripts/gate/grade.mjs`, to fix before the next proving run (#833), the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's
 delete-refusal sample, which needs a pixel task (#674), the client-chunk import (#548), and Pennant's banner-split
 hardening (#539).

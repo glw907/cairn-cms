@@ -3,6 +3,7 @@
 Initiative: theme-garden
 Status: approved 2026-12-30 (Geoff: "I do.")
 Merge rule: deviation
+Amended: 2027-01-02, on Geoff's "go with two stages, cleanup chain beside site-features": the beta-cleanup round runs beside this one and gives way to it.
 
 This round gives a cairn site three features that its record turns on or off: search, a contact form, and tag pages. It is done when `cairn new` makes a deployed site with all three working, and their browser tests pass in all three themes. It runs after `setup-agent` and before the release, so 907.life can start on the beta with what it has today.
 

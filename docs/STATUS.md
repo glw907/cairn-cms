@@ -5,32 +5,32 @@ Present tense only; history lives in git and PR bodies, orientation in `CLAUDE.m
 ## Current state
 
 Published stable: **`0.98.0`** on npm `latest` (`@glw907/cairn-cms`, `@glw907/cairn-cms-dev`).
-The `cairn` command lives in the engine package, and `cairn help` lists what it runs. `cairn new` is built, its account
-steps and screens included.
+The `cairn` command lives in the engine package, and `cairn help` lists what it runs.
 `next` serves **`0.99.0-rc.4`**; nothing new is published. Geoff ruled on 2026-11-07 that `0.99.0` takes no stable
 from it: the setup rebuild (`cairn new`) forms the next release, and nothing ships until then.
 
-- Round `setup-format` is done (2026-12-28): the setup screens have their final look, and Esc goes back.
-- The chain of `docs/internal/plans/2026-12-25-setup-live-spec.md` is done: all 29 tasks merged by 2026-12-30.
-- The chain of `docs/internal/plans/2026-12-28-setup-agent-spec.md` is done: all 26 tasks merged by 2027-01-02.
+- Rounds `setup-format`, `setup-live`, `setup-agent`, and `beta-fixes` are done, so `cairn new` creates a real site and
+  an agent can set one up for its owner. Nothing from them is published.
 
 ## Immediate next action
 
-Rounds `setup-live` and `setup-agent` are done, so `cairn new` creates a real site and an agent can set one up for its
-owner. Nothing from them is published. The chain of round `site-features` (search, a contact form, and tag pages;
-Geoff, 2026-12-30) is running, and the release round, which cuts the beta, follows it. To restart the chain:
+The chain of round `site-features` (search, a contact form, and tag pages; Geoff, 2026-12-30) is running. To restart it:
 ```text
 Start the chain for docs/internal/plans/2026-12-30-site-features-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-30-site-features-spec.md, by building-from-specs "Chains".`
 ```
 
-Events wait behind the beta (#573). The records plan is paused.
+Round `beta-cleanup` (three bugs, the beta release tools, and a dependency survey) is approved (Geoff, 2027-01-02). It
+runs beside `site-features` and gives way to it. To start or restart its chain:
+```text
+Start the chain for docs/internal/plans/2027-01-02-beta-cleanup-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2027-01-02-beta-cleanup-spec.md, by building-from-specs "Chains".`
+```
 
-The clean-room token `ws-cairn-cleanroom` holds account-wide Turnstile write for this round (added 2027-01-02). When
-`features-close` merges, ask Geoff whether to remove it.
-
-Open: `scripts/gate/grade.mjs`, to fix before the next proving run (#833), the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's
-delete-refusal sample, which needs a pixel task (#674), the client-chunk import (#548), and Pennant's banner-split
-hardening (#539).
+The release round, which cuts the beta, follows both. Its spec is written after `features-close`, and its first task
+updates the dependencies. Events wait behind the beta (#573). The records plan is paused.
+The clean-room token `ws-cairn-cleanroom` holds account-wide Turnstile write for `site-features` (added 2027-01-02).
+When `features-close` merges, ask Geoff whether to remove it.
+Open: the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's delete-refusal sample, which needs
+a pixel task (#674), the client-chunk import (#548), and Pennant's banner-split hardening (#539).
 
 1. Geoff's 907.life live setup waited for Survey (his ruling, 2026-11-14), which has landed.
    Next is an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that

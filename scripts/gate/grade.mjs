@@ -838,9 +838,9 @@ export async function grade({ runDir, deps, end, reason }) {
   const failedReads = reads.filter((read) => !read.ok);
   const finished = setupFinished(timed);
   const endState = { live, ownerSignedIn: signedIn, readyNotice: mail, versionsMatchCandidate: versions, ...(isScripted ? {} : { setupFinished: finished }), noSecrets };
-  const standInFailure = standIn.findLast((entry) => entry.action === 'failed');
+  const standInFailure = standIn.filter((entry) => entry.action === 'failed').at(-1);
   // A stand-in closed during its tries fails with the closed browser as its reason, and the tries name the cause.
-  const standInTries = standIn.findLast((entry) => entry.action === 'retrying');
+  const standInTries = standIn.filter((entry) => entry.action === 'retrying').at(-1);
   const standInReason = standInFailure && !signedIn.ok
     ? `the stand-in failed: ${standInFailure.reason ?? 'no reason was recorded'}${standInTries ? `; before that it was retrying: ${standInTries.reason}` : ''}`
     : '';

@@ -156,13 +156,13 @@ describe('writeSiteFiles', () => {
     put('notes.md', 'mine\n');
     const removed: string[] = [];
     const real = vi.mocked(readdir).getMockImplementation()!;
-    vi.mocked(readdir).mockImplementation(((path: string, options: { withFileTypes: true }) => {
-      if (path.endsWith('.cc-writes')) {
+    vi.mocked(readdir).mockImplementation((path, options) => {
+      if (String(path).endsWith('.cc-writes')) {
         rmSync(path, { recursive: true });
-        removed.push(path);
+        removed.push(String(path));
       }
       return real(path, options);
-    }) as unknown as typeof readdir);
+    });
     try {
       await expect(checkNewFolder(site)).rejects.toMatchObject({
         conditionId: 'setup.folder-not-empty',

@@ -132,6 +132,18 @@ describe('writeSiteFiles', () => {
     expect(snapshot()).toEqual(before);
   });
 
+  it("names a folder that it can't read among what the folder holds (Revert proof)", async () => {
+    mkdirSync(join(site, 'locked'), { mode: 0o000 });
+    try {
+      await expect(checkNewFolder(site)).rejects.toMatchObject({
+        conditionId: 'setup.folder-not-empty',
+        message: expect.stringContaining('  locked/'),
+      });
+    } finally {
+      chmodSync(join(site, 'locked'), 0o755);
+    }
+  });
+
   it('finishes a run that stopped between two files', async () => {
     put('package.json', LAUNCHER_PACKAGE);
     // A folder that takes no new file stops the run at the first file inside it.

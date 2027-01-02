@@ -114,9 +114,19 @@ export async function checkNewFolder(root: string): Promise<void> {
   if (foreign.length > 0) throw folderNotEmpty(root, foreign);
 }
 
-/** Whether a folder holds nothing but folders, however deep they go. A link counts as something it holds. */
+/**
+ * Whether a folder holds nothing but folders, however deep they go. A link counts as something it holds, and so
+ * does what this user can't read.
+ */
 async function holdsOnlyFolders(folder: string): Promise<boolean> {
-  const entries = await readdir(folder, { withFileTypes: true });
+  let entries;
+  try {
+    entries = await readdir(folder, { withFileTypes: true });
+  } catch (err) {
+    const { code } = err as NodeJS.ErrnoException;
+    if (code === 'EACCES' || code === 'EPERM') return false;
+    throw err;
+  }
   if (!entries.every((entry) => entry.isDirectory())) return false;
   for (const { name } of entries) if (!(await holdsOnlyFolders(join(folder, name)))) return false;
   return true;

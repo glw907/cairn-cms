@@ -221,6 +221,14 @@ describe('a scripted run', () => {
     expect(outcome.detail).not.toContain('wrong candidate');
   });
 
+  it("adds the stand-in's own reason to the leg's failure when nobody signed in (Revert proof)", async () => {
+    const run = await makeRun({ withStandIn: false });
+    await asScripted(run, ['{"screen":"done","action":"failed","reason":"the stand-in failed to sign in"}']);
+    await writeFile(path.join(run.runDir, 'stand-in.jsonl'), JSON.stringify({ kind: 'stand-in', action: 'failed', at: at(GOAL + 31), reason: 'the admin never loaded' }));
+    const outcome = (await grade({ runDir: run.runDir, deps: run.deps })).outcome;
+    expect(outcome.detail).toBe('the scripted leg failed at "done": the stand-in failed to sign in; the stand-in failed: the admin never loaded');
+  });
+
   it('fails when the leg never reached the done screen', async () => {
     const run = await makeRun();
     await asScripted(run, ['{"screen":"watch","action":"seen"}']);

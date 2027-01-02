@@ -106,7 +106,7 @@ export async function runApply({ endpoints, streams, planPath, ...options }: App
     const { admin, ownerEmail } = summary;
     const askForLink = `go to ${admin} and ask for a sign-in link with ${ownerEmail}.`;
     const sentence = opened
-      ? `Setup opened your site's admin in your browser, signed in. If it didn't open, ${askForLink}`
+      ? `Setup opened a sign-in page in your browser. Select Confirm sign-in there to open your site's admin. If the page didn't open, ${askForLink}`
       : `Your site is live. To sign in to its admin, ${askForLink}`;
     // No sign-in link is on this stream, so the facts leave it out and no line points at one.
     const hasSignIn = runner.source === 'profile';

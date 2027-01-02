@@ -25,3 +25,11 @@ it('leaves out what a failure has nothing to say of', async () => {
   await showFailure(await open(fake), { happened: 'It ended.', did: 'Nothing was created.', do: 'Run it again.' });
   expect(readSentences(fake)).not.toContain('Left in place');
 });
+
+it("says after what to do that npm's own error lines add nothing (Revert proof)", async () => {
+  const fake = fakeTerminal({ env: DARK });
+  await showFailure(await open(fake), FAILURE);
+  const text = readSentences(fake);
+  const note = text.indexOf('npm can print error lines after this.');
+  expect(note).toBeGreaterThan(text.indexOf(FAILURE.do));
+});

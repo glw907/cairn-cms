@@ -350,8 +350,19 @@ it('the first sign-in link is opened and never printed (Revert proof)', async ()
   }
   expect(lines.at(-1)).toMatchObject({
     summary: { opened: true },
-    sentence: `Setup opened your site's admin in your browser, signed in. If it didn't open, go to https://${HOST}/admin and ask for a sign-in link with ${EMAIL}.`,
+    sentence: `Setup opened a sign-in page in your browser. Select Confirm sign-in there to open your site's admin. If the page didn't open, go to https://${HOST}/admin and ask for a sign-in link with ${EMAIL}.`,
   });
+});
+
+it('the closing sentence says the owner still has to confirm the sign-in (Revert proof)', async () => {
+  const world = await open();
+  await plan(world);
+  const { lines } = await applyWhole(world);
+  expect(lines.at(-1)).toMatchObject({
+    summary: { opened: true },
+    sentence: expect.stringContaining('Select Confirm sign-in there'),
+  });
+  expect(lines.at(-1)?.sentence).not.toContain('signed in');
 });
 
 it('every line matches the event schema', async () => {

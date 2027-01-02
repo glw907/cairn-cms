@@ -47,7 +47,7 @@ function drawSignIn(address: string, link: string | undefined, look: Look): Row[
     return [drawSetting('Sign in', `An earlier run of setup opened your sign-in link. To get a new one, go to ${page}`, look)];
   }
   return [
-    drawSetting('Sign in', 'The link works once, for 10 minutes. Setup opened it in your browser.', look),
+    drawSetting('Sign in', 'Setup opened this link in your browser. Select Confirm sign-in there. The link works once, for 10 minutes.', look),
     BLANK,
     { lead: MARGIN, text: look.link(link), isUnbroken: true },
   ];

@@ -463,8 +463,8 @@ describe('the screens of a run', () => {
 
   Site name        Tidewater
   Address          https://tidewater.example.com
-  Sign in          The link works once, for 10 minutes. Setup opened it in
-                   your browser.
+  Sign in          Setup opened this link in your browser. Select Confirm
+                   sign-in there. The link works once, for 10 minutes.
 
   https://tidewater.example.com/admin/auth/confirm?token={token}
 
@@ -498,8 +498,8 @@ it('finished, with everything that can need the owner', async () => {
 
   Site name        Field Notes
   Address          https://www.example.com
-  Sign in          The link works once, for 10 minutes. Setup opened it in
-                   your browser.
+  Sign in          Setup opened this link in your browser. Select Confirm
+                   sign-in there. The link works once, for 10 minutes.
 
   https://www.example.com/admin/auth/confirm?token=sample
 

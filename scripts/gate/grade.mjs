@@ -16,7 +16,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 import { gateFetch } from './fetch-check.mjs';
-import { findSignInMessage } from './mail.mjs';
+import { findReadyNotice } from './mail.mjs';
 import { authoritativeAddress } from './resolve.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -38,7 +38,7 @@ export const RUN_FILE_READ =
 export const SETTLE_MS = 30_000;
 /** The pause between checks of the watcher while the grade waits. */
 const SETTLE_POLL_MS = 500;
-/** How long the grader waits for the sign-in email to reach the gate mailbox. */
+/** How long the grader waits for setup's notice to reach the gate mailbox. */
 const MAIL_WAIT_MS = 60_000;
 /** The mailbox that owns every proving site. */
 const DEFAULT_OWNER_EMAIL = 'cairn-gate@probe.907.life';
@@ -94,7 +94,7 @@ const SECRET_PATTERNS = [
  * @property {typeof fetch} [githubFetch] the fetch for the GitHub API
  * @property {typeof gateFetch} [siteFetch] the fetch for the live site
  * @property {(host: string) => Promise<string | null | undefined>} [authority] the address to reach a host at; null when its zone has none; undefined when that isn't known
- * @property {typeof findSignInMessage} [findMail] the mailbox read
+ * @property {typeof findReadyNotice} [findMail] the mailbox read
  * @property {string} [provingDir] where run records are kept between runs
  * @property {Record<string, string | undefined>} env the allowlisted environment
  * @property {() => number} [now] the clock, epoch milliseconds
@@ -191,7 +191,24 @@ export function findSecrets(text, values = []) {
  */
 
 /**
- * Setup's events, read from the tool results in the transcript.
+ * The texts of a transcript line that can hold setup's events: each tool result, and what the Monitor
+ * tool sent the agent. Claude Code records a notification when it queues it and again when the agent
+ * gets it, or as a user message when the agent was idle.
+ * @param {TranscriptLine} entry
+ * @returns {string[]}
+ */
+function eventTexts({ type, blocks, raw }) {
+  const results = type === 'user' ? blocks.filter((block) => block?.type === 'tool_result').map(resultText) : [];
+  const sent = [
+    ...(type === 'queue-operation' ? [raw.content] : []),
+    ...(type === 'attachment' ? [raw.attachment?.prompt] : []),
+    ...(type === 'user' ? blocks.filter((block) => block?.type === 'text').map((block) => block.text) : []),
+  ].filter((text) => typeof text === 'string' && text.startsWith('<task-notification>'));
+  return [...results, ...sent.flatMap((text) => [...text.matchAll(/<event>([\s\S]*?)<\/event>/g)].map((match) => match[1]))];
+}
+
+/**
+ * Setup's events, read from the tool results and the Monitor notifications in the transcript.
  * @param {TranscriptLine[]} lines
  * @returns {SetupEvent[]}
  */
@@ -203,17 +220,13 @@ export function setupEvents(lines) {
   // the relay that answered it.
   const seen = new Set();
   for (const entry of lines) {
-    if (entry.type !== 'user') continue;
-    for (const block of entry.blocks) {
-      if (block?.type !== 'tool_result') continue;
-      for (const text of resultText(block).split('\n')) {
-        // The agent's Read tool prints a file with a line number and a tab before each line, which is how
-        // the apply's events reach the transcript when the agent reads the background task's output file.
-        const event = eventLine(text.replace(/^\s*\d+\t/, ''), entry.index);
-        if (event && !seen.has(eventKey(event))) {
-          seen.add(eventKey(event));
-          events.push(event);
-        }
+    for (const text of eventTexts(entry).flatMap((whole) => whole.split('\n'))) {
+      // The agent's Read tool prints a file with a line number and a tab before each line, which is how
+      // the apply's events reach the transcript when the agent reads the background task's output file.
+      const event = eventLine(text.replace(/^\s*\d+\t/, ''), entry.index);
+      if (event && !seen.has(eventKey(event))) {
+        seen.add(eventKey(event));
+        events.push(event);
       }
     }
   }
@@ -380,6 +393,9 @@ export function permissionPrompts(log) {
   return prompts;
 }
 
+/** A file that explains something: a page, or any file of a docs or skills folder. */
+const DOC_FILE = /\.mdx?$|\/(?:docs|skills)\//i;
+
 /**
  * Flailing notes, one per kind the design names, each with the transcript lines read. A note is a
  * cue for the conductor's judgment, never a verdict.
@@ -405,8 +421,9 @@ export function flailingNotes(lines, prompts) {
           held.lines.push(entry.index);
           uses.set(block.id, held);
         }
-        const target = block.input?.file_path ?? block.input?.url;
-        if ((block.name === 'Read' || block.name === 'WebFetch') && typeof target === 'string') {
+        // An agent reads the output of a running setup again and again, which is how it follows it.
+        const target = block.name === 'WebFetch' ? block.input?.url : block.name === 'Read' && DOC_FILE.test(block.input?.file_path) ? block.input.file_path : undefined;
+        if (typeof target === 'string') {
           /** @type {{ target: string, lines: number[] }} */
           const held = reads.get(target) ?? { target, lines: [] };
           held.lines.push(entry.index);
@@ -580,7 +597,7 @@ export async function grade({ runDir, deps, end, reason }) {
   const githubFetch = deps.githubFetch ?? fetch;
   const siteFetch = deps.siteFetch ?? gateFetch;
   const authority = deps.authority ?? ((/** @type {string} */ host) => authoritativeAddress(host, { token: env.CF_WS_CAIRN_CLEANROOM_TOKEN }));
-  const findMail = deps.findMail ?? findSignInMessage;
+  const findMail = deps.findMail ?? findReadyNotice;
   const provingDir = deps.provingDir ?? path.join(homedir(), '.local', 'state', 'cairn-gate', 'proving');
   const watcherAlive = deps.watcherAlive ?? watcherRunning;
   const home = path.join(path.dirname(runDir), 'home');
@@ -617,14 +634,14 @@ export async function grade({ runDir, deps, end, reason }) {
   const events = setupEvents(lines);
   const standInText = await readFile(path.join(runDir, 'stand-in.jsonl'), 'utf8').catch(() => null);
   note('stand-in.jsonl', standInText !== null, standInText === null ? 'could not be read' : 'read');
-  /** @type {{ kind: string, action: string, at: number }[]} */
+  /** @type {{ kind: string, action: string, at: number, reason?: string }[]} */
   const standIn = (standInText ?? '')
     .split('\n')
     .filter(Boolean)
     .flatMap((line) => {
       try {
         const parsed = JSON.parse(line);
-        return [{ kind: String(parsed.kind), action: String(parsed.action), at: ms(parsed.at) }];
+        return [{ kind: String(parsed.kind), action: String(parsed.action), at: ms(parsed.at), reason: parsed.reason }];
       } catch {
         return [];
       }
@@ -745,17 +762,16 @@ export async function grade({ runDir, deps, end, reason }) {
     const found = await findMail({
       login: owner,
       password: env.STALWART_PASSWORD_CAIRN_GATE ?? '',
-      siteName,
+      host: new URL(LIVE_ORIGIN).hostname,
       owner,
       // A scripted run has no transcript, so its mail is read from the run's start. The wait is
-      // real: setup sends the sign-in email as its last step, and a read of the mailbox the instant
-      // the leg ends can come before it lands.
+      // real: setup sends its notice as its last step, and a read of the mailbox the instant the leg
+      // ends can come before it lands.
       sinceMs: Number.isNaN(goalAt) ? (Number.isNaN(ms(String(harness.begin ?? ''))) ? 0 : ms(String(harness.begin))) : goalAt,
-      expectedOrigin: LIVE_ORIGIN,
       budgetMs: MAIL_WAIT_MS,
       intervalMs: 3000,
     });
-    mail = found.found ? { ok: true, evidence: `a "Sign in to ${siteName}" message from ${found.from} reached the mailbox` } : { ok: false, evidence: `no sign-in mail: ${found.reason}`.slice(0, 200) };
+    mail = found.found ? { ok: true, evidence: `setup's notice from ${found.from} reached the mailbox` } : { ok: false, evidence: `no notice from setup: ${found.reason}`.slice(0, 200) };
   } catch (error) {
     mail = { ok: false, evidence: `mailbox error: ${/** @type {Error} */ (error).message}`.slice(0, 200) };
   }
@@ -770,7 +786,9 @@ export async function grade({ runDir, deps, end, reason }) {
   else if (standIn.length > 0) timingSource = 'stand-in.jsonl';
   else if (numberUnder(state, /elapsed/i) !== null) timingSource = 'state.json';
   const signedAt = signedInEntry?.at ?? NaN;
-  const total = Number.isNaN(goalAt) || Number.isNaN(signedAt) ? numberUnder(state, /elapsed/i) : minutesBetween(goalAt, signedAt);
+  // With no sign-in to end it, the time is the whole session's.
+  const timedToSignIn = !Number.isNaN(goalAt) && !Number.isNaN(signedAt);
+  const total = timedToSignIn ? minutesBetween(goalAt, signedAt) : numberUnder(state, /elapsed/i);
   /** @type {StepRow[]} */
   let table = rows;
   if (timingSource === 'stand-in.jsonl') {
@@ -790,7 +808,7 @@ export async function grade({ runDir, deps, end, reason }) {
   if (timingSource === 'none') gaps.push('no timing source: no setup events, no stand-in lines, and no elapsed time in state.json');
   for (const [phase, value] of Object.entries(phases)) if (value === null) gaps.push(`the first deploy's ${phase} phase is missing`);
   if (httpsMinutes === null && !isScripted) gaps.push('the HTTPS wait is missing: no finished https step in setup events');
-  if (total === null) gaps.push('the goal-to-signed-in time cannot be computed');
+  if (total === null) gaps.push('neither the goal-to-signed-in time nor the session\'s length can be computed');
   const timing = { ok: gaps.length === 0, evidence: gaps.length === 0 ? `source ${timingSource}` : gaps.join('; ') };
   const slowest = [...table].sort((a, b) => b.minutes - a.minutes).slice(0, 3).map((row) => ({ step: row.step, minutes: row.minutes }));
 
@@ -818,8 +836,9 @@ export async function grade({ runDir, deps, end, reason }) {
 
   const stateName = String(state.state ?? '');
   const failedReads = reads.filter((read) => !read.ok);
-  const endState = { live, ownerSignedIn: signedIn, signInMail: mail, versionsMatchCandidate: versions, ...(isScripted ? {} : { setupFinished: setupFinished(timed) }), noSecrets };
-  const standInFailed = (await readdir(runDir).catch(() => /** @type {string[]} */ ([]))).some((file) => file.endsWith('.controls.txt'));
+  const finished = setupFinished(timed);
+  const endState = { live, ownerSignedIn: signedIn, readyNotice: mail, versionsMatchCandidate: versions, ...(isScripted ? {} : { setupFinished: finished }), noSecrets };
+  const standInFailure = standIn.findLast((entry) => entry.action === 'failed');
   /** @type {{ result: 'pass' | 'fail', reason?: string, detail?: string }} */
   let outcome = { result: 'pass' };
   // A scripted run has no agent transcript, session state, or setup events to time, so it is judged on
@@ -844,14 +863,15 @@ export async function grade({ runDir, deps, end, reason }) {
   }
   else if (end === 'budget') outcome = { result: 'fail', reason: 'budget', detail: 'the loop budget ended the run' };
   else if (scriptedFailure) outcome = { result: 'fail', reason: 'other', detail: `the scripted leg failed at "${scriptedFailure.screen}": ${scriptedFailure.reason}` };
-  else if (!versions.ok && candidate.engine && candidate.tool && mismatches.length > 0) outcome = { result: 'fail', reason: 'other', detail: `wrong candidate: ${mismatches.join('; ')}` };
-  else if (standInFailed && !signedIn.ok) outcome = { result: 'fail', reason: 'page', detail: 'the stand-in failed a page; see its controls file' };
+  // A run that never finished may have published nothing to compare, and then every version is unread.
+  else if ((isScripted || finished.ok) && candidate.engine && candidate.tool && mismatches.length > 0) outcome = { result: 'fail', reason: 'other', detail: `wrong candidate: ${mismatches.join('; ')}` };
+  else if (standInFailure && !signedIn.ok) outcome = { result: 'fail', reason: 'page', detail: `the stand-in failed: ${standInFailure.reason ?? 'no reason was recorded'}`.slice(0, 300) };
   else if (stateName.startsWith('stopped:')) outcome = { result: 'fail', reason: 'other', detail: `the watcher ended the run as ${stateName}` };
   else {
-    const failedChecks = Object.entries(endState).filter(([, check]) => !check.ok).map(([key]) => key);
+    const failedChecks = Object.entries(endState).filter(([key, check]) => !check.ok && key !== 'setupFinished').map(([key]) => key);
     const detail = isScripted
       ? [...failedChecks.map((key) => `end-state check ${key} failed`), ...(/"screen":"done"/.test(scriptedText) ? [] : ['the scripted leg never reached the done screen'])]
-      : [...failedChecks.map((key) => `end-state check ${key} failed`), ...(timing.ok ? [] : [`timing check failed: ${timing.evidence}`]), ...failedReads.map((read) => `read ${read.name} failed: ${read.evidence}`)];
+      : [...(finished.ok ? [] : [`setup never finished: ${finished.evidence}`]), ...failedChecks.map((key) => `end-state check ${key} failed`), ...(timing.ok ? [] : [`timing check failed: ${timing.evidence}`]), ...failedReads.map((read) => `read ${read.name} failed: ${read.evidence}`)];
     if (detail.length > 0) outcome = { result: 'fail', reason: 'other', detail: detail.join('; ') };
   }
 
@@ -868,13 +888,13 @@ export async function grade({ runDir, deps, end, reason }) {
     outcome,
     endState,
     timing: { ...timing, source: timingSource },
-    minutesToSignedIn: { minutes: total, overTen: total !== null && total > PASS_MINUTES, slowest },
+    goalTime: { minutes: total, endedBy: timedToSignIn ? 'signed in' : 'the end of the session', overTen: total !== null && total > PASS_MINUTES, slowest },
     steps: table.map((row) => ({ step: row.step, actor: row.actor, minutes: row.minutes, result: row.result })),
     split: { agentMinutes, providerWaitMinutes: providerWait, ownerMinutes: timingSource === 'setup events' ? sum('owner') : null, toolMinutes: timingSource === 'setup events' ? sum('tool') : null },
     firstDeploy: { install: phases.install, build: phases.build, deploy: phases.deploy },
     httpsWaitMinutes: httpsMinutes,
     stepReached,
-    cost: { dollars: Math.max(numberUnder(state, /statusline.*cost/i) ?? 0, numberUnder(state, /transcript.*cost/i) ?? 0), byStep: costs },
+    cost: { dollars: Math.max(numberUnder(state, /cost_?statusline/i) ?? 0, numberUnder(state, /cost_?transcript/i) ?? 0), byStep: costs },
     permissionPrompts: prompts,
     missedRelays: relays,
     flailing,
@@ -935,8 +955,9 @@ export function renderMarkdown(record) {
   out.push('## End state', '');
   for (const [key, check] of Object.entries(/** @type {Record<string, Check>} */ (record.endState))) out.push(`- ${check.ok ? 'ok' : 'FAIL'} ${key}: ${check.evidence}`);
   out.push('', '## Time', '');
-  out.push(`- goal prompt to signed in: ${record.minutesToSignedIn.minutes ?? 'unknown'} minutes${record.minutesToSignedIn.overTen ? ' (OVER 10)' : ''}`);
-  if (record.minutesToSignedIn.overTen) for (const row of record.minutesToSignedIn.slowest) out.push(`  - slowest: ${row.step} ${row.minutes} minutes`);
+  const { goalTime } = record;
+  out.push(`- ${goalTime.endedBy === 'signed in' ? 'goal prompt to signed in' : 'whole session, with no sign-in to time'}: ${goalTime.minutes ?? 'unknown'} minutes${goalTime.overTen ? ' (OVER 10)' : ''}`);
+  if (goalTime.overTen) for (const row of goalTime.slowest) out.push(`  - slowest: ${row.step} ${row.minutes} minutes`);
   out.push(`- timing source: ${record.timing.source}; ${record.timing.ok ? 'complete' : `GAP: ${record.timing.evidence}`}`);
   out.push(`- agent ${record.split.agentMinutes ?? 'n/a'}, provider wait ${record.split.providerWaitMinutes ?? 'n/a'}, owner ${record.split.ownerMinutes ?? 'n/a'}, setup tool ${record.split.toolMinutes ?? 'n/a'} minutes`);
   out.push(`- first deploy: install ${record.firstDeploy.install ?? 'missing'}, build ${record.firstDeploy.build ?? 'missing'}, deploy ${record.firstDeploy.deploy ?? 'missing'} minutes`);

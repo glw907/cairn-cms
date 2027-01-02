@@ -103,14 +103,16 @@ the room in between is killed. A watcher still alive at the limit is a failed re
 settled`. A grade with `--end` skips the wait, because a stalled room may still be live.
 
 The run file and the background output are read through `cleanroom shell`, as the clean room's user,
-because their directories are closed to every other user. The setup events come from tool results in
-the transcript, including the ones the agent read with its Read tool, which prints each line behind a
-number and a tab. An event that only a background output file holds still counts for the timing.
+because their directories are closed to every other user. The setup events come from the
+transcript: from tool results, including the ones the agent read with its Read tool, which prints each
+line behind a number and a tab, and from the Monitor tool's notifications. An event that only a background output file holds still counts for the timing.
 
 A read that fails is a failed check, and the record lists each by name. The outcome is `pass`, or
 `fail` with `cost`, `time`, `stall`, `page`, `budget`, or `other`; a version unlike the candidate's
-is `other: wrong candidate`. The end-state checks each carry an evidence line: the site is live, the
-owner is signed in, the sign-in mail is in the mailbox, the installed versions equal the candidate's,
+is `other: wrong candidate`. A `page` failure quotes the reason the stand-in recorded. An agent run
+whose setup never finished says so first, since its versions can be unread only because nothing was
+published. The end-state checks each carry an evidence line: the site is live, the
+owner is signed in, setup's notice that the site is ready is in the mailbox, the installed versions equal the candidate's,
 setup finished (an agent run only), and no secret is in the transcript or the background output.
 
 `--end stall` or `--end budget` records that the executor, the session running the proving loop,
@@ -122,10 +124,12 @@ The deploy phases come from the first `deploy` workflow run's job steps: install
 `npm ci` or `npm install`, build is `npm run check` and `npm run build`, and deploy is the migration
 and `cf deploy`. The HTTPS wait is the minutes of the `https` step in setup's events. A scripted leg
 has no events, so its record says it doesn't measure that wait, and the check passes without it.
+The goal-to-signed-in time ends at the owner's first signed-in admin page. With no sign-in, the record
+gives the whole session's length and says so.
 Provider waits are the `https` and `push` steps, and the agent's minutes are what remains of the
 goal-to-signed-in time after setup's own steps. A missing source, phase, or HTTPS time fails the
 timing check and the run as `other`. Permission prompts are read from the session log, and the
-flailing notes (a command that failed three times, a file read three times, a doc question put to the
+flailing notes (a command that failed three times, a doc read three times, a doc question put to the
 owner, three prompts) are cues for the conductor, each with the lines read.
 
 ## The release rule
@@ -188,7 +192,7 @@ change.
 | `grade.mjs` | Reads a finished run and writes its record. |
 | `gate.mjs` | The smoke, the browser session, and the command line. |
 | `sweep.mjs` | Lists, deletes, and probes, over the Cloudflare and GitHub APIs. |
-| `mail.mjs` | Reads the gate mailbox over JMAP; a method error throws. |
+| `mail.mjs` | Reads the gate mailbox over JMAP: setup's notice that the site is ready, or one request's sign-in message. A method error throws. |
 | `browser.mjs` | Playwright: classifies each URL, clicks GitHub's pages, fails an unknown one through `failPage`, lists and deletes Apps, publishes through the admin. |
 | `stand-in.mjs` | The person at the browser while `cairn new` runs: tails `urls.log`, follows setup's page through GitHub's three steps (the repository, the app, and the install on that repository alone), opens the sign-in link once and clears its query from the log, ends on a signed-in admin page, and writes `stand-in.jsonl`. A page it cannot clear in 2 minutes fails through `failPage`. |
 | `totp.mjs` | RFC 6238 codes for the machine account's sign-in. |

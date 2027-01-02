@@ -1,14 +1,13 @@
-// The gate's mailbox reader over JMAP. It finds the sign-in message one request caused and checks
-// that the mailbox answers, for the smoke. A JMAP method error is never read as an empty mailbox.
+// The gate's mailbox reader over JMAP. It finds setup's notice that a site is ready, finds the sign-in
+// message one request caused, and checks that the mailbox answers, for the smoke. A JMAP method error
+// is never read as an empty mailbox.
 
 /**
- * @typedef {object} MailQuery
+ * @typedef {object} MailboxQuery
  * @property {string} login the mailbox
  * @property {string} password its password; used for the basic-auth header only
- * @property {string} siteName the site's name; the subject is `Sign in to <name>`
- * @property {string} owner the address the link was requested for
- * @property {number} sinceMs the time the request was made
- * @property {string} expectedOrigin the origin the link must carry
+ * @property {string} owner the address the message was sent to
+ * @property {number} sinceMs the time the request was made, or the run began
  * @property {string} [sessionUrl] the JMAP session (`https://ward.907.life/.well-known/jmap`, the host that serves it; `907.life` answers 308 to it)
  * @property {string[]} [trustedHosts] other hosts a redirect may take the credentials to; by default the session host's registrable domain
  * @property {typeof fetch} [fetchImpl] the fetch
@@ -72,21 +71,20 @@ export function isTrustedRedirect(from, to, trusted) {
 }
 
 /**
- * Poll the gate mailbox over JMAP for the sign-in message the request caused: received after the
- * request, to the owner, with the site's sign-in subject, in any mailbox. Never "the newest message".
- * @param {MailQuery} query
- * @returns {Promise<{ found: true, from: string, url: string } | { found: false, reason: string }>}
- *  a message and its link, or why none came; throws when a JMAP method answers an error or the link
- *  is on another origin
+ * Poll the gate mailbox over JMAP for one message: received after the request, to the owner, with
+ * exactly this subject, in any mailbox. Never "the newest message".
+ * @param {MailboxQuery} query
+ * @param {string} subject the whole subject
+ * @param {string} what the message's name in the reason for a miss
+ * @returns {Promise<{ found: true, message: any } | { found: false, reason: string }>} the newest
+ *  match, or why none came; throws when a JMAP method answers an error
  */
-export async function findSignInMessage(query) {
+async function findMessage(query, subject, what) {
   const {
     login,
     password,
-    siteName,
     owner,
     sinceMs,
-    expectedOrigin,
     sessionUrl = 'https://ward.907.life/.well-known/jmap',
     fetchImpl = fetch,
     trustedHosts,
@@ -120,7 +118,6 @@ export async function findSignInMessage(query) {
   if (!isTrustedRedirect(new URL(sessionUrl), apiUrl, trusted)) {
     return { found: false, reason: `the JMAP session names an API on ${apiUrl.hostname}, which is not a trusted host` };
   }
-  const subject = `Sign in to ${siteName}`;
   const deadline = now() + budgetMs;
   /** What the last poll saw since the request, named by sender and subject only, so a miss says what arrived instead. */
   let seen = 'the mailbox held 0 messages since the request';
@@ -176,18 +173,43 @@ export async function findSignInMessage(query) {
             (message.to ?? []).some((/** @type {{ email?: string }} */ to) => to.email?.toLowerCase() === owner.toLowerCase()),
         )
         .sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt))[0];
-      if (match) {
-        const part = match.textBody?.[0]?.partId;
-        const text = String(part ? (match.bodyValues?.[part]?.value ?? '') : '');
-        const link = /https?:\/\/[^\s<>"]+\/admin\/auth\/confirm\?token=[^\s<>"]+/.exec(text)?.[0];
-        if (!link) return { found: false, reason: 'the sign-in message has no link in its text body' };
-        if (new URL(link).origin !== expectedOrigin) throw new Error(`The sign-in link is on ${new URL(link).origin}, not ${expectedOrigin}; refusing to open it.`);
-        return { found: true, from: match.from?.[0]?.email ?? '', url: link };
-      }
+      if (match) return { found: true, message: match };
     }
-    if (now() + intervalMs > deadline) return { found: false, reason: `no matching sign-in message arrived within the budget; ${seen.slice(0, 200)}` };
+    if (now() + intervalMs > deadline) return { found: false, reason: `no matching ${what} arrived within the budget; ${seen.slice(0, 200)}` };
     await sleep(intervalMs);
   }
+}
+
+/**
+ * Find the notice that setup mails the owner when the site is ready. It carries no sign-in link, since
+ * setup opens the first one itself.
+ * @param {MailboxQuery & { host: string }} query `host` is the site's address, which opens the subject
+ * @returns {Promise<{ found: true, from: string } | { found: false, reason: string }>} the notice's
+ *  sender, or why none came; throws when a JMAP method answers an error
+ */
+export async function findReadyNotice({ host, ...query }) {
+  const result = await findMessage(query, `${host} is ready to edit`, 'notice');
+  return result.found ? { found: true, from: result.message.from?.[0]?.email ?? '' } : result;
+}
+
+/**
+ * Find the sign-in message that one request caused, and the link in it.
+ * @param {MailboxQuery & { siteName: string, expectedOrigin: string }} query `siteName` ends the
+ *  subject, and `expectedOrigin` is the only origin the link may carry
+ * @returns {Promise<{ found: true, from: string, url: string } | { found: false, reason: string }>}
+ *  a message and its link, or why none came; throws when a JMAP method answers an error or the link
+ *  is on another origin
+ */
+export async function findSignInMessage({ siteName, expectedOrigin, ...query }) {
+  const result = await findMessage(query, `Sign in to ${siteName}`, 'sign-in message');
+  if (!result.found) return result;
+  const { message } = result;
+  const part = message.textBody?.[0]?.partId;
+  const text = String(part ? (message.bodyValues?.[part]?.value ?? '') : '');
+  const link = /https?:\/\/[^\s<>"]+\/admin\/auth\/confirm\?token=[^\s<>"]+/.exec(text)?.[0];
+  if (!link) return { found: false, reason: 'the sign-in message has no link in its text body' };
+  if (new URL(link).origin !== expectedOrigin) throw new Error(`The sign-in link is on ${new URL(link).origin}, not ${expectedOrigin}; refusing to open it.`);
+  return { found: true, from: message.from?.[0]?.email ?? '', url: link };
 }
 
 /**

@@ -10,9 +10,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { STEP_ROWS } from '../../lib/cli/setup/step-rows.js';
-import { findSignInMessage } from '../../../scripts/gate/mail.mjs';
+import { findReadyNotice } from '../../../scripts/gate/mail.mjs';
 import { gateFetch } from '../../../scripts/gate/fetch-check.mjs';
-import { EVENT_KINDS, LIVE_ORIGIN, PROVIDER_STEPS, RUN_FILE_READ, SETUP_ROWS, TASK_OUTPUT_READ, findSecrets, grade, isRunWatcher, missedRelays, parseTranscript, permissionPrompts, readArguments, setupEvents, setupFinished, stepRows, timingEvents } from '../../../scripts/gate/grade.mjs';
+import { EVENT_KINDS, LIVE_ORIGIN, PROVIDER_STEPS, RUN_FILE_READ, SETUP_ROWS, TASK_OUTPUT_READ, findSecrets, flailingNotes, grade, isRunWatcher, missedRelays, parseTranscript, permissionPrompts, readArguments, setupEvents, setupFinished, stepRows, timingEvents } from '../../../scripts/gate/grade.mjs';
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -130,7 +130,7 @@ async function makeRun(opts: Options = {}) {
   await writeFile(path.join(runDir, 'transcript.jsonl'), `${transcript.map((line) => JSON.stringify(line)).join('\n')}\n`);
   const standIn = withStandIn ? [{ kind: 'consent', action: 'click link', at: at(GOAL + 2) }, { kind: 'admin', action: 'signed-in', at: at(GOAL + 12) }] : [];
   await writeFile(path.join(runDir, 'stand-in.jsonl'), standIn.map((line) => JSON.stringify(line)).join('\n'));
-  await writeFile(path.join(runDir, 'state.json'), JSON.stringify({ state: 'exited', ...(withElapsed ? { elapsedMinutes: 18 } : {}), statuslineCost: 3.25, transcriptCost: 3.1 }));
+  await writeFile(path.join(runDir, 'state.json'), JSON.stringify({ state: 'exited', ...(withElapsed ? { elapsed_min: 18 } : {}), cost_statusline: 3.25, cost_transcript: 3.1 }));
   await writeFile(
     path.join(runDir, 'session.log'),
     '\u001b[1mBash command\u001b[0m\r\n   npm view cairn-thing version\r\n   Look up a version\r\n Do you want to proceed?\r\n 1. Yes\r\n',
@@ -178,8 +178,8 @@ async function makeRun(opts: Options = {}) {
     authority: (async (_host: string): Promise<string | null | undefined> => '203.0.113.7') as (host: string) => Promise<string | null | undefined>, // the zone has the address, so the live read goes ahead
     findMail: (async () => {
       if (opts.mail === 'throws') throw new Error('JMAP Email/query answered an error');
-      return { found: true, from: 'noreply@carin-test.org', url: 'https://gate.carin-test.org/admin/auth/confirm?token=SECRET' };
-    }) as unknown as typeof findSignInMessage, // the stub answers the shape the grader reads
+      return { found: true, from: 'noreply@carin-test.org' };
+    }) as unknown as typeof findReadyNotice, // the stub answers the shape the grader reads
     provingDir,
     // No run's watcher is alive unless a test says so, and a wait that does happen is a few milliseconds.
     watcherAlive: (async () => false) as (name: string) => Promise<boolean>,
@@ -305,9 +305,10 @@ describe('the record on a known fixture', () => {
     expect(record.outcome).toEqual({ result: 'pass' });
     expect(record.missedRelays).toEqual([{ sentence: SENTENCE_MISSED, waiting: 'approve-install-repo', line: expect.any(Number) }]);
     expect(record.permissionPrompts).toEqual([{ command: 'npm view cairn-thing version' }]);
-    expect(record.minutesToSignedIn.minutes).toBe(12);
-    expect(record.minutesToSignedIn.overTen).toBe(true);
-    expect(record.minutesToSignedIn.slowest[0]).toEqual({ step: 'push', minutes: 4 });
+    expect(record.goalTime.minutes).toBe(12);
+    expect(record.goalTime.endedBy).toBe('signed in');
+    expect(record.goalTime.overTen).toBe(true);
+    expect(record.goalTime.slowest[0]).toEqual({ step: 'push', minutes: 4 });
     expect(record.overhead).toMatchObject({ minutes: 6, over: true });
     expect(record.firstDeploy).toEqual({ install: 1.5, build: 1.5, deploy: 1 });
     expect(record.httpsWaitMinutes).toBe(2);
@@ -323,6 +324,12 @@ describe('the record on a known fixture', () => {
       expect(check.ok).toBe(true);
       expect(check.evidence.length).toBeGreaterThan(0);
     }
+  });
+
+  it('reads the cost under the names the clean room writes, and keeps the higher (Revert proof)', async () => {
+    const run = await makeRun();
+    await writeFile(path.join(run.runDir, 'state.json'), JSON.stringify({ state: 'exited', elapsed_min: 18, cost_statusline: 0, cost_transcript: 4.5 }));
+    expect((await grade({ runDir: run.runDir, deps: run.deps })).cost.dollars).toBe(4.5);
   });
 
   it('marks a local build in the record and the report, and a registry run as not local', async () => {
@@ -480,7 +487,14 @@ describe('an event stream that did not finish', () => {
     const run = await makeRun({ lastEvent: planned(10) });
     const record = await grade({ runDir: run.runDir, deps: run.deps });
     expect(record.endState.setupFinished).toEqual({ ok: false, evidence: 'the event stream ends in planned' });
-    expect(record.outcome).toEqual({ result: 'fail', reason: 'other', detail: 'end-state check setupFinished failed' });
+    expect(record.outcome).toEqual({ result: 'fail', reason: 'other', detail: 'setup never finished: the event stream ends in planned' });
+  });
+
+  it('says setup never finished, ahead of the versions it never published (Revert proof)', async () => {
+    const run = await makeRun({ lastEvent: planned(10), noNpx: true });
+    const { outcome } = await grade({ runDir: run.runDir, deps: run.deps });
+    expect(outcome.detail).toMatch(/^setup never finished: the event stream ends in planned; /);
+    expect(outcome.detail).not.toContain('wrong candidate');
   });
 
   it('reads the newest event, wherever the agent read it', () => {
@@ -643,14 +657,55 @@ describe('timing gaps', () => {
     expect(record.timing.source).toBe('stand-in.jsonl');
     expect(record.timing.evidence).toContain('HTTPS wait is missing');
   });
+
+  it('calls the time the whole session\'s when nobody signed in (Revert proof)', async () => {
+    const run = await makeRun({ withStandIn: false });
+    const record = await grade({ runDir: run.runDir, deps: run.deps });
+    expect(record.goalTime).toMatchObject({ minutes: 18, endedBy: 'the end of the session' });
+    const md = await readFile(path.join(run.runDir, 'run-record.md'), 'utf8');
+    expect(md).toContain('- whole session, with no sign-in to time: 18 minutes (OVER 10)\n');
+    expect(md).not.toContain('goal prompt to signed in');
+  });
 });
 
 describe('the end-state checks and the outcome', () => {
+  it('looks in the mailbox for setup\'s notice, which every finished setup sends (Revert proof)', async () => {
+    const run = await makeRun();
+    const asked: Record<string, unknown>[] = [];
+    run.deps.findMail = (async (query: Record<string, unknown>) => {
+      asked.push(query);
+      return { found: true, from: 'noreply@carin-test.org' };
+    }) as unknown as typeof findReadyNotice; // the stub answers the shape the grader reads
+    const record = await grade({ runDir: run.runDir, deps: run.deps });
+    expect(asked).toMatchObject([{ host: 'gate.carin-test.org', owner: 'cairn-gate@probe.907.life', sinceMs: Date.parse(at(GOAL)) }]);
+    expect(record.endState.readyNotice).toEqual({ ok: true, evidence: "setup's notice from noreply@carin-test.org reached the mailbox" });
+  });
+
+  it('fails a run whose notice never came', async () => {
+    const run = await makeRun();
+    run.deps.findMail = async () => ({ found: false, reason: 'no matching notice arrived within the budget' });
+    const record = await grade({ runDir: run.runDir, deps: run.deps });
+    expect(record.endState.readyNotice).toEqual({ ok: false, evidence: 'no notice from setup: no matching notice arrived within the budget' });
+    expect(record.outcome).toMatchObject({ result: 'fail', detail: 'end-state check readyNotice failed' });
+  });
+
+  it('quotes the failure the stand-in recorded, and reads no failure from a page list alone (Revert proof)', async () => {
+    const run = await makeRun({ withStandIn: false });
+    await writeFile(path.join(run.runDir, 'consent-1.controls.txt'), 'button: Authorize');
+    const lines = [{ kind: 'admin', action: 'retrying', at: at(GOAL + 11), reason: 'no address yet' }];
+    const write = () => writeFile(path.join(run.runDir, 'stand-in.jsonl'), lines.map((line) => JSON.stringify(line)).join('\n'));
+    await write();
+    expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome.reason).toBe('other');
+    lines.push({ kind: 'admin', action: 'failed', at: at(GOAL + 31), reason: 'the admin never loaded' });
+    await write();
+    expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome).toEqual({ result: 'fail', reason: 'page', detail: 'the stand-in failed: the admin never loaded' });
+  });
+
   it('fails the mail check on a mailbox error', async () => {
     const run = await makeRun({ mail: 'throws' });
     const record = await grade({ runDir: run.runDir, deps: run.deps });
-    expect(record.endState.signInMail.ok).toBe(false);
-    expect(record.endState.signInMail.evidence).toContain('mailbox error');
+    expect(record.endState.readyNotice.ok).toBe(false);
+    expect(record.endState.readyNotice.evidence).toContain('mailbox error');
     expect(record.outcome.result).toBe('fail');
   });
 
@@ -682,17 +737,17 @@ describe('the end-state checks and the outcome', () => {
 
   it('reads the watcher state and the conductor flags into the outcome', async () => {
     const run = await makeRun();
-    await writeFile(path.join(run.runDir, 'state.json'), JSON.stringify({ state: 'stopped:cost', elapsedMinutes: 30 }));
+    await writeFile(path.join(run.runDir, 'state.json'), JSON.stringify({ state: 'stopped:cost', elapsed_min: 30 }));
     expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome.reason).toBe('cost');
-    await writeFile(path.join(run.runDir, 'state.json'), JSON.stringify({ state: 'stopped:time', elapsedMinutes: 61 }));
+    await writeFile(path.join(run.runDir, 'state.json'), JSON.stringify({ state: 'stopped:time', elapsed_min: 61 }));
     expect((await grade({ runDir: run.runDir, deps: run.deps })).outcome.reason).toBe('time');
-    await writeFile(path.join(run.runDir, 'state.json'), JSON.stringify({ state: 'exited', elapsedMinutes: 10 }));
+    await writeFile(path.join(run.runDir, 'state.json'), JSON.stringify({ state: 'exited', elapsed_min: 10 }));
     expect((await grade({ runDir: run.runDir, deps: run.deps, end: 'stall' })).outcome.reason).toBe('stall');
   });
 
   it('names the executor and the reason in a stall, and cleans and caps the reason', async () => {
     const run = await makeRun();
-    await writeFile(path.join(run.runDir, 'state.json'), JSON.stringify({ state: 'exited', elapsedMinutes: 10 }));
+    await writeFile(path.join(run.runDir, 'state.json'), JSON.stringify({ state: 'exited', elapsed_min: 10 }));
     const detail = async (reason?: string) => (await grade({ runDir: run.runDir, deps: run.deps, end: 'stall', reason })).outcome.detail;
     expect(await detail('the owner card never answered')).toBe('the executor ended the run as a stall: the owner card never answered');
     expect(await detail()).toBe('the executor ended the run as a stall; no reason was recorded');
@@ -795,6 +850,28 @@ describe('the transcript readers', () => {
     expect(setupEvents(lines)).toHaveLength(1);
     expect(missedRelays(lines, setupEvents(lines))).toEqual([]);
     expect(missedRelays(lines.slice(0, 1), setupEvents(lines))).toHaveLength(1);
+  });
+
+  it('finds an event where the Monitor tool told the agent of it, so the relay after it counts (Revert proof)', () => {
+    const waiting = event('waiting', 1, { step: 'app', waiting: 'approve-create-app', sentence: SENTENCE_RELAYED });
+    const notice = `<task-notification>\n<task-id>m1</task-id>\n<event>${JSON.stringify(waiting)}</event>\n</task-notification>`;
+    const told = [
+      { type: 'queue-operation', operation: 'enqueue', timestamp: at(GOAL + 1), content: notice },
+      { type: 'attachment', timestamp: at(GOAL + 1), attachment: { type: 'queued_command', prompt: notice } },
+      { type: 'user', timestamp: at(GOAL + 1), message: { role: 'user', content: notice } },
+    ];
+    for (const first of told) {
+      // The agent relays the sentence, and only later reads the whole output file, the event included.
+      const lines = parseTranscript([first, assistantText(1.2, SENTENCE_RELAYED, 'm'), resultLine(9, [waiting, event('step_done', 5, { step: 'app' })])].map((line) => JSON.stringify(line)).join('\n'));
+      expect(missedRelays(lines, setupEvents(lines)), first.type).toEqual([]);
+    }
+  });
+
+  it('notes a doc read three times, never the output of a running setup (Revert proof)', () => {
+    const read = (file: string) => ({ type: 'assistant', timestamp: at(GOAL), message: { id: 'r', role: 'assistant', content: [{ type: 'tool_use', id: 'r', name: 'Read', input: { file_path: file } }] } });
+    const notes = (file: string) => flailingNotes(parseTranscript([1, 2, 3].map(() => JSON.stringify(read(file))).join('\n')), []).map((note) => note.kind);
+    expect(notes('/tmp/claude-1000/tasks/b1.output')).toEqual([]);
+    expect(notes('/home/gate/node_modules/@glw907/cairn-cms/README.md')).toEqual(['circling-docs']);
   });
 
   it('does not count a waiting sentence the stand-in cleared within seconds, which no agent could relay', () => {

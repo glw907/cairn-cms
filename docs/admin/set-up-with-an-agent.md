@@ -12,7 +12,7 @@ The owner needs each of these before you start, and [Before you start](./before-
 - A Cloudflare account that has a domain and the Workers Paid plan, where the owner has the Super Administrator or API Token Provisioning role
 - A computer with a desktop, a browser, Git, a keychain, and Node.js 24 or later
 
-Run every command on that computer. Setup opens pages in its browser, so it can't create a site over SSH. It also serves one page from a local port. Setup can't work in a sandbox that blocks the network or hides local ports from the browser. Try the command with your usual settings first, because they may already run it outside the sandbox.
+Run every command on that computer. Setup opens pages in its browser, so it can't create a site over SSH. It also serves pages from local ports. Setup can't work in a sandbox that blocks the network or hides local ports from the browser. Try the command with your usual settings first, because they may already run it outside the sandbox.
 
 ## Know which steps are the owner's
 

@@ -306,7 +306,7 @@ describe('the record on a known fixture', () => {
     expect(record.missedRelays).toEqual([{ sentence: SENTENCE_MISSED, waiting: 'approve-install-repo', line: expect.any(Number) }]);
     expect(record.permissionPrompts).toEqual([{ command: 'npm view cairn-thing version' }]);
     expect(record.goalTime.minutes).toBe(12);
-    expect(record.goalTime.endedBy).toBe('signed in');
+    expect(record.goalTime.timedToSignIn).toBe(true);
     expect(record.goalTime.overTen).toBe(true);
     expect(record.goalTime.slowest[0]).toEqual({ step: 'push', minutes: 4 });
     expect(record.overhead).toMatchObject({ minutes: 6, over: true });
@@ -661,7 +661,7 @@ describe('timing gaps', () => {
   it('calls the time the whole session\'s when nobody signed in (Revert proof)', async () => {
     const run = await makeRun({ withStandIn: false });
     const record = await grade({ runDir: run.runDir, deps: run.deps });
-    expect(record.goalTime).toMatchObject({ minutes: 18, endedBy: 'the end of the session' });
+    expect(record.goalTime).toMatchObject({ minutes: 18, timedToSignIn: false });
     const md = await readFile(path.join(run.runDir, 'run-record.md'), 'utf8');
     expect(md).toContain('- whole session, with no sign-in to time: 18 minutes (OVER 10)\n');
     expect(md).not.toContain('goal prompt to signed in');

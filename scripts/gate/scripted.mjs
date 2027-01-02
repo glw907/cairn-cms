@@ -407,15 +407,7 @@ export async function runScripted({ runDir, env, deps }) {
             answeredAt = deps.now();
           }
           await deps.record({ at: new Date(deps.now()).toISOString(), screen: screen.name, action: screen.answer ? 'answered' : 'seen' });
-          if (screen.end === 'done') {
-            // Setup hands over the sign-in link just before this screen, so the stand-in is still signing in.
-            while (standInExit === null) {
-              if (deps.now() - started > LIMIT_MS) throw new ScriptedError('setup finished, and the stand-in had not signed in at 20 minutes', reached);
-              await deps.sleep(POLL_MS);
-            }
-            if (standInExit !== 0) throw new ScriptedError('setup finished, and the stand-in failed to sign in; stand-in.jsonl says why', reached);
-            return { ok: true, steps };
-          }
+          if (screen.end === 'done') break;
         } else if (screen.answer && identityOf(pane) === answeredIdentity && deps.now() - answeredAt >= ANSWER_MS) {
           throw new ScriptedError(`the "${screen.name}" screen did not take its answer in ${ANSWER_MS / 1000} seconds:\n${pane.trim()}`, reached);
         }
@@ -429,6 +421,13 @@ export async function runScripted({ runDir, env, deps }) {
       }
       await deps.sleep(POLL_MS);
     }
+    // Setup hands over the sign-in link just before its done screen, so the stand-in is still signing in.
+    while (standInExit === null) {
+      if (deps.now() - started > LIMIT_MS) throw new ScriptedError('setup finished, and the stand-in had not signed in at 20 minutes', reached);
+      await deps.sleep(POLL_MS);
+    }
+    if (standInExit !== 0) throw new ScriptedError('setup finished, and the stand-in failed to sign in; stand-in.jsonl says why', reached);
+    return { ok: true, steps };
   } catch (error) {
     // Every end of the leg is in the log, so a reader of scripted.jsonl learns why it stopped.
     const reason = (error instanceof Error ? error.message : String(error)).split('\n')[0];

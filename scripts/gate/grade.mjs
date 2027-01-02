@@ -888,7 +888,7 @@ export async function grade({ runDir, deps, end, reason }) {
     outcome,
     endState,
     timing: { ...timing, source: timingSource },
-    goalTime: { minutes: total, endedBy: timedToSignIn ? 'signed in' : 'the end of the session', overTen: total !== null && total > PASS_MINUTES, slowest },
+    goalTime: { minutes: total, timedToSignIn, overTen: total !== null && total > PASS_MINUTES, slowest },
     steps: table.map((row) => ({ step: row.step, actor: row.actor, minutes: row.minutes, result: row.result })),
     split: { agentMinutes, providerWaitMinutes: providerWait, ownerMinutes: timingSource === 'setup events' ? sum('owner') : null, toolMinutes: timingSource === 'setup events' ? sum('tool') : null },
     firstDeploy: { install: phases.install, build: phases.build, deploy: phases.deploy },
@@ -956,7 +956,7 @@ export function renderMarkdown(record) {
   for (const [key, check] of Object.entries(/** @type {Record<string, Check>} */ (record.endState))) out.push(`- ${check.ok ? 'ok' : 'FAIL'} ${key}: ${check.evidence}`);
   out.push('', '## Time', '');
   const { goalTime } = record;
-  out.push(`- ${goalTime.endedBy === 'signed in' ? 'goal prompt to signed in' : 'whole session, with no sign-in to time'}: ${goalTime.minutes ?? 'unknown'} minutes${goalTime.overTen ? ' (OVER 10)' : ''}`);
+  out.push(`- ${goalTime.timedToSignIn ? 'goal prompt to signed in' : 'whole session, with no sign-in to time'}: ${goalTime.minutes ?? 'unknown'} minutes${goalTime.overTen ? ' (OVER 10)' : ''}`);
   if (goalTime.overTen) for (const row of goalTime.slowest) out.push(`  - slowest: ${row.step} ${row.minutes} minutes`);
   out.push(`- timing source: ${record.timing.source}; ${record.timing.ok ? 'complete' : `GAP: ${record.timing.evidence}`}`);
   out.push(`- agent ${record.split.agentMinutes ?? 'n/a'}, provider wait ${record.split.providerWaitMinutes ?? 'n/a'}, owner ${record.split.ownerMinutes ?? 'n/a'}, setup tool ${record.split.toolMinutes ?? 'n/a'} minutes`);

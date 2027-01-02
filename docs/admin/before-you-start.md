@@ -49,7 +49,7 @@ Setup runs on the computer where you use your browser, and it has been tested on
 - [Node.js](https://nodejs.org) 24 or later.
 - A keychain that your desktop session unlocks. Cloudflare's `cf` tool keeps your Cloudflare sign-in there while setup runs. On Linux, this is your desktop's keyring. `cf` reaches it with the `secret-tool` program, which must be installed.
 - An internet connection. Setup downloads the site's packages from npm.
-- An empty folder. Setup writes the site there, and it stops when the folder holds any file other than the ones npm adds with cairn.
+- An empty folder. Setup writes the site there, and it stops when the folder holds a file that didn't come from npm or an earlier run of setup.
 
 ## What you need on GitHub
 

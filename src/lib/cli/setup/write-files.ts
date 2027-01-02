@@ -116,9 +116,9 @@ export async function checkNewFolder(root: string): Promise<void> {
 
 /** Whether a folder holds nothing but folders, however deep they go. A link counts as something it holds. */
 async function holdsOnlyFolders(folder: string): Promise<boolean> {
-  for (const entry of await readdir(folder, { withFileTypes: true })) {
-    if (!entry.isDirectory() || !(await holdsOnlyFolders(join(folder, entry.name)))) return false;
-  }
+  const entries = await readdir(folder, { withFileTypes: true });
+  if (!entries.every((entry) => entry.isDirectory())) return false;
+  for (const { name } of entries) if (!(await holdsOnlyFolders(join(folder, name)))) return false;
   return true;
 }
 

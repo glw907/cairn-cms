@@ -11,9 +11,9 @@ doesn't belong there. The sign-in database already holds it, since setup adds th
 
 ## Decision
 
-Options: (1) a committed setting, the plainest, which can publish the address; (2) a secret, one more thing to set and
-keep right; (3) the sign-in database. We pick 3, because the address there is already private and already right. The
-form mails the owner added first, among the roles the site counts as owners.
+Options: (1) a committed setting, the plainest; (2) a secret, one more thing to set and keep right; (3) the sign-in
+database. A committed setting can publish the address. We pick 3, because the address there is already private and
+already right. The form mails the owner added first, among the roles the site counts as owners.
 
 ## Consequences
 

@@ -12,9 +12,9 @@ second secret, the one for Turnstile, and its first deploy is refused while a de
 
 ## Decision
 
-Options: (1) a second private file, the plainest, which the deploy can't read beside the first; (2) the keychain; (3)
-one file, written whole again with both keys under a new private name and renamed over the first. We pick 3. The
-place, the modes, the symbolic link rule, and the deletion stay as 0032 has them. Setup learns to scrub the second
+Options: (1) a second private file, the plainest; (2) the keychain; (3) one file, written whole again with both keys
+under a new private name and renamed over the first. The deploy can't read a second file beside the first. We pick 3.
+The place, the modes, the symbolic link rule, and the deletion stay as 0032 has them. Setup learns to scrub the second
 secret before any later command can print it.
 
 ## Consequences

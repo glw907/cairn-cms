@@ -12,7 +12,7 @@ Search needs an index of the finished pages, so it has to be written after the b
 ## Decision
 
 Options: (1) a line in each site's build script, the plainest; (2) a deploy hook; (3) a step in the `cairnManifest()`
-plugin, which every made site already loads. We pick 3, because it reaches a site through an update alone. cairn
+plugin. We pick 3. Every made site already loads that plugin, and the step reaches a site through an update alone. cairn
 carries `pagefind` in its `dependencies`, and the plugin imports it only in a build with search on.
 
 ## Consequences

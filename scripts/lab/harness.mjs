@@ -34,7 +34,8 @@ export function removeOnExit(dir) {
 }
 
 /**
- * Stop a server and everything it started.
+ * Stop a server and everything it started. A server too busy to act on the first signal is killed
+ * three seconds later, because a live child keeps this process from exiting.
  * @param {import('node:child_process').ChildProcess} server
  */
 export function stop(server) {
@@ -44,7 +45,17 @@ export function stop(server) {
     process.kill(-server.pid, 'SIGTERM');
   } catch {
     // The group is already gone.
+    return;
   }
+  const { pid } = server;
+  const kill = setTimeout(() => {
+    try {
+      process.kill(-pid, 'SIGKILL');
+    } catch {
+      // It exited after the first signal.
+    }
+  }, 3_000);
+  server.once('exit', () => clearTimeout(kill));
 }
 
 /**

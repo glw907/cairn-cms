@@ -1,7 +1,7 @@
 # Approve round `beta-fixes`: eleven small bugs, fixed beside the setup work
 
 Initiative: cairn-setup
-Status: approved 2026-12-30 (Geoff: "approved")
+Status: done 2027-01-02, approved 2026-12-30 (Geoff: "approved")
 Merge rule: deviation
 
 This round fixes eleven filed bugs in how a cairn site runs in development, signs people in, checks its health, and saves an entry. It is done when each fix has a test that failed before it. It runs in the gaps of the two setup rounds and gives way to them, so it doesn't slow the beta.

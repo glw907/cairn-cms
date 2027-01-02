@@ -152,7 +152,7 @@
 
 - **The surface leak check follows a type alias's type arguments.** An instantiated alias such as `Omit<T, 'k'>` no longer hides `T` from `check:surface`. The 19 unexported `/sveltekit` types the walk now finds belong to the results and failures of the nine media actions that `CairnAdminRoutes` leaves out of its `Pick`. The walk reaches them only through that `Pick`'s type argument, and each stays unnamed. The public surface is unchanged, and a site has nothing to do.
 
-- **The Go tool is removed.** The `cairn` command, the `create-cairn-site` launcher, and the per-platform packages are gone from the repository, and `cairn new` is rebuilt inside the `@glw907/cairn-cms` package.
+- **The Go tool is removed.** The Go `cairn` command, its launcher, and the per-platform packages are gone from the repository, and `cairn new` is rebuilt inside the `@glw907/cairn-cms` package. `create-cairn-site` is now a small script that installs the package and runs `cairn new`.
 
 - **A new site's deploy workflow applies its migrations with `--force`.** The `.github/workflows/deploy.yml` step that runs `npx wrangler d1 migrations apply AUTH_DB --remote` now passes `--force`, wrangler's flag for applying pending migrations without a confirmation prompt. A deploy no longer depends on wrangler skipping that prompt in CI. The flag needs wrangler 4.165.0 or later.
 
@@ -629,11 +629,11 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
 - **`cairn new` runs from the first question to a live site.** A run that stopped continues from where it left off. A site has nothing to do.
 
-- **`cairn new` sets up a real site from a terminal.** It refuses to run over SSH or through a pipe. A site has nothing to do.
+- **`cairn new` sets up a real site from a terminal.** Without `--dry-run`, `--plan`, or `--apply`, it refuses to run over SSH or through a pipe. A site has nothing to do.
 
 - **A failed setup lists what it left in place as bullets.** Commands and the sign-in link each stay in one piece. A site has nothing to do.
 
-- **The setup pages teach `npx cairn new`.** The four admin pages on setup now describe the rebuilt command. A site has nothing to do.
+- **The setup pages teach `npm create cairn-site`.** The admin pages on setup, and the packaged skills, now describe the rebuilt command, with its options and exit codes. The tutorial starts with a local example site that needs no accounts. The README shows the admin and says what setup needs. A site has nothing to do.
 
 - **The admin docs say where setup keeps each credential.** They also say what the deploy token can do, and how to revoke or remove each credential. A site has nothing to do.
 
@@ -674,6 +674,38 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 - **Four schemas of removed commands are gone from the package.** `cairn-health`, `cairn-health-summary`, `cairn-logs`, and `cairn-auth-check` under `schema/` described the output of `cairn health`, `cairn logs`, and `cairn auth check`, which no longer exist.
 
   Consumers must: remove any script or test that reads one of the four from `node_modules/@glw907/cairn-cms/schema/`.
+
+- **`npm create cairn-site` sets up a site from an empty folder.** It installs the engine at its own version, unless the folder already has one, and runs `cairn new` with the options you give it. Its package, `create-cairn-site`, is published with every release and test snapshot, at the engine's version.
+
+  Consumers must: nothing.
+
+- **`cairn new --dry-run` prints the plan for a site.** It takes the setup answers as options and prints the plan as JSON, without connecting to anything. `schema/cairn-setup-plan.schema.json` describes the plan.
+
+  Consumers must: nothing.
+
+- **`cairn new --plan` checks the setup answers with Cloudflare.** It creates nothing and writes the plan to `.cairn/plan.json`. With `--plan` and `--apply`, setup prints one JSON event per line, which `schema/cairn-setup-event.schema.json` describes.
+
+  Consumers must: nothing.
+
+- **`cairn new --apply` runs an approved plan to a live site.** It prints an event for each step and for each wait on the owner. It refuses a plan that was edited, or that came from another folder or another version of the engine.
+
+  Consumers must: nothing.
+
+- **An agent can set up a site with two commands.** The agent setup guide and the `cairn-setting-up-a-site` skill teach `npm create cairn-site` with `--plan` and `--apply`. Setup accepts a folder that holds only empty folders, such as the `.claude` folder that Claude Code can leave. It also tells the owner to confirm the sign-in, and says that npm's later error lines can be ignored.
+
+  Consumers must: nothing.
+
+- **`cairn doctor` links each failure to a page that opens.** The links go to the admin docs on GitHub. Two failure titles are clearer: "A framework dependency isn't in the supported range" and "Site-wide no-referrer policy". Setup no longer names a theme gallery that doesn't exist.
+
+  Consumers must: change any script or test that matches the old titles or the `https://cairn.pub/docs/admin/` links in `cairn doctor` output.
+
+- **The docs on finding a fault match `cairn doctor`.** [Is it working?](./docs/admin/is-it-working.md) lists the checks the command runs, by the titles it prints, and no longer describes removed checks as running. The admin guide and the packaged agent guidance name the first commands to run when something looks wrong.
+
+  Consumers must: nothing.
+
+- **A delete or rename stops when the site changed while it ran.** The editor sees "This entry changed since you opened it. Reload and try again." and nothing is written. Before this, the delete or rename could undo a change published at the same moment. A refusal over another editor's drafts also no longer names the drafts that the editor can't open, and gives their count instead.
+
+  Consumers must: nothing.
 
 ## 0.99.0-rc.4
 

@@ -446,7 +446,7 @@ Fix: when the run file says that the repository step had started, setup looks fo
 smaller fix is the words "if you haven't yet" on the `start` page in `src/lib/cli/setup/github/pages.ts` and in the
 sentence in `src/lib/cli/setup/steps-accounts.ts`. The `install` page already has them.
 
-#### P10. Four small things agents met
+#### P10. Five small things agents met
 
 - 2701021120 never offered the suggested plugins. The skill has that step. `docs/admin/set-up-with-an-agent.md` only
   links the page at its end. Fix: name the step in the docs page's closing section.
@@ -457,6 +457,10 @@ sentence in `src/lib/cli/setup/steps-accounts.ts`. The `install` page already ha
 - 2701021127 and 2701021134 each made two extra calls to find the cairn command that the dry run had installed.
   2701021134 said why: `npx cairn` could download an unrelated package named `cairn`. Fix: the skill says that the dry
   run installs cairn in the folder, so `npx cairn` runs that copy.
+- Setup's sentence for the repository ends "If no page opened, go to" and a local address. The docs page says that
+  this address shows only a note to run the command again. 2701021120 passed on the sentence and then told the owner
+  that the address only shows a note. It cost no time. Fix: in `src/lib/cli/setup/steps-accounts.ts`, have the
+  sentence tell the owner to tell the agent when no page opened.
 
 ### The gaps in the harness
 
@@ -520,7 +524,8 @@ like that. Fix: put the three facts above on the card, and have both files state
 
 ### Gaps of round one that are still open
 
-Pull request #571 closed the rest. The agents met none of P1, P2, P3, or P6 again. P4 came back in 2701021211 as
+Pull request #571 closed the rest. The agents met none of P1, P2, or P3 again. Of P6, only the note about a
+pre-release came back, in 2701021120, 2701021127, and 2701021134, and it needs no fix. P4 came back in 2701021211 as
 sentences never passed on, and P8 has the cause. P7 and P8 come from the wording of the fixes for P2 and P4.
 
 - P5, the wrong "no such name" for setup's address. Run 2701021120 waited 0.2 minutes for HTTPS and the owner's first

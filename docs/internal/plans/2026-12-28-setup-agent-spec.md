@@ -1,7 +1,7 @@
 # Approve round `setup-agent`: an agent can set up a cairn site for its owner
 
 Initiative: cairn-setup
-Status: approved 2026-12-28 (Geoff: "yes", to the spec with the 30-day token that can create other tokens)
+Status: done 2027-01-02, approved 2026-12-28 (Geoff: "yes", to the spec with the 30-day token that can create other tokens)
 Merge rule: deviation
 Next: docs/internal/plans/2026-12-30-site-features-spec.md
 

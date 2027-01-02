@@ -2,6 +2,10 @@
 
 <!-- release-size: minor -->
 
+- **A site's `features` list takes three ids, and `cairn update` follows it.** `features` in `cairn-site.json` accepts `search`, `contact`, and `tags`, and a theme reads the list from `page.data.features`. No feature adds a route yet. `cairn update` writes the route files of the features that are on and deletes those of the features that are off. It keeps an edited file, a taken-over view, and any route of the site's own at the same address, and names each one. Its report and `cairn give-back`'s head a turned-off feature's files as unused by the site. A feature that is on with no route at its address fails the build. `/stock/site` exports `features`, and `LayoutData` carries it.
+
+  Consumers must: nothing.
+
 - **The admin's error page hides server text, and the preview declares its language.** A status of 500 or more on `CairnAdminError` shows "Try again, or go back to the dashboard." in place of the thrown message. A 4xx keeps its message. The page preview and the block preview now set the admin page's `lang` on their frame document, so a screen reader reads them in that language.
 
   Consumers must: where a person must read the text on an admin screen of your own, replace a thrown 5xx with a `fail()` from the action, or with data from the `load`.

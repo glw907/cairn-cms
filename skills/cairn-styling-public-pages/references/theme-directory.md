@@ -118,7 +118,8 @@ The manifest has no version field. A house theme ships in the engine package and
 version. The manifest also has no color-mode names, because the tokens build always writes `light`
 and `dark`, and a site's `src/app.html` accepts only those two. `kinds` takes its ids from
 `definitions/kinds.json`. That file also holds each kind's label and description. `features` takes
-its ids from `definitions/features.json`, which lists none yet.
+its ids from `definitions/features.json`: `search`, `contact`, and `tags`. The root layout's data
+carries the ids a site turns on, so a theme reads them from `page.data.features`.
 
 ## The catalog entry
 

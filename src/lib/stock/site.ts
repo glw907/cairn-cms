@@ -3,7 +3,7 @@
 // `src/site/cairn.config.ts` and `cairn-site.json`. Every other stock module reads the site through
 // the exports here, so a site has one composed runtime, one content resolver, and one metadata
 // record, however many routes ask for them.
-import { cairn, siteConfig, deploy } from 'virtual:site-config';
+import { cairn, siteConfig, deploy, features as turnedOn } from 'virtual:site-config';
 import { composeRuntime } from '../site/compose.js';
 import type { CairnRuntime, SiteRender } from '../site/types.js';
 import type { AiPosture, MediaConfig } from '../content/types.js';
@@ -99,6 +99,12 @@ export const config: SiteConfig = siteConfig;
  * @beta
  */
 export const aiPosture: AiPosture | undefined = cairn.aiPosture;
+
+/**
+ * The ids of the features the site turns on, from `features` in `cairn-site.json`.
+ * @beta
+ */
+export const features: readonly string[] = turnedOn;
 
 /**
  * Whether the adapter registers any island component, so a theme's layout loads its hydration code

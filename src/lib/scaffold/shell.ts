@@ -5,8 +5,11 @@
 // site writer writes the table into the showcase. A theme the package holds also gets one
 // shell per file a site imports through `#theme/*`, under `src/theme/`; a theme outside the package
 // is still laid in there. A site that takes over a view or a part keeps its copy beside these, under
-// `src/theme/`, and each shell that draws it imports the copy in place of the package's file.
+// `src/theme/`, and each shell that draws it imports the copy in place of the package's file. A shell
+// or a view can belong to a feature, and then only a site whose record turns that feature on gets it.
 import type { SiteRecord } from '../site/record.js';
+import { FEATURE_SHELLS, FEATURE_VIEWS, type Drawn, type PageShell } from './feature-shells.js';
+import { isRouteFile, routeAddress } from './route-files.js';
 
 /** The paths of the page shells that draw a theme's views, from the site's root. */
 const LAYOUT = 'src/routes/(site)/+layout.svelte';
@@ -40,6 +43,14 @@ const SHELL_PARTS: readonly string[] = ['EntryRow', 'SiteHeader', 'SiteFooter'];
 /** The id of each theme the package holds, each with every view {@link SHELL_VIEWS} names. */
 const THEMES: ReadonlySet<string> = new Set(['waymark', 'pennant', 'survey']);
 
+/** The keys of a site's record its shells are written from. A record with no `features` turns none on. */
+type ShellRecord = Pick<SiteRecord, 'theme'> & Partial<Pick<SiteRecord, 'features'>>;
+
+/** Whether a site has a shell or a view: one that belongs to no feature, or to one the record turns on. */
+function isOn(feature: string | undefined, record: ShellRecord): boolean {
+  return feature === undefined || (record.features ?? []).includes(feature);
+}
+
 /** One view or part a site can take over, with the page shells that draw it. */
 export interface ThemePage {
   /** The file's stem, which is the name a site takes it over by. */
@@ -50,20 +61,57 @@ export interface ThemePage {
   readonly routes: readonly string[];
 }
 
+/** A view or part of a theme, and the features it is offered with. */
+interface OwnedPage extends ThemePage {
+  /** The feature a view belongs to, or `undefined` for a part and for a view every site has. */
+  readonly feature: string | undefined;
+}
+
+/** Every view, then every part, of a theme the package holds, each with only the routes the site has. */
+function everyPage(record: ShellRecord): OwnedPage[] {
+  if (!THEMES.has(record.theme)) return [];
+  const added = [...FEATURE_VIEWS].map(([name, { feature, parts }]) => {
+    const routes = [...FEATURE_SHELLS].flatMap(([path, shell]) => ('view' in shell && shell.view === name && isOn(shell.feature, record) ? [path] : []));
+    return { name, feature, parts, routes };
+  });
+  const views = [...[...SHELL_VIEWS].map(([name, view]) => ({ name, feature: undefined, ...view })), ...added];
+  const parts = SHELL_PARTS.map((name): OwnedPage => {
+    const routes = views.filter((view) => view.parts.includes(name)).flatMap((view) => view.routes);
+    return { name, kind: 'part', routes: [...new Set(routes)], feature: undefined };
+  });
+  return [...views.map(({ name, routes, feature }): OwnedPage => ({ name, kind: 'view', routes, feature })), ...parts];
+}
+
 /**
- * Every view, then every part, the record's theme offers, or none for a theme the package
- * doesn't hold. A part's routes are the routes of each view that takes it.
- * @param record - the site's record, whose `theme` key picks the theme
+ * Every view, then every part, the site can take over, or none for a theme the package doesn't
+ * hold. A view of a feature that is off is left out, and so is a part only such a view takes. A
+ * part's routes are the routes of each view that takes it.
+ * @param record - the site's record, whose `theme` and `features` pick the views
  * @returns the views and parts, in a fixed order
  */
-export function themePages(record: Pick<SiteRecord, 'theme'>): ThemePage[] {
-  if (!THEMES.has(record.theme)) return [];
-  const views = [...SHELL_VIEWS].map(([name, view]): ThemePage => ({ name, kind: 'view', routes: view.routes }));
-  const parts = SHELL_PARTS.map((name): ThemePage => {
-    const routes = [...SHELL_VIEWS.values()].filter((view) => view.parts.includes(name)).flatMap((view) => view.routes);
-    return { name, kind: 'part', routes: [...new Set(routes)] };
-  });
-  return [...views, ...parts];
+export function themePages(record: ShellRecord): ThemePage[] {
+  return everyPage(record).flatMap(({ name, kind, routes }) => (routes.length === 0 ? [] : [{ name, kind, routes }]));
+}
+
+/**
+ * A view or part by name, whether or not its feature is on. A site can hold a copy of a view whose
+ * feature it turned off, and then no route draws it.
+ * @param record - the site's record
+ * @param name - the view or part, by its file's stem
+ * @returns the view or part with the feature it belongs to, or `undefined` when the theme has none by that name
+ */
+export function findThemePage(record: ShellRecord, name: string): OwnedPage | undefined {
+  return everyPage(record).find((page) => page.name === name);
+}
+
+/**
+ * The feature that keeps a shell or a view off a site.
+ * @param feature - the feature the shell or view belongs to, or `undefined` for one every site has
+ * @param record - the site's record
+ * @returns the feature's id, or `undefined` when the site has the shell or view
+ */
+export function whenOff(feature: string | undefined, record: ShellRecord): string | undefined {
+  return isOn(feature, record) ? undefined : feature;
 }
 
 /**
@@ -80,20 +128,10 @@ export interface ShellOptions {
   readonly takenOver?: readonly string[];
 }
 
-/** How one page shell draws its view: the import it names, and the parts it passes. */
-interface Drawn {
-  /** The module the view is imported from. */
-  readonly view: string;
-  /** The import lines for the site's part copies, each ending in a newline, or empty. */
-  readonly partImports: string;
-  /** The view element's `parts` attribute with a leading space, or empty. */
-  readonly partsProp: string;
-}
-
 /** How a theme's view is drawn on a site that took over `takenOver`. */
 function drawn(theme: string, name: string, takenOver: readonly string[]): Drawn {
   const view = takenOver.includes(name) ? `#theme/${name}.svelte` : `@glw907/cairn-cms/themes/${theme}/${name}.svelte`;
-  const takes = SHELL_VIEWS.get(name)?.parts ?? [];
+  const takes = (SHELL_VIEWS.get(name) ?? FEATURE_VIEWS.get(name))?.parts ?? [];
   const parts = SHELL_PARTS.filter((part) => takes.includes(part) && takenOver.includes(part));
   return {
     view,
@@ -208,8 +246,8 @@ ${partImports}${SHEET_IMPORTS}
 `;
 }
 
-/** Each page shell, keyed by its path from the site's root: the view it draws, and its text's writer. */
-const PAGE_SHELLS = new Map<string, { readonly view: string; readonly build: (drawn: Drawn) => string }>([
+/** Each page shell every site has, keyed by its path from the site's root. */
+const PAGE_SHELLS = new Map<string, PageShell>([
   [LAYOUT, { view: 'Layout', build: buildLayout }],
   [HOME, { view: 'Home', build: buildHome }],
   [ENTRY, { view: 'ArticleView', build: buildEntry }],
@@ -289,7 +327,7 @@ const ADMIN_ERROR = `<!-- @component The admin's error page, inside the admin sh
 <CairnAdminError />
 `;
 
-/** Each shell that reads no theme, keyed by its path from the site's root, in the site's format. */
+/** Each shell every site has that reads no theme, keyed by its path from the site's root, in the site's format. */
 const STOCK_SHELLS = new Map([
   ['src/hooks.server.ts', "export { handle } from '@glw907/cairn-cms/stock/hooks';\n"],
   ['src/params.ts', "export { paramMatchers as params } from '@glw907/cairn-cms/stock/params';\n"],
@@ -388,28 +426,49 @@ export * from '@glw907/cairn-cms/themes/${id}/${file.replace(/\.ts$/, '.js')}';
 }
 
 /**
- * Every path `shellFor` writes for a site, from the site's root: the route shells, then the theme's
- * files under `src/theme/` when the package holds the theme.
+ * The feature a shell belongs to.
+ * @param path - the shell's path from the site's root
+ * @returns the feature's id, or `undefined` for a shell every site has and for any other path
+ */
+export function shellFeature(path: string): string | undefined {
+  return FEATURE_SHELLS.get(path)?.feature;
+}
+
+/**
+ * Each address a feature answers, such as `/tags`.
+ * @param feature - the feature's id
+ * @returns the addresses, each once; none for a feature that adds no route
+ */
+export function featureAddresses(feature: string): string[] {
+  const paths = [...FEATURE_SHELLS.keys()].filter((path) => shellFeature(path) === feature && isRouteFile(path));
+  return [...new Set(paths.map(routeAddress))];
+}
+
+/**
+ * Every path `shellFor` writes for a site, from the site's root: the route shells every site has,
+ * those of each feature the record turns on, then the theme's files under `src/theme/` when the
+ * package holds the theme.
  * @param record - the site's record, whose `theme` key picks the theme's files
  * @returns the paths, in a fixed order
  */
-export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
+export function shellPaths(record: ShellRecord): string[] {
   const files = THEMES.has(record.theme) ? THEME_FILES : [];
-  return [...STOCK_SHELLS.keys(), ...PAGE_SHELLS.keys(), ...files.map((file) => `${THEME_DIR}${file}`)];
+  const added = [...FEATURE_SHELLS.keys()].filter((path) => isOn(shellFeature(path), record));
+  return [...STOCK_SHELLS.keys(), ...PAGE_SHELLS.keys(), ...added, ...files.map((file) => `${THEME_DIR}${file}`)];
 }
 
 /**
  * The text of one shell for a site.
  * @param route - the shell's path from the site's root, one of {@link shellPaths}
  * @param record - the site's record, whose `theme` key picks the view a page shell draws
- * @param options - the views and parts the site took over
+ * @param options - the views and parts the site took over, a view whose feature is off included
  * @returns the file's whole text
  * @beta
  */
 export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>, options: ShellOptions = {}): string {
   const takenOver = options.takenOver ?? [];
   for (const name of takenOver) {
-    if (!THEMES.has(record.theme) || !(SHELL_VIEWS.has(name) || SHELL_PARTS.includes(name))) {
+    if (findThemePage(record, name) === undefined) {
       throw new Error(`cairn: shellFor has no view or part ${name} for theme ${record.theme}`);
     }
   }
@@ -420,12 +479,11 @@ export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>, optio
     }
     return buildThemeFile(record.theme, file);
   }
-  const shell = PAGE_SHELLS.get(route);
-  if (shell !== undefined) {
-    if (!THEMES.has(record.theme)) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
-    return shell.build(drawn(record.theme, shell.view, takenOver));
-  }
-  const text = STOCK_SHELLS.get(route);
-  if (text === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);
-  return text;
+  const stock = STOCK_SHELLS.get(route);
+  if (stock !== undefined) return stock;
+  const shell = PAGE_SHELLS.get(route) ?? FEATURE_SHELLS.get(route);
+  if (shell === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);
+  if ('text' in shell) return shell.text;
+  if (!THEMES.has(record.theme)) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
+  return shell.build(drawn(record.theme, shell.view, takenOver));
 }

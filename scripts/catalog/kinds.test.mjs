@@ -15,7 +15,16 @@ test('definitions/kinds.json lists the five kind ids in order', () => {
     ['blog', 'portfolio', 'docs', 'landing', 'organization'],
   );
   for (const kind of kinds) assert.deepEqual(Object.keys(kind), ['id', 'label', 'description', 'defaultFeatures']);
-  for (const kind of kinds) assert.deepEqual(kind.defaultFeatures, [], `${kind.id} defaultFeatures`);
+});
+
+test('each kind starts with its own features', () => {
+  assert.deepEqual(Object.fromEntries(kinds.map((kind) => [kind.id, kind.defaultFeatures])), {
+    blog: ['search', 'tags'],
+    portfolio: ['contact'],
+    docs: ['search'],
+    landing: [],
+    organization: ['search', 'contact'],
+  });
 });
 
 test('each label is present and each description fits in 160 characters, except the approved fourth', () => {

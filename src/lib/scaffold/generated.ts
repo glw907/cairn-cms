@@ -53,6 +53,8 @@ declare global {
       footerNav?: NavNode[];
       siteName?: string;
       hasIslands?: boolean;
+      // The features cairn-site.json turns on.
+      features?: readonly string[];
       // The site's \`menus.actions\`, present only when that menu holds a link.
       actions?: NavNode[];
     }

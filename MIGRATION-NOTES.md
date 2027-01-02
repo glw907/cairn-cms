@@ -84,6 +84,8 @@ Only the release in this file has notes here. The notes of earlier releases live
 
 ## Unreleased
 
+`features` in `cairn-site.json` now accepts `search`, `contact`, and `tags`. An empty list stays valid, and you change nothing. The stock root layout's data gains `features`. If your `src/app.d.ts` is your own copy, add `features?: readonly string[]` to `App.PageData` before a component reads `page.data.features`. [Turn site features on or off](https://github.com/glw907/cairn-cms/blob/main/docs/admin/site-features.md) has the steps for changing the list.
+
 The admin's error page no longer shows the thrown message for a status of 500 or more. It shows "Try again, or go back to the dashboard." A 4xx keeps its message. If an admin screen of your own throws a 5xx with text a person must read, such as `error(503, 'text')`, or your `handleError` returns one, return a `fail()` from the action instead. A `load` can't return one, so it returns the text as data for the page to render. A site test that looks for that text on the error page matches the fixed line now. The preview frames also carry the `lang` of your admin page, which comes from `app.html`, so a site that sets a language for each route gets the admin's. You change nothing for that.
 
 The edit page now stops a save or publish when a required image or reference is empty, and moves focus to that field's button. You change nothing. An added row whose required image is still empty stops the save too, where the server used to drop a row with nothing filled in. A site test that posts an entry through the edit page with one of these fields empty no longer reaches the server. A field's `required` setting still decides the check, and the server still makes it on every save.

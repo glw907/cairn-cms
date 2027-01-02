@@ -13,6 +13,13 @@ import type { FileLedger } from '../../lib/cli/site/saved-files.js';
 import { hashText } from '../../lib/cli/site/stock-index.js';
 import { applyFileChanges, planSiteFiles, type FileChange } from '../../lib/cli/site/update-files.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
+import type { SiteRecord } from '../../lib/site/record.js';
+
+// No shipped feature adds a route yet, so the running version has a sample one.
+vi.mock('../../lib/scaffold/feature-shells.js', () => ({
+  FEATURE_SHELLS: new Map([['src/routes/(site)/tags/+page.svelte', { feature: 'tags', text: '<h1>Tags</h1>\n' }]]),
+  FEATURE_VIEWS: new Map(),
+}));
 
 const ROOT = process.cwd();
 const RECORD_TEXT = readFileSync(join(ROOT, 'examples/showcase/cairn-site.json'), 'utf8');
@@ -343,6 +350,29 @@ describe('cairn update', () => {
     expect(read(SITEMAP)).toBe('// newer\n');
   });
 
+  it('files a turned-off feature leaves are headed as unused by the site', async () => {
+    const tags = 'src/routes/(site)/tags/+page.svelte';
+    putStock(ROBOTS);
+    put(tags, '<h1>Tags</h1>\n');
+    const files = Object.fromEntries([ROBOTS, tags].map((path) => [path, { kind: 'shell', sha256: hashText(read(path)) }]));
+    put('.cairn-stock/index.json', JSON.stringify({ engine: '1.0.0', files, takenOver: {} }));
+    commit('Turn the tags feature off');
+    newVersionWrites([ROBOTS, stock(ROBOTS)]);
+    const outcome = await update(['1.0.0']);
+    expect(outcome.stdout).toContain(`\nDeleted, because the site no longer uses them:\n  ${tags}\n\n`);
+    expect(outcome.stdout).not.toContain('the new version no longer writes them');
+    expect(existsSync(join(site, tags))).toBe(false);
+    expect(indexed()).toEqual([ROBOTS]);
+  });
+
+  it('files a new version drops keep a true heading', async () => {
+    putStock(ROBOTS);
+    commit('Files');
+    const outcome = await update();
+    expect(outcome.stdout).toContain(`\nDeleted, because the new version no longer writes them:\n  ${ROBOTS}\n\n`);
+    expect(outcome.stdout).not.toContain('the site no longer uses them');
+  });
+
   it('never deletes a file the new version leaves to the site', async () => {
     putStock(ROBOTS);
     commit('The robots shell');
@@ -523,7 +553,7 @@ describe('applyFileChanges', () => {
     const files = Object.fromEntries([ROBOTS, SITEMAP].map((path) => [path, { kind: 'shell' as const, sha256: hashText(stock(path)) }]));
     const added = 'src/routes/security.txt/+server.ts';
     const next = [SITEMAP, added].map((path) => ({ path, kind: 'shell' as const, text: '// new\n' }));
-    const plan = await planSiteFiles({ root: site, index: { engine: '1.0.0', files, takenOver: {} }, next, from: '1.0.0', to: '2.0.0' });
+    const plan = await planSiteFiles({ root: site, record: JSON.parse(RECORD_TEXT) as SiteRecord, index: { engine: '1.0.0', files, takenOver: {} }, next, from: '1.0.0', to: '2.0.0' });
     expect(plan.changes.map((change) => change.kind).sort()).toEqual(['added', 'deleted', 'rewritten']);
     for (const path of [ROBOTS, SITEMAP, added]) put(path, '// typed just now\n');
     const ledger: FileLedger = { saved: new Map(), written: new Map() };

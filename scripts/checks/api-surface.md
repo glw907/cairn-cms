@@ -230,7 +230,7 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `CloudflareResources`: { workerName: string; authDatabase: { name: string; id: string }; mediaBucket: string; accountId?: string }
 - `shellFor`: (route: string, record: Pick<SiteRecord, "theme">, options?: ShellOptions) => string
 - `ShellOptions`: { takenOver?: readonly string[] }
-- `SiteFile`: (SiteFileBase & { readonly kind: SiteFileKind; readonly text: string; readonly source?: undefined }) | (SiteFileBase & { readonly kind: "owner"; readonly source: string; readonly text?: undefined })
+- `SiteFile`: (SiteFileBase & { readonly kind: SiteFileKind; readonly text: string; readonly feature?: string; readonly source?: undefined }) | (SiteFileBase & { readonly kind: "owner"; readonly source: string; readonly text?: undefined; readonly feature?: undefined })
 - `SiteFileKind`: "owner" | "shell" | "generated"
 - `siteFiles`: (record: SiteRecord, options?: SiteFilesOptions) => SiteFile[]
 - `SiteFilesOptions`: { resources?: CloudflareResources; set?: readonly string[]; takenOver?: readonly string[] }
@@ -323,7 +323,7 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 ## `/stock/layout`
 
-- `LayoutData`: { hasIslands: boolean; nav: NavNode[]; footerNav: NavNode[]; siteName: string; actions?: NavNode[] }
+- `LayoutData`: { hasIslands: boolean; nav: NavNode[]; footerNav: NavNode[]; siteName: string; features: readonly string[]; actions?: NavNode[] }
 - `layoutLoad`: () => LayoutData
 
 ## `/stock/markdown`
@@ -362,6 +362,7 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 - `aiPosture`: AiPosture | undefined
 - `config`: SiteConfig
+- `features`: readonly string[]
 - `hasHomePage`: (resolver: UntypedSiteResolver) => boolean
 - `hasIslands`: boolean
 - `media`: MediaConfig | undefined

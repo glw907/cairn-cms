@@ -2,6 +2,44 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#800** Keep `vite dev` from serving `.dev.vars` `#bug` `#cairn-cms` *(2026-12-20 → 2027-01-02)*
+  Vite 8's default `server.fs.deny` covers `.env` and keys but not `.dev.vars`, so a site's `vite dev` answers `/.dev.vars`, `/.dev.vars?raw`, and `/.svelte-kit/cloudflare/.dev.vars` with the file, a GitHub App key included (measured on the showcase by pull request 447). Only localhost reaches it unless the site runs `vite dev --host`. A plugin-set `server.fs.deny` replaces Vite's defaults rather than extending them, so a fix must keep `.env` and the key patterns denied without copying Vite's private list.
+  Done: pull request 547. `vite dev` refuses to serve a site's `.dev.vars`.
+- [x] **#801** Copy `.dev.vars` under SvelteKit's `outDir`, not `.svelte-kit` `#bug` `#cairn-cms` *(2026-12-20 → 2027-01-02)*
+  Adapter 10's dev platform proxy reads `<kit.outDir>/cloudflare/.dev.vars`, and `src/lib/vite/dev-vars.ts` writes under a fixed `.svelte-kit`, so a site that sets `kit.outDir` gets no secrets under `vite dev` and a stray copy. Found by pull request 447.
+  Done: pull request 547.
+- [x] **#772** Pin that `vite build` leaves `server.fs.allow` out `#improvement` `#cairn-cms` *(2026-12-17 → 2027-01-02)*
+  `cairnManifest` adds the engine's root to `server.fs.allow` only when `command === 'serve'` (`src/lib/vite/internal.ts:346`), and every case in `src/tests/unit/vite-manifest-dev-server.test.ts` runs `serve`. A change that drops the guard would widen what a build's config allows, and no test would fail. Found by pull request 404.
+  Done: pull request 547.
+- [x] **#637** Let a redirect or error thrown by the sign-in limiter call itself through `#bug` `#cairn-cms` *(2026-12-04 → 2027-01-02)*
+  `signInRateLimited` (`src/lib/sveltekit/auth-routes.ts:187`) rethrows only what the site's resolver
+  throws. A `redirect()` or `error()` from `limit()` degrades to open, where `section-action.ts:333`
+  lets it through, so a site's hard stop is ignored at sign-in. One line and a test. Review of #302.
+  Done: pull request 550.
+- [x] **#753** Strip the token from the path a dev-backend refusal logs `#bug` `#cairn-cms` *(2026-12-16 → 2027-01-02)*
+  `src/lib/sveltekit/guard.ts:244` logs the raw `/preview/<token>` path on a `dev_backend_in_prod` refusal, so a deployed runtime polluted with the dev flag writes a real preview token to Workers Logs. `made-site-devhost` logs the same path as `/preview/*`; the guard's own record should too. Found by pull request 402.
+  Done: pull request 550.
+- [x] **#695** Add `base-uri 'none'` to the admin's CSP `#improvement` `#cairn-cms` `#security` *(2026-12-09 → 2027-01-02)*
+  `admin-response.ts:39` sets only `frame-ancestors 'none'`. A `base-uri 'none'` directive would block an injected `<base>` element outright, where `fixes-origin`'s origin check resolves against it. Found by that task's review (#355).
+  Done: pull request 550 (`src/lib/sveltekit/admin-response.ts`).
+- [x] **#735** Harden `/healthz` for anonymous callers `#bug` `#cairn-cms` `#security` *(2026-12-11 → 2027-01-02)*
+  An anonymous `/healthz?live=1` mints an installation token, limited only per isolate (Medium). `/healthz` also shows the key's state and fingerprint (Low) and sends no `nosniff` header (Info). Found by `stock-move-endpoints` (#371).
+  Done: pull request 551. Only a signed-in owner can run the live check.
+- [x] **#882** Keep field edits when a save posted without JavaScript is refused `#bug` `#cairn-cms` *(2026-12-26 → 2027-01-02)*
+  A refusal returns only `body` (`src/lib/sveltekit/content-routes-shared.ts:47`), and `EditPage.svelte:140` restores only that. A page with JavaScript applies the refusal in place and keeps every field. Without it, the page reloads the stored record, so a new title is lost.
+  Done: pull request 554. A refused save or publish keeps the fields the author typed.
+- [x] **#883** Show a missing required image or reference before the save `#bug` `#cairn-cms` *(2026-12-26 → 2027-01-02)*
+  Both submit through hidden inputs (`MediaHeroField.svelte:486`, `ReferenceField.svelte:88,116`), which browser validation ignores, so the editor hears of it only from the server.
+  Done: pull request 564. Save and Publish stop at an empty required image or reference.
+- [x] **#760** Keep `CairnAdminError` from showing a raw 5xx message `#bug` `#cairn-cms` *(2026-12-16 → 2027-01-02)*
+  `CairnAdminError` shows `page.error.message` for a 5xx. That is safe with no `handleError`, and leaks detail under a site `handleError` that returns raw messages. Found by pull request 403.
+  Done: pull request 565 (`src/lib/admin/CairnAdminError.svelte`).
+- [x] **#884** Declare the page language in the preview frame `#bug` `#cairn-cms` *(2026-12-26 → 2027-01-02)*
+  `src/lib/admin/preview-doc.ts:93` writes `<html>` with no `lang` (WCAG 3.1.1, Level A).
+  Done: pull request 565.
+- [x] **#690** Make the dev handle's deployed-host refusal see `vite dev --host` `#bug` `#cairn-cms` `#security` *(2026-12-09 → 2027-01-02)*
+  The refusal in `packages/cairn-cms-dev/src/handle.ts:161` reads only the Worker environment, so under `vite dev --host` the owner-session bypass answers anyone on the LAN. It predates `fixes-token`. Found by that task's security review (#340).
+  Done: commit `1d3fe4bae`, 2026-12-16. The dev handle refuses every host that isn't local.
 - [x] **#854** Stop an entry delete or rename from overwriting a change published at the same moment `#bug` `#cairn-cms` *(2026-12-26 → 2027-01-02)*
   `src/lib/sveltekit/content-routes-entry-destructive.ts:252,509` commit with no `expectedHead`, so `commitFiles` (`src/lib/github/repo.ts`) retries on the new head. The commit then writes the manifest, and for a rename the entry text, as they were read before that change landed. Publish, settings, and media deletes pass the head and refuse instead. File reads name the branch and not the head commit (`src/lib/github/repo.ts:60`), so check that a stale read can't pass the guard. Read in the code, not reproduced. Write the failing test first.
   Done: pull request 545. Delete and rename read `main` at the head they commit on, and a moved head is refused.

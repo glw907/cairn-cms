@@ -12,6 +12,9 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#951** Save an entry's icon field `#bug` `#cairn-cms` *(2027-01-02)*
+  `FieldInput.svelte:413` draws `IconPicker` with no named control, so the form posts nothing for an `icon` field. A save drops the stored icon, and an entry whose icon is required can never be saved. It needs a site that ships an icon set and declares an `icon` field on an entry. None of the four live sites does. Found while designing `beta-fixes`, and again by pull request 564.
+  Placement: now.
 - [ ] **#918** Read `main` at the noted head in every admin save that guards a commit `#bug` `#cairn-cms` *(2027-01-02)*
   Nav (`src/lib/sveltekit/nav-routes.ts:198`), settings (`content-routes-settings.ts:411,540`), the dictionary (`content-routes-dictionary.ts:55`), media delete (`content-routes-media-delete.ts:133`), media details (`content-routes-media-metadata.ts:193`), and media upload (`content-routes-media-ingest.ts:232`) note the head of `main`, then read the file by branch name. If GitHub answers that read with an older copy, the guard passes and the commit overwrites a newer change. Entry delete and rename already read at the head. Nav, settings, and media upload also commit with `head ?? undefined`, so a null head turns the guard off. Read in the code, not reproduced. Write the failing test first. Found by pull request 545.
   Placement: now.
@@ -211,6 +214,9 @@ Nothing is filed yet.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#958** Correct the comment on `createBranch`'s missing source `#improvement` `#cairn-cms` *(2027-01-02)*
+  The comment at `src/lib/github/backend.ts:146` says the save path maps the error to a 500. Since pull request 554 it doesn't. Found by pull request 554.
+  Placement: on touch `src/lib/github/backend.ts`.
 - [ ] **#925** Refuse an IP address and invisible characters in setup's answers `#bug` `#cairn-cms` *(2027-01-02)*
   `readHostName` (`src/lib/cli/setup/address.ts:16`) accepts an IP address, which only the later domain check refuses, with a less useful message. `NOT_ON_A_LINE` (`src/lib/cli/term/text-field.ts:16`) leaves out invisible format characters, so a pasted site name can carry one into the site and its repository. Found by pull request 549.
   Placement: on touch `src/lib/cli/setup/`.
@@ -464,12 +470,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#802** Keep `test:coverage` and `test:watch` from running the `site-copies` project `#improvement` `#cairn-cms` *(2026-12-21)*
   Both scripts run every Vitest project, so they now include `site-copies`, which builds a 750 MB showcase copy under the default `TMPDIR`. Nothing in CI or the gate runs either script. Found in site-fixtures (#445). `vitest.config.ts`, `package.json`
   Placement: on touch `vitest.config.ts`.
-- [ ] **#800** Keep `vite dev` from serving `.dev.vars` `#bug` `#cairn-cms` *(2026-12-20)*
-  Vite 8's default `server.fs.deny` covers `.env` and keys but not `.dev.vars`, so a site's `vite dev` answers `/.dev.vars`, `/.dev.vars?raw`, and `/.svelte-kit/cloudflare/.dev.vars` with the file, a GitHub App key included (measured on the showcase by pull request 447). Only localhost reaches it unless the site runs `vite dev --host`. A plugin-set `server.fs.deny` replaces Vite's defaults rather than extending them, so a fix must keep `.env` and the key patterns denied without copying Vite's private list.
-  Placement: on touch `src/lib/vite/internal.ts`.
-- [ ] **#801** Copy `.dev.vars` under SvelteKit's `outDir`, not `.svelte-kit` `#bug` `#cairn-cms` *(2026-12-20)*
-  Adapter 10's dev platform proxy reads `<kit.outDir>/cloudflare/.dev.vars`, and `src/lib/vite/dev-vars.ts` writes under a fixed `.svelte-kit`, so a site that sets `kit.outDir` gets no secrets under `vite dev` and a stray copy. Found by pull request 447.
-  Placement: on touch `src/lib/vite/dev-vars.ts`.
 - [ ] **#799** Silence the Vite warning on the Cloudflare config reader's dynamic import `#bug` `#cairn-cms` *(2026-12-20)*
   Every `vite dev` start in the showcase warns "The above dynamic import cannot be analyzed by Vite" for the `import(pathToFileURL(...))` at `src/lib/vite/cloudflare-config.ts:79`, since the SSR optimizer scans `dist/vite/cloudflare-config.js`. The warning buries real start output. A `/* @vite-ignore */` comment inside the `import()` silences it. Found by pull request 447.
   Placement: on touch `src/lib/vite/cloudflare-config.ts`.
@@ -501,9 +501,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#782** Say "derived from the doctor" where the check-id vocabulary is called "committed" `#improvement` `#cairn-cms` *(2026-12-18)*
   `scripts/checks/tool-check-ids.mjs:1-4` and `scripts/checks/check-symbols.mjs:25,337` still describe the vocabulary as committed, though `command-ids` derives it from the built doctor. The fix is wording only. Found by `command-ids` (#421).
   Placement: on touch `scripts/checks/tool-check-ids.mjs`.
-- [ ] **#772** Pin that `vite build` leaves `server.fs.allow` out `#improvement` `#cairn-cms` *(2026-12-17)*
-  `cairnManifest` adds the engine's root to `server.fs.allow` only when `command === 'serve'` (`src/lib/vite/internal.ts:346`), and every case in `src/tests/unit/vite-manifest-dev-server.test.ts` runs `serve`. A change that drops the guard would widen what a build's config allows, and no test would fail. Found by pull request 404.
-  Placement: on touch `src/lib/vite/internal.ts`.
 - [ ] **#773** Make the made-site case in `check-symbols.test.ts` resolve against its own root `#improvement` `#cairn-cms` `#tooling` *(2026-12-17)* *(swept 2026-12-20)*
   `src/tests/unit/check-symbols.test.ts:119-127` makes a temporary root, and `pathExists` resolves the made-site paths against the real `siteFiles`, so the case passes whatever the root holds and can't catch a regression in root-relative resolution. Found by pull request 407.
   Placement: on touch `src/tests/unit/check-symbols.test.ts`.
@@ -522,9 +519,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#769** Give the demo content's manifest a regenerator `#improvement` `#cairn-cms` *(2026-12-17)*
   Pull request 408 deleted `starter-manifest.mjs`, and nothing regenerates `sets/blog/src/content/.cairn/`. An edit to a demo page leaves `index.json` and `site-facts.json` stale until someone rebuilds them by hand. Found by pull request 408.
   Placement: on touch `sets/blog/`.
-- [ ] **#753** Strip the token from the path a dev-backend refusal logs `#bug` `#cairn-cms` *(2026-12-16)*
-  `src/lib/sveltekit/guard.ts:244` logs the raw `/preview/<token>` path on a `dev_backend_in_prod` refusal, so a deployed runtime polluted with the dev flag writes a real preview token to Workers Logs. `made-site-devhost` logs the same path as `/preview/*`; the guard's own record should too. Found by pull request 402.
-  Placement: on touch `src/lib/sveltekit/guard.ts`.
 - [ ] **#754** Run the guard's `dev_backend_in_prod` tripwire before a site's `before` handles `#bug` `#cairn-cms` *(2026-12-16)*
   In `createSiteHandle`, `before` handles run ahead of the guard's tripwire, so a deployed runtime polluted with the dev flag runs site code before the refusal. Found by pull request 398.
   Placement: on touch `src/lib/stock/hooks.ts`.
@@ -543,9 +537,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#759** Make the dev handle's local check survive a routed local server `#bug` `#cairn-cms` *(2026-12-16)*
   Under `vite preview`, a site that declares a route or a custom domain sees its routed host, so the dev handle refuses a local session with the deployed-environment message. Not new, and the scaffold emits no routes today. Found by pull request 402; reworded by the cf spec's research section 14.
   Placement: trigger a scaffold or site emits `domains` in `cloudflare.config.ts`.
-- [ ] **#760** Keep `CairnAdminError` from showing a raw 5xx message `#bug` `#cairn-cms` *(2026-12-16)*
-  `CairnAdminError` shows `page.error.message` for a 5xx. That is safe with no `handleError`, and leaks detail under a site `handleError` that returns raw messages. Found by pull request 403.
-  Placement: on touch `src/lib/admin/CairnAdminError.svelte`.
 - [ ] **#761** Read `paths.base` in the admin error page, shell, and login page `#bug` `#cairn-cms` *(2026-12-16)*
   `CairnAdminError`, `CairnAdminShell`, and `LoginPage` hard-code `/admin`, so a site under `paths.base` links to the wrong place. Related to #717, which covers the public loaders. Found by pull request 403.
   Placement: on touch `src/lib/admin/CairnAdminError.svelte`.
@@ -647,11 +638,6 @@ Each item fires when a task changes the path it names, or when the event it name
   (`src/lib/github/repo.ts:57`) repeats every time, and a 422 on branch create (`branches.ts`) needs
   a different fix. The round's spec fixed the wording, so it was left. Found on #297.
   Placement: on touch `src/lib/github/`.
-- [ ] **#637** Let a redirect or error thrown by the sign-in limiter call itself through `#bug` `#cairn-cms` *(2026-12-04)*
-  `signInRateLimited` (`src/lib/sveltekit/auth-routes.ts:187`) rethrows only what the site's resolver
-  throws. A `redirect()` or `error()` from `limit()` degrades to open, where `section-action.ts:333`
-  lets it through, so a site's hard stop is ignored at sign-in. One line and a test. Review of #302.
-  Placement: on touch `src/lib/sveltekit/auth-routes.ts`.
 - [ ] **#636** Cap GitHub's response body in a `github.request-failed` message `#improvement` `#cairn-cms` *(2026-12-04)*
   A refused head read on a save writes GitHub's whole response body into the `commit.failed` record's
   `error` field, and a 5xx edge page can be large HTML. `src/lib/github/repo.ts`. Cap it near 300
@@ -825,9 +811,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#598** Tighten the definitions generator and its tests `#improvement` `#cairn-cms` *(2026-11-16)* *(swept 2026-11-20)* *(renumbered from #540, 2026-11-30)*
   The whole-branch review of the definitions pass found four small, non-blocking gaps left. (b) `scripts/build/emit-definitions.mjs` exports `readDefinitions` and `writeSchemas`, which the plan did not name. (c) `kind.defaultFeatures ?? []` and `feature.kinds ?? []` let a kind with no `defaultFeatures` pass `check:definitions`. (d) The empty-feature-list test in `scripts/build/emit-definitions.test.mjs` asserts only pass or fail, not the `not` keyword, and the catalog's "a theme with one kind twice" case in `scripts/catalog/index.test.mjs` is also pass or fail only. (e) The clause added to `docs/internal/theme-catalog.md` runs past the file's line width and sits mid-sentence before a colon.
   Placement: on touch `scripts/build/emit-definitions.mjs`.
-- [ ] **#690** Make the dev handle's deployed-host refusal see `vite dev --host` `#bug` `#cairn-cms` `#security` *(2026-12-09)*
-  The refusal in `packages/cairn-cms-dev/src/handle.ts:161` reads only the Worker environment, so under `vite dev --host` the owner-session bypass answers anyone on the LAN. It predates `fixes-token`. Found by that task's security review (#340).
-  Placement: on touch `packages/cairn-cms-dev/src/handle.ts`.
 - [ ] **#691** Log a send-failure code only from an allow-list `#improvement` `#cairn-cms` `#security` *(2026-12-09)*
   `errorCode` (`src/lib/mail/send.ts:61`) returns the first `E_` match, so a real code after an unbounded token piece is dropped, and a quoted-printable fold just before an `E_` run at a token's end could log a short tail as `code`. Neither leaks a usable token. Logging only allow-listed codes would close both. Found by `fixes-token` (#340).
   Placement: on touch `src/lib/mail/send.ts`.
@@ -837,9 +820,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#694** Make `redirect: 'manual'` the default in `sendAdminRequest` `#improvement` `#cairn-cms` `#security` *(2026-12-09)*
   Nine call sites pass it, and no caller in `src/lib` relies on `follow`. A default would also close the case from `fixes-origin`'s security review (Low): `fetch` follows a redirect, so a same-origin action that answered a 307 to another origin would send `X-Cairn-CSRF` there if that origin allowed the preflight. No admin action redirects off-site today. `edit-submit.svelte.ts:83-91` runs its own resolve-and-compare check for redirects, which a shared helper could serve. Whether `sendAdminRequest` is a public export is unchecked. Found by `fixes-posts` (#345) and `fixes-origin` (#355).
   Placement: on touch `src/lib/admin/client-action.ts`.
-- [ ] **#695** Add `base-uri 'none'` to the admin's CSP `#improvement` `#cairn-cms` `#security` *(2026-12-09)*
-  `admin-response.ts:39` sets only `frame-ancestors 'none'`. A `base-uri 'none'` directive would block an injected `<base>` element outright, where `fixes-origin`'s origin check resolves against it. Found by that task's review (#355).
-  Placement: on touch `src/lib/sveltekit/admin-response.ts`.
 - [ ] **#696** Give `runReplaceUpload` an arbiter `#bug` `#cairn-cms` *(2026-12-09)*
   Closing and reopening the Replace dialog during an upload runs the old upload's preview against the reopened session. `fixes-posts` advanced the arbiter on the close path for the preview fetch only (#345).
   Placement: on touch `src/lib/admin/MediaReplaceDialog.svelte`.
@@ -944,6 +924,42 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#952** Hide a server error's text in the Survey and Waymark error pages `#bug` `#cairn-cms` `#initiative:theme-garden` *(2027-01-02)*
+  `src/lib/themes/survey/Error.svelte:62` and `src/lib/themes/waymark/Error.svelte:47` print `page.error.message` for a 5xx. Under a site `handleError` that returns raw messages, a visitor reads them. Pennant prints "Try again later." instead. A change under `src/lib/themes/**` publishes on merge. #736 covers the rest of Waymark's wording. Found while designing `beta-fixes`.
+  Placement: unplaced.
+- [ ] **#953** Stop a save at an empty required group or list in the browser `#improvement` `#cairn-cms` *(2027-01-02)*
+  Only the server refuses one (`src/lib/content/fieldset.ts:166`), so the editor hears of it after the post. Pull request 564 added the browser check for images and references through `data-cairn-required`. Found while designing `beta-fixes`.
+  Placement: unplaced.
+- [ ] **#954** Keep a Content-Security-Policy that a site sets for its admin pages `#bug` `#cairn-cms` *(2027-01-02)*
+  `applySecurityHeaders` (`src/lib/sveltekit/admin-response.ts:42`) calls `headers.set`, which replaces the site's policy with cairn's. Sending cairn's as a second header would keep both. Found by pull request 550.
+  Placement: unplaced.
+- [ ] **#955** Send the admin security headers from the dev backend `#improvement` `#cairn-cms` *(2027-01-02)*
+  `packages/cairn-cms-dev/src/handle.ts` sets none of them, so end-to-end tests run without the policy a deployed site has, and a screen the policy breaks passes. Found by pull request 550.
+  Placement: unplaced.
+- [ ] **#956** Post body edits when JavaScript is off `#bug` `#cairn-cms` *(2027-01-02)*
+  The fallback text box at `src/lib/admin/MarkdownEditor.svelte:1220` has no `name`, and the hidden input above it holds the text as loaded. A save without JavaScript keeps the old body and says nothing. Found by pull request 554.
+  Placement: unplaced.
+- [ ] **#957** Keep the edits when GitHub fails during a save without JavaScript `#bug` `#cairn-cms` *(2027-01-02)*
+  Pull request 554 keeps them for a refused save. Other GitHub failures still throw, so the typed fields are lost. Publishing an existing entry with no draft branch also loses them when the default branch is missing, because the reload answers 404 (`src/lib/sveltekit/content-routes-entry-read.ts:383`). Found by pull request 554.
+  Placement: unplaced.
+- [ ] **#959** Keep the edit page's error box in view `#bug` `#cairn-cms` *(2027-01-02)*
+  On a narrow screen, or far down a long entry, the box that names the empty required field can be covered or off screen. The editor sees only the red mark on the button. Found by pull request 564.
+  Placement: unplaced.
+- [ ] **#960** Keep a refused field marked until that field changes `#bug` `#cairn-cms` *(2027-01-02)*
+  After a server refusal, changing an unrelated image, reference, or row clears the button's red mark. `settleButton` (`src/lib/admin/edit-submit.svelte.ts:292`) returns early only when the browser's check set the mark. Found by pull request 564.
+  Placement: unplaced.
+- [ ] **#961** Return keyboard focus after an image is chosen `#bug` `#cairn-cms` *(2027-01-02)*
+  `confirm` in `src/lib/admin/MediaHeroField.svelte:259` closes the dialog and focus falls to the page, so a keyboard user starts again from the top. Found by pull request 564.
+  Placement: unplaced.
+- [ ] **#962** Read a single reference's chosen entry to a screen reader `#bug` `#cairn-cms` *(2027-01-02)*
+  The button at `src/lib/admin/ReferenceField.svelte:119` has an `aria-label` of the field's name, which replaces the chosen entry's title. Found by pull request 564.
+  Placement: unplaced.
+- [ ] **#963** Mark a required image or reference before the save `#improvement` `#cairn-cms` *(2027-01-02)*
+  Nothing on the field says it is required, so the editor learns it when Save stops. Found by pull request 564.
+  Placement: unplaced.
+- [ ] **#964** Stop teaching a 5xx message that the admin hides `#improvement` `#cairn-cms` *(2027-01-02)*
+  `examples/showcase/src/lib/signups.server.ts:39` and the sample at `skills/cairn-building-admin-screens/references/custom-screen.md:62` throw `error(500, 'This screen is not configured.')`. Since pull request 565 the admin error page hides 5xx text, so a developer who copies the sample expects words nobody sees. Found by pull request 565.
+  Placement: unplaced.
 - [ ] **#922** Keep a draft that changes while its entry is deleted or renamed `#bug` `#cairn-cms` *(2027-01-02)*
   `deleteEntry` removes the draft branch with no check of its head (`src/lib/sveltekit/content-routes-entry-destructive.ts:348,375`), so a draft saved during the delete is lost. Rename looks for a draft only at its start, so one opened during the rename keeps the old id. Read in the code, not reproduced. Found by pull request 545.
   Placement: unplaced.
@@ -997,15 +1013,6 @@ Swept first. Each sweep places these items or drops them.
 
 - [ ] **#910** The scripted gate run waits for a setup sentence that no longer exists `#bug` `#cairn-cms` *(2026-12-30)*
   `scripts/gate/scripted.mjs:144` matches `Shown at the top of every page`, which no file under `src/lib` prints since the wording change. A scripted run stalls at the site-name question. Found by the setup-live chain.
-  Placement: unplaced.
-- [ ] **#882** Keep field edits when a save posted without JavaScript is refused `#bug` `#cairn-cms` *(2026-12-26)*
-  A refusal returns only `body` (`src/lib/sveltekit/content-routes-shared.ts:47`), and `EditPage.svelte:140` restores only that. A page with JavaScript applies the refusal in place and keeps every field. Without it, the page reloads the stored record, so a new title is lost.
-  Placement: unplaced.
-- [ ] **#883** Show a missing required image or reference before the save `#bug` `#cairn-cms` *(2026-12-26)*
-  Both submit through hidden inputs (`MediaHeroField.svelte:486`, `ReferenceField.svelte:88,116`), which browser validation ignores, so the editor hears of it only from the server.
-  Placement: unplaced.
-- [ ] **#884** Declare the page language in the preview frame `#bug` `#cairn-cms` *(2026-12-26)*
-  `src/lib/admin/preview-doc.ts:93` writes `<html>` with no `lang` (WCAG 3.1.1, Level A).
   Placement: unplaced.
 - [ ] **#885** Fix three accessibility gaps in the admin toolkit `#bug` `#cairn-cms` *(2026-12-26)*
   The scrolling region in `AdminTable.svelte` can't take keyboard focus and has no name. `Pagination.svelte:103` shows the current page by color alone. The toolbar select and facet edges in `ListToolbar.svelte` measure about 1.2:1 against the 3:1 floor, and a unit test pins those numbers until the edges are fixed or ruled an exception.
@@ -1156,9 +1163,6 @@ Swept first. Each sweep places these items or drops them.
   Placement: unplaced.
 - [ ] **#734** Keep site content out of the browser bundle when a component imports `stock/site` `#improvement` `#cairn-cms` `#security` *(2026-12-11)*
   `stock/site` globs every markdown body, drafts included, and nothing stops a `.svelte` component from importing it or a loader built on it. `./stock/*` has no server-only condition. Nothing does so today. One fix is for the Vite plugin to refuse `virtual:site-config` outside the server build. Draft media is separately readable by its hashed URL, which is by design. Severity Low. Found by `stock-move-content` (#369) and `stock-move-endpoints` (#371).
-  Placement: unplaced.
-- [ ] **#735** Harden `/healthz` for anonymous callers `#bug` `#cairn-cms` `#security` *(2026-12-11)*
-  An anonymous `/healthz?live=1` mints an installation token, limited only per isolate (Medium). `/healthz` also shows the key's state and fingerprint (Low) and sends no `nosniff` header (Info). Found by `stock-move-endpoints` (#371).
   Placement: unplaced.
 - [ ] **#787** Bound every `node --test` row in the check registry `#improvement` `#cairn-cms` `#tooling` *(2026-12-18)*
   `test:catalog` now runs under `timeout 600`, and each card test under a 60-second timeout. The other `node --test` rows in `scripts/checks/registry.mjs` (`test:theme`, `test:emit`, and the rest) carry no run bound, so the same silent hang to a job's time limit stays possible there. A general form is a `timeoutMs` field that `run.mjs` passes on. Found by `flakes-catalog` (#426).

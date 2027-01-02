@@ -93,7 +93,7 @@ const SECRET_PATTERNS = [
  * @property {(args: string[]) => Promise<CmdResult>} cleanroom runs the workstation `cleanroom` tool
  * @property {typeof fetch} [githubFetch] the fetch for the GitHub API
  * @property {typeof gateFetch} [siteFetch] the fetch for the live site
- * @property {(host: string) => Promise<string | null | undefined>} [authority] the address the zone's nameserver gives a host; null when it answered with none; undefined when none could be asked
+ * @property {(host: string) => Promise<string | null | undefined>} [authority] the address to reach a host at; null when its zone has none; undefined when that isn't known
  * @property {typeof findSignInMessage} [findMail] the mailbox read
  * @property {string} [provingDir] where run records are kept between runs
  * @property {Record<string, string | undefined>} env the allowlisted environment
@@ -579,7 +579,7 @@ export async function grade({ runDir, deps, end, reason }) {
   const { cleanroom, env } = deps;
   const githubFetch = deps.githubFetch ?? fetch;
   const siteFetch = deps.siteFetch ?? gateFetch;
-  const authority = deps.authority ?? ((/** @type {string} */ host) => authoritativeAddress(host));
+  const authority = deps.authority ?? ((/** @type {string} */ host) => authoritativeAddress(host, { token: env.CF_WS_CAIRN_CLEANROOM_TOKEN }));
   const findMail = deps.findMail ?? findSignInMessage;
   const provingDir = deps.provingDir ?? path.join(homedir(), '.local', 'state', 'cairn-gate', 'proving');
   const watcherAlive = deps.watcherAlive ?? watcherRunning;
@@ -721,15 +721,15 @@ export async function grade({ runDir, deps, end, reason }) {
   try {
     // A resolver asked for a host its zone does not have yet keeps that answer for up to 30 minutes, and
     // the next run's site then looks dead to this computer. A run that failed before its site existed
-    // must not ask for it, so the zone's nameserver is asked first.
-    // Only a nameserver's own answer of no address skips the read. When none could be asked (port 53
-    // blocked, resolvers down) the zone is unknown, so the ordinary read goes ahead and says so.
+    // must not ask for it, so Cloudflare's API is asked first.
+    // Only its own answer of no address skips the read. When it gave no answer, the zone is unknown, so
+    // the ordinary read goes ahead and says so.
     const zoneAnswer = await authority(new URL(LIVE_ORIGIN).hostname);
     if (zoneAnswer === null) {
       live = { ok: false, evidence: `the zone has no address for ${new URL(LIVE_ORIGIN).hostname}, so the live read was skipped` };
     } else {
       const [home1, admin] = [await siteFetch(`${LIVE_ORIGIN}/`), await siteFetch(`${LIVE_ORIGIN}/admin`)];
-      const unasked = zoneAnswer === undefined ? '; no nameserver could be asked, so the zone was not checked first' : '';
+      const unasked = zoneAnswer === undefined ? '; Cloudflare gave no address to use, so the zone was not checked first' : '';
       live = { ok: home1.status === 200 && admin.status === 200, evidence: `GET / answered ${home1.status}, GET /admin answered ${admin.status}${unasked}` };
     }
   } catch (error) {

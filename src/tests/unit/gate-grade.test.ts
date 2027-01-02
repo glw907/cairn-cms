@@ -175,7 +175,7 @@ async function makeRun(opts: Options = {}) {
     cleanroom,
     githubFetch: githubFetch as typeof fetch,
     siteFetch: (async () => ({ status: 200, text: async () => '' })) as unknown as typeof gateFetch, // the grader reads only status and text()
-    authority: (async (_host: string): Promise<string | null | undefined> => '203.0.113.7') as (host: string) => Promise<string | null | undefined>, // the zone's nameserver has the address, so the live read goes ahead
+    authority: (async (_host: string): Promise<string | null | undefined> => '203.0.113.7') as (host: string) => Promise<string | null | undefined>, // the zone has the address, so the live read goes ahead
     findMail: (async () => {
       if (opts.mail === 'throws') throw new Error('JMAP Email/query answered an error');
       return { found: true, from: 'noreply@carin-test.org', url: 'https://gate.carin-test.org/admin/auth/confirm?token=SECRET' };
@@ -244,7 +244,7 @@ describe('the wait for HTTPS on a scripted leg', () => {
 describe('the live read', () => {
   // A resolver asked for a host the zone does not have yet keeps that answer for 30 minutes, and the next
   // run's site then looks dead to this computer (run 2611110013). A run that failed before its site existed
-  // must not ask for it, so the grader asks the zone's nameserver first.
+  // must not ask for it, so the grader asks Cloudflare's API first.
   it('is skipped, and never touches the resolver, when the zone has no address for the site', async () => {
     const run = await makeRun();
     let fetched = 0;
@@ -258,7 +258,7 @@ describe('the live read', () => {
     expect(record.endState.live).toMatchObject({ ok: false, evidence: expect.stringContaining('no address') });
   });
 
-  it('falls back to the ordinary live read, and says so, when no nameserver could be asked', async () => {
+  it('falls back to the ordinary live read, and says so, when Cloudflare gave no answer', async () => {
     const run = await makeRun();
     let fetched = 0;
     run.deps.siteFetch = (async () => {
@@ -269,7 +269,7 @@ describe('the live read', () => {
     const record = await grade({ runDir: run.runDir, deps: run.deps });
     expect(fetched).toBe(2);
     expect(record.endState.live.ok).toBe(true);
-    expect(record.endState.live.evidence).toContain('no nameserver could be asked');
+    expect(record.endState.live.evidence).toContain('Cloudflare gave no address to use');
   });
 
   it('asks for the site host, and reads the site when the zone answers', async () => {

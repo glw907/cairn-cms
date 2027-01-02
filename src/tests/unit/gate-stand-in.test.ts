@@ -276,6 +276,20 @@ describe('the stand-in in a browser', () => {
     expect((await stat(urls)).mode & 0o777).toBe(0o622);
   }, 30_000);
 
+  it('writes the name error to the run when the tries begin, with no token (Revert proof)', async () => {
+    let tries = 0;
+    const lost = (route: Route) => (++tries < 3 ? route.abort('namenotresolved') : route.fallback());
+    await launched.github.route(`${SITE}/**`, lost);
+    await writeFile(path.join(dir, 'urls.log'), `${LINK}\n`);
+    await run({ signIn: { sleep: async () => {} } });
+    await launched.github.unroute(`${SITE}/**`, lost);
+    const record = await readFile(path.join(dir, 'stand-in.jsonl'), 'utf8');
+    const entries = record.trim().split('\n').map((line) => JSON.parse(line) as { action: string; reason?: string });
+    expect(entries.map((entry) => entry.action)).toEqual(['retrying', 'signed-in']);
+    expect(entries[0]!.reason).toContain('ERR_NAME_NOT_RESOLVED');
+    expect(record + logged.join('\n')).not.toContain('SECRET-TOKEN');
+  }, 30_000);
+
   it('opens what setup hands the browser, from the GitHub steps to the sign-in', async () => {
     oneShots.set('/once-setup', `/?key=${KEY}`);
     oneShots.set('/once-signin', LINK);
@@ -371,23 +385,24 @@ describe('the sign-in link when the browser finds no address', () => {
   const unresolved = async () => {
     throw new Error(`page.goto: net::ERR_NAME_NOT_RESOLVED at ${LINK}`);
   };
-  const failure = (lookup: () => Promise<string | null | undefined>) => openSignInLink(LINK, { open: unresolved, lookup, ...clock }).then(() => '', (error: Error) => error.message);
-
-  it('a blocked port 53 is named as that', async () => {
-    const message = await failure(async () => undefined);
-    expect(message).toContain('port 53 looks blocked');
+  it('gives up after 20 minutes, saying the browser had no address, and never names the token (Revert proof)', async () => {
+    const message = await openSignInLink(LINK, { open: unresolved, ...clock }).then(() => '', (error: Error) => error.message);
+    expect(message).toContain('launched with no Cloudflare address for it');
     expect(message).not.toContain('SECRET-TOKEN');
-    expect(time - 1_000_000).toBeLessThan(3 * 60_000);
+    expect(time - 1_000_000).toBe(20 * 60_000);
   });
 
-  it('a zone with no address, or an old answer, is never called a blocked port', async () => {
-    expect(await failure(async () => null)).toContain('its zone has no address for it');
-    expect(await failure(async () => '203.0.113.7')).toContain('its zone answers 203.0.113.7, so a resolver here holds an old answer');
+  it('tells of the first name error when the tries begin, and only that one (Revert proof)', async () => {
+    const told: string[] = [];
+    let tries = 0;
+    const onRetry = (error: unknown) => void told.push(`${String(error)} after try ${tries}`);
+    await openSignInLink(LINK, { open: async () => (++tries < 4 ? unresolved() : undefined), onRetry, ...clock });
+    expect(told).toEqual([expect.stringMatching(/ERR_NAME_NOT_RESOLVED.* after try 1$/)]);
   });
 
   it('is opened again once the address answers, and any other failure stops at once', async () => {
     let tries = 0;
-    await openSignInLink(LINK, { open: async () => (++tries < 3 ? unresolved() : undefined), lookup: async () => null, ...clock });
+    await openSignInLink(LINK, { open: async () => (++tries < 3 ? unresolved() : undefined), ...clock });
     expect(tries).toBe(3);
     tries = 0;
     const open = async () => {
